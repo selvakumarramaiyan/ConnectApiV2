@@ -1,0 +1,37 @@
+﻿using Connect.API.Extensions;
+using Connect.Application.DTOs.Requests;
+using Connect.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Connect.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class UserController(IUserService userService) : ControllerBase
+    {
+
+        [HttpGet]
+        public async Task<IActionResult> GetAllUsers(CancellationToken cancellationToken)
+        {
+            var result = await userService.GetAllAsync(cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetByIdAsync(int id, CancellationToken cancellationToken)
+        {
+            var result = await userService.GetByIdAsync(id, cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpPost("save")]
+        public async Task<IActionResult> SaveUser([FromBody] UserSaveRequestDto request, CancellationToken cancellationToken)
+        {
+            var result = await userService.SaveAsync(request, cancellationToken);
+
+            return result.ToActionResult();
+        }
+    }
+}

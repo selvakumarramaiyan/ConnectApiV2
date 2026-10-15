@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Connect.API/Connect.API.csproj" />
+  <Project Path="Connect.Application/Connect.Application.csproj" />
+  <Project Path="Connect.Domain/Connect.Domain.csproj" />
+  <Project Path="Connect.Infrastructure/Connect.Infrastructure.csproj" />
+</Solution>
