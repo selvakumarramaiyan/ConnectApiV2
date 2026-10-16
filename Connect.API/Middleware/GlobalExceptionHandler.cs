@@ -9,7 +9,7 @@ namespace Connect.API.Middleware
     {
         public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
         {
-            // 1. Check whether the response has already started.
+            // 1. Response already started
             if (httpContext.Response.HasStarted)
             {
                 logger.LogWarning("Cannot handle exception because response has already started. TraceId: {TraceId}",
@@ -18,7 +18,16 @@ namespace Connect.API.Middleware
                 return false;
             }
 
-            // 2. Determine HTTP status code.
+            // 2. Handle client cancellation separately
+            if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+            {
+                logger.LogInformation("HTTP request cancelled by client. Path: {Path}, TraceId: {TraceId}",
+                    httpContext.Request.Path, httpContext.TraceIdentifier);
+
+                return true;
+            }
+
+            // 3. Determine HTTP status code
             var statusCode = exception switch
             {
                 NotFoundException => HttpStatusCode.NotFound,
@@ -28,7 +37,7 @@ namespace Connect.API.Middleware
                 _ => HttpStatusCode.InternalServerError
             };
 
-            // 3. Log exception on the server.
+            // 4. Log application exceptions
             if (statusCode == HttpStatusCode.InternalServerError)
             {
                 logger.LogError(exception, "Unhandled exception. Path: {Path}, TraceId: {TraceId}",
@@ -40,18 +49,19 @@ namespace Connect.API.Middleware
                     httpContext.Request.Path, httpContext.TraceIdentifier);
             }
 
-            // 4. Prevent exposing internal exception details.
+            // 5. Prevent exposing internal exception details
             var message = statusCode == HttpStatusCode.InternalServerError
                 ? "An unexpected error occurred. Please try again later."
                 : exception.Message;
 
-            // 5. Create standard API error response.
+            // 6. Create standard API error response
             var result = ServiceResultInfo<object>.ErrorResult(message, statusCode);
 
-            // 6. Set HTTP response.
+            // 7. Set response status and content type
             httpContext.Response.StatusCode = (int)statusCode;
+            httpContext.Response.ContentType = "application/json";
 
-            // 7. Write JSON response.
+            // 8. Return standardized JSON response
             await httpContext.Response.WriteAsJsonAsync(result, cancellationToken);
 
             return true;

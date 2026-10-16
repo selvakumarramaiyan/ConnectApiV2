@@ -1,5 +1,4 @@
 ﻿using Connect.Application.Interfaces;
-using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Interfaces.Services;
 using Connect.Infrastructure.Data;
 using Connect.Infrastructure.Repositories;
@@ -16,21 +15,28 @@ namespace Connect.Infrastructure
             this IServiceCollection services,
             IConfiguration configuration)
         {
-            // Register Dapper, EF Core, and repositories here later.
+            // EF Core Registration
             services.AddDbContext<ConnectDBContext>(options =>
             {
-                options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"));
+                options.UseSqlServer(
+                    configuration.GetConnectionString("DefaultConnection"));
             });
 
-            // Dapper
+            // Dapper Registration
             services.AddSingleton<DapperContext>();
 
-            services.AddScoped<IUserRepository, UserRepository>();
-            services.AddScoped<IAuthRepository, AuthRepository>();
-            services.AddScoped<ILoginHistoryRepository, LoginHistoryRepository>();
-            services.AddScoped<IActivityRepository, ActivityRepository>();
+            // Scrutor - Automatic Repository Registration
+            services.Scan(scan => scan
+                .FromAssemblyOf<UserRepository>()
+                .AddClasses(classes => classes
+                    .Where(type => type.Name.EndsWith("Repository")))
+                .AsMatchingInterface()
+                .WithScopedLifetime());
+
+            // Security Registration
             services.AddScoped<IPasswordVerifier, PasswordVerifier>();
 
+            // Unit Of Work Registration
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             return services;
