@@ -33,5 +33,21 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
+
+        [HttpGet("userTimeSpend/{userId:int}")]
+        public async Task<IActionResult> GetUserTimeSpend(int userId, CancellationToken cancellationToken)
+        {
+            var result = await userService.GetUserTimeSpendAsync(userId, cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpGet("activeUsers")]
+        public async Task<IActionResult> GetActiveUsers(CancellationToken cancellationToken)
+        {
+            var result = await userService.GetActiveUsersAsync(cancellationToken);
+
+            return result.ToActionResult();
+        }
     }
 }
