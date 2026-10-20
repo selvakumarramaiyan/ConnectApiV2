@@ -21,5 +21,10 @@
         {
             public const string sp_GetActiveUsers = "sp_GetActiveUsers";
         }
+        public static class ProductionUpload
+        {
+            public const string sp_BulkUploadProduction_Dig = "sp_BulkUploadProduction_Dig";
+            public const string UDT_ProductionUpload_Dig = "UDT_ProductionUpload_Dig";
+        }
     }
 }

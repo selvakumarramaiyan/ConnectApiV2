@@ -6,53 +6,66 @@ using Serilog;
 using Serilog.Events;
 using System.Globalization;
 
-// Serilog Configuration
-// Use UTC date for log filenames
-var utcNow = DateTime.UtcNow;
-var year = utcNow.ToString("yyyy", CultureInfo.InvariantCulture);
-var month = utcNow.ToString("MM", CultureInfo.InvariantCulture);
-var currentDate = utcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+// SERILOG CONFIGURATION
 
-// Logs/2026/10
-var monthFolder = Path.Combine(AppContext.BaseDirectory, "Logs", year, month);
+// Logs base directory
+var logsPath = Path.Combine(AppContext.BaseDirectory, "Logs");
 
-Directory.CreateDirectory(monthFolder);
-
-// Logs/2026/10/Exceptions
-var exceptionFolder = Path.Combine(monthFolder, "Exceptions");
-
-Directory.CreateDirectory(exceptionFolder);
-
-// Main application log file
-var logFilePath = Path.Combine(monthFolder, $"{currentDate}_log.txt");
-
-// Exception-only log file
-var exceptionLogFilePath = Path.Combine(exceptionFolder, $"{currentDate}_exception_log.txt");
-
-// Log output format
+// Log format
 const string outputTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] " + "[{SourceContext}] " + "{Message:lj}{NewLine}{Exception}";
 
 // Configure Serilog
-Log.Logger = new LoggerConfiguration().MinimumLevel.Information().MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-    .MinimumLevel.Override("System", LogEventLevel.Warning).Enrich.FromLogContext()
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
 
-    // Console logging
+    // Reduce framework logging
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("System", LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+
+    // =================================================
+    // CONSOLE LOGGING
+    // =================================================
     .WriteTo.Console(outputTemplate: outputTemplate)
 
-    // General application logs
-    .WriteTo.File(path: logFilePath, outputTemplate: outputTemplate,
-        rollingInterval: RollingInterval.Infinite, shared: true)
+    // =================================================
+    // GENERAL LOGS
+    // Logs/Oct2026/20261019_log.txt
+    // =================================================
+    .WriteTo.Map(logEvent => logEvent.Timestamp.ToString("MMMyyyy/yyyyMMdd", CultureInfo.InvariantCulture),
+        (dateKey, writeTo) => writeTo.File(path: Path.Combine(logsPath, dateKey.Split('/')[0], $"{dateKey.Split('/')[1]}_log.txt"),
+            outputTemplate: outputTemplate,
+            // Date is already included in the filename
+            rollingInterval: RollingInterval.Infinite,
+            // Daily log retention is managed separately
+            retainedFileCountLimit: null,
+            // Max 10 MB per log file before size rolling
+            fileSizeLimitBytes: 10 * 1024 * 1024,
+            rollOnFileSizeLimit: true,
+            shared: true),
+        // Limit open daily log sinks
+        sinkMapCountLimit: 2)
 
-    // Exception-only logs
+    // =================================================
+    // EXCEPTION LOGS
+    // Logs/Oct2026/Exception/20261019_exception_log.txt
+    // =================================================
     .WriteTo.Logger(exceptionLogger => exceptionLogger
+        // Only events containing an Exception object
         .Filter.ByIncludingOnly(
             logEvent => logEvent.Exception != null)
-        .WriteTo.File(
-            path: exceptionLogFilePath,
-            outputTemplate: outputTemplate,
-            rollingInterval: RollingInterval.Infinite,
-            shared: true))
-
+        .WriteTo.Map(
+            logEvent => logEvent.Timestamp.ToString("MMMyyyy/yyyyMMdd", CultureInfo.InvariantCulture),
+            (dateKey, writeTo) => writeTo.File(
+                path: Path.Combine(logsPath, dateKey.Split('/')[0],
+                    "Exception", $"{dateKey.Split('/')[1]}_exception_log.txt"),
+                outputTemplate: outputTemplate,
+                rollingInterval: RollingInterval.Infinite,
+                retainedFileCountLimit: null,
+                fileSizeLimitBytes: 10 * 1024 * 1024,
+                rollOnFileSizeLimit: true,
+                shared: true),
+            sinkMapCountLimit: 2))
     .CreateLogger();
 
 // Application Startup
@@ -80,11 +93,11 @@ try
     // Build Application
     var app = builder.Build();
 
-    // Serilog HTTP Request Logging
-    app.UseSerilogRequestLogging();
-
-    // Global Exception Handling Middleware
+    // Global exception handling
     app.UseExceptionHandler();
+
+    // Serilog HTTP request logging
+    app.UseSerilogRequestLogging();
 
     // OpenAPI / Scalar
     if (app.Environment.IsDevelopment())
