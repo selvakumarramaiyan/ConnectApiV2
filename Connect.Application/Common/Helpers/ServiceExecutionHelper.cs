@@ -1,4 +1,6 @@
-﻿using System.Data;
+﻿using Connect.Application.Common.Models;
+using Microsoft.Extensions.Logging;
+using System.Data;
 using System.Globalization;
 using System.Reflection;
 
@@ -103,6 +105,51 @@ namespace Connect.Application.Common.Helpers
             }
 
             return result;
+        }
+
+        public static async Task<ServiceResultInfo<T>> ExecuteServiceCallAsync<T>(
+            Func<CancellationToken, Task<T>> dbCall,
+            Func<T, ServiceResultInfo<T>> resultHandler,
+            ILogger logger,
+            string operationName,
+            object? logContext = null,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(dbCall);
+            ArgumentNullException.ThrowIfNull(resultHandler);
+            ArgumentNullException.ThrowIfNull(logger);
+            ArgumentException.ThrowIfNullOrWhiteSpace(operationName);
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Service execution started. Context: {@Context}",
+                operationName,
+                logContext);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var result = await dbCall(cancellationToken);
+
+            logger.LogInformation(
+                "STEP:[2] | {Operation} | Repository execution completed.",
+                operationName);
+
+            var response = resultHandler(result);
+
+            if (response.Success)
+            {
+                logger.LogInformation(
+                    "STEP:[3] | {Operation} | Service execution completed successfully.",
+                    operationName);
+            }
+            else
+            {
+                logger.LogWarning(
+                    "STEP:[3] | {Operation} | Service execution returned a failure. StatusCode: {StatusCode}",
+                    operationName,
+                    response.StatusCode);
+            }
+
+            return response;
         }
     }
 }
