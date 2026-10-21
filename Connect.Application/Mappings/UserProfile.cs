@@ -9,9 +9,9 @@ namespace Connect.Application.Mappings
     {
         public UserProfile()
         {
-            CreateMap<User, UserResponseDto>();
-            CreateMap<UserSaveRequestDto, User>()
-                .ForMember(dest => dest.Uid,
+            CreateMap<USERS_MASTERS, UserResponseDto>();
+            CreateMap<UserSaveRequestDto, USERS_MASTERS>()
+                .ForMember(dest => dest.User_ID,
                     opt => opt.Ignore())
                 .ForMember(dest => dest.Password,
                     opt => opt.Ignore());

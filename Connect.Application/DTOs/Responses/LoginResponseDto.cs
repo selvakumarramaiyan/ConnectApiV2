@@ -2,13 +2,14 @@
 {
     public class LoginResponseDto
     {
-        public int Uid { get; set; }
-        public string? UserId { get; set; }
-        public string? Username { get; set; }
-        public string? Firstname { get; set; }
-        public string? Lastname { get; set; }
-        public string? EmailAddress { get; set; }
+      
+        public int? UserId { get; set; }
         public string? UserRole { get; set; }
-        public string? LoginType { get; set; }
+        public string AccessToken { get; set; } = string.Empty;
+        public string RefreshToken { get; set; } = string.Empty;
+
+        public string TokenType { get; set; } = "Bearer";
+        public DateTime AccessTokenExpiresAtUtc { get; set; }
+        public DateTime RefreshTokenExpiresAtUtc { get; set; }
     }
 }

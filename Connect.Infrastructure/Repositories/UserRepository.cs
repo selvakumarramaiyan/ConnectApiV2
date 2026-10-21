@@ -12,17 +12,17 @@ namespace Connect.Infrastructure.Repositories
     public class UserRepository(ConnectDBContext context, DapperContext dapperContext,
         ILogger<UserRepository> logger) : IUserRepository
     {
-        public async Task<IEnumerable<User>> GetUsersAsync(CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<USERS_MASTERS>> GetUsersAsync(CancellationToken cancellationToken = default)
         {
             return await context.Users.AsNoTracking().ToListAsync(cancellationToken);
         }
 
-        public async Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<USERS_MASTERS?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            return await context.Users.FirstOrDefaultAsync(x => x.Uid == id, cancellationToken);
+            return await context.Users.FirstOrDefaultAsync(x => x.User_ID == id, cancellationToken);
         }
 
-        public async Task AddAsync(User user, CancellationToken cancellationToken = default)
+        public async Task AddAsync(USERS_MASTERS user, CancellationToken cancellationToken = default)
         {
             await context.Users.AddAsync(user, cancellationToken);
         }

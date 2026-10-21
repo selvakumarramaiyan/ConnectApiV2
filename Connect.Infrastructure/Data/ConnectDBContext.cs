@@ -10,17 +10,17 @@ namespace Connect.Infrastructure.Data
 
         }
 
-        public DbSet<User> Users { get; set; }
+        public DbSet<USERS_MASTERS> Users { get; set; }
         public DbSet<ActivityMaster> Activities { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<User>(entity =>
+            modelBuilder.Entity<USERS_MASTERS>(entity =>
             {
-                entity.ToTable("TBL_USER_LIST", "dbo");
-                entity.HasKey(e => e.Uid);
+                entity.ToTable("TBL_USERS_MASTERS", "dbo");
+                entity.HasKey(e => e.User_ID);
             });
 
             modelBuilder.Entity<ActivityMaster>(entity =>

@@ -1,24 +1,42 @@
 ﻿namespace Connect.Domain.Entities
 {
-    public class User
+    public class USERS_MASTERS
     {
-        public int Uid { get; set; }
-        public string? UserId { get; set; }
-        public string? Username { get; set; }
-        public string? Firstname { get; set; }
-        public string? Lastname { get; set; }
-        public string? Password { get; set; }
-        public string? Title { get; set; }
-        public string? EmailAddress { get; set; }
-        public string? PhoneNo { get; set; }
-        public string? ReportingManager { get; set; }
-        public int? IsManager { get; set; }
-        public string? Status { get; set; }
-        public int? NotiEmail { get; set; }
-        public string? UserRole { get; set; }
-        public string? PClientAssigned { get; set; }
-        public string? PDepartAssigned { get; set; }
-        public string? LoginType { get; set; }
-        public int? Active { get; set; }
+        public int User_ID { get; set; }
+
+        public string Username { get; set; }
+        public string Password { get; set; }
+        public string First_Name { get; set; }
+        public string Last_Name { get; set; }
+        public string Title { get; set; }
+        public string Email { get; set; }
+        public string Phone { get; set; }
+        public string Reporting_manager { get; set; }
+        public string Is_Manager { get; set; }
+        public string Notification_Email { get; set; }
+
+        public int? Role_Id { get; set; }
+        public bool? Active { get; set; }
+
+        public string Createdby { get; set; }
+        public DateTime? Createddate { get; set; }
+        public string UpdatedBy { get; set; }
+        public DateTime? Updateddate { get; set; }
+
+        public bool? Login_Status { get; set; }
+
+        public string Location { get; set; }
+        public double? PerUnit { get; set; }
+        public string PA { get; set; }
+        public string Photo { get; set; }
+        public DateTime? DOJ { get; set; }
+
+        public string ShiftType { get; set; }
+        public int? SuperManager { get; set; }
+        public bool? IsMIS { get; set; }
+
+        public string Entity { get; set; }
+        public bool? IsSPLI { get; set; }
+        public string RoleName { get; set; }
     }
 }

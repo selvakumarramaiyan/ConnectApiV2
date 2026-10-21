@@ -8,5 +8,9 @@ namespace Connect.Application.Interfaces.Services
     {
         Task<ServiceResultInfo<LoginResponseDto>> LoginAsync(LoginRequestDto request, 
             CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<LoginResponseDto>> RefreshTokenAsync( RefreshTokenRequestDto request, CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<bool>> ForgotPasswordAsync( ForgotPasswordRequestDto request, CancellationToken cancellationToken = default);
     }
 }
