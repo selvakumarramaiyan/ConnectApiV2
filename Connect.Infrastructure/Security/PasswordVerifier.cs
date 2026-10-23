@@ -12,18 +12,14 @@ namespace Connect.Infrastructure.Security
             {
                 return false;
             }
-            //already encrpted
-            string encryptedPassword = EncryptPassword(enteredPassword);
-
-            //string value = Decrypt(storedPassword);
-
+           
             byte[] storedBytes;
             byte[] encryptedBytes;
 
             try
             {
                 storedBytes = Convert.FromBase64String(storedPassword);
-                encryptedBytes = Convert.FromBase64String(encryptedPassword);
+                encryptedBytes = Convert.FromBase64String(enteredPassword);
             }
             catch (FormatException)
             {

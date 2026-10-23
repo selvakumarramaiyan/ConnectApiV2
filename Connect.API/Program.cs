@@ -169,6 +169,34 @@ try
     });
 
     builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+    builder.Services.Configure<AwsSmsSettings>(builder.Configuration.GetSection(AwsSmsSettings.SectionName));
+    
+    builder.Services.Configure<MailSettings>(builder.Configuration.GetSection(MailSettings.SectionName));
+
+    var connectSettings = builder.Configuration.GetSection(ConnectSettings.SectionName).Get<ConnectSettings>() ?? new ConnectSettings();
+
+    // Normalize each entry: "https://connect.cognethro.com/" -> "https://connect.cognethro.com"
+    var allowedOrigins = connectSettings.AllowedOrigins
+        .Where(o => !string.IsNullOrWhiteSpace(o))
+        .Select(o => new Uri(o.Trim()).GetLeftPart(UriPartial.Authority))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    if (allowedOrigins.Length == 0)
+        throw new InvalidOperationException("ConnectSettings:AllowedOrigins must contain at least one URL.");
+
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("ConnectCorsPolicy", policy =>
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials(); // remove if you don't use cookies / credentials
+        });
+    });
+
+    builder.Services.AddHttpContextAccessor();
     //End
 
     // Build Application
@@ -184,11 +212,12 @@ try
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi().AllowAnonymous();
-        app.MapScalarApiReference().AllowAnonymous(); 
+        app.MapScalarApiReference().AllowAnonymous();
     }
 
     // HTTP Request Pipeline
     app.UseHttpsRedirection();
+    app.UseCors("ConnectCorsPolicy");
     app.UseAuthentication();
     app.UseAuthorization();
 

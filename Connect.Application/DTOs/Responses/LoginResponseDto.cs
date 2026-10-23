@@ -9,7 +9,7 @@
         public string RefreshToken { get; set; } = string.Empty;
 
         public string TokenType { get; set; } = "Bearer";
-        public DateTime AccessTokenExpiresAtUtc { get; set; }
-        public DateTime RefreshTokenExpiresAtUtc { get; set; }
+        public DateTime AccessTokenExpiresAt { get; set; }
+        public DateTime RefreshTokenExpiresAt { get; set; }
     }
 }

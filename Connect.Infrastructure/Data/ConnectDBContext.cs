@@ -13,6 +13,8 @@ namespace Connect.Infrastructure.Data
         public DbSet<USERS_MASTERS> Users { get; set; }
         public DbSet<ActivityMaster> Activities { get; set; }
 
+        public DbSet<LoginHistory> LoginHistories { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -28,6 +30,33 @@ namespace Connect.Infrastructure.Data
                 entity.ToTable("TBL_Activity_Master", "dbo");
                 entity.HasKey(e => e.AId);
             });
+            modelBuilder.Entity<LoginHistory>(entity =>
+            {
+                entity.ToTable("Tbl_Login_History", "dbo");
+                entity.HasKey(e => e.Lid);
+
+                entity.Property(e => e.Lid).ValueGeneratedOnAdd();   // IDENTITY
+                entity.Property(e => e.Username).HasMaxLength(50);
+                entity.Property(e => e.IpAddress).HasMaxLength(50);
+                entity.Property(e => e.Country).HasMaxLength(100);
+                entity.Property(e => e.City).HasMaxLength(100);
+                entity.Property(e => e.PostalCode).HasMaxLength(20);
+                entity.Property(e => e.Network).HasMaxLength(40);
+                entity.Property(e => e.Connectiontype).HasMaxLength(30);
+                entity.Property(e => e.UserType).HasMaxLength(30);
+                entity.Property(e => e.ISP).HasMaxLength(30);
+                entity.Property(e => e.TimeZone).HasMaxLength(30);
+            });
+
+            modelBuilder.Entity<MfaChallenge>(e =>
+             {
+                 e.ToTable("Tbl_MfaChallenge_Dig", "dbo");
+                 e.HasKey(x => x.MfaChallengeId);
+                 e.Property(x => x.Channel).HasMaxLength(20).IsUnicode(false).IsRequired();
+                 e.Property(x => x.OtpHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
+                 e.Property(x => x.Destination).HasMaxLength(320).IsUnicode(false);
+                 e.HasIndex(x => new { x.UserId, x.Active, x.IsUsed });
+             });
         }
     }
 }

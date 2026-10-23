@@ -52,11 +52,9 @@ namespace Connect.Infrastructure.Services
                 SecurityAlgorithms.HmacSha256);
         }
 
-        public LoginTokenResponse GenerateTokens( string userId,
-            string username,
-            IEnumerable<string> roles)
+        public LoginTokenResponse GenerateTokens( string userId,string username,  IEnumerable<string> roles)
         {
-            var now = DateTime.UtcNow;
+            var now = DateTime.Now;
 
             var accessExpiry = now.AddMinutes(
                 _settings.AccessTokenExpirationMinutes);
@@ -96,8 +94,8 @@ namespace Connect.Infrastructure.Services
             {
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
-                AccessTokenExpiresAtUtc = accessExpiry,
-                RefreshTokenExpiresAtUtc = refreshExpiry
+                AccessTokenExpiresAt = accessExpiry,
+                RefreshTokenExpiresAt = refreshExpiry
             };
         }
 

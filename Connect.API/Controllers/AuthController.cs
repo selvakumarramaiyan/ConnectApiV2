@@ -24,12 +24,12 @@ namespace Connect.API.Controllers
         [HttpPost("refresh")]
         [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequestDto request,CancellationToken cancellationToken)
+        public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequestDto request, CancellationToken cancellationToken)
         {
             var result = await authService.RefreshTokenAsync(
                 request, cancellationToken);
 
-            return  result.ToActionResult(); 
+            return result.ToActionResult();
         }
 
         [AllowAnonymous]
@@ -40,7 +40,16 @@ namespace Connect.API.Controllers
                 request,
                 cancellationToken);
 
-            return StatusCode((int)result.StatusCode, result);
+            return result.ToActionResult();
+        }
+
+        [AllowAnonymous]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout([FromBody] LogoutRequestDto request, CancellationToken cancellationToken)
+        {
+            var result = await authService.LogoutAsync(request, cancellationToken);
+
+            return result.ToActionResult();
         }
     }
 }

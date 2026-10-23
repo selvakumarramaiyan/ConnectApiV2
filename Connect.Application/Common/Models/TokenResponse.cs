@@ -14,9 +14,9 @@ namespace Connect.Application.Common.Models
 
             public required string RefreshToken { get; init; }
 
-            public required DateTime AccessTokenExpiresAtUtc { get; init; }
+            public required DateTime AccessTokenExpiresAt { get; init; }
 
-            public required DateTime RefreshTokenExpiresAtUtc { get; init; }
+            public required DateTime RefreshTokenExpiresAt { get; init; }
         }
         public sealed class RefreshTokenRotationResult
         {

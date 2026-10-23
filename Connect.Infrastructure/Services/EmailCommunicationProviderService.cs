@@ -23,9 +23,7 @@ namespace Connect.Infrastructure.Services
             _settings = options.Value;
         }
 
-        public async Task SendAsync(
-            CommunicationMessage message,
-            CancellationToken cancellationToken = default)
+        public async Task SendAsync(CommunicationMessage message, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(message.Recipient))
                 throw new ArgumentException("Recipient is required.");

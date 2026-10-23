@@ -19,5 +19,8 @@ namespace Connect.Application.Common.Models
         public string? Bcc { get; set; }
 
         public bool IsBodyHtml { get; set; } = true;
+
+        public string? PhoneNumber { get; set; }
+
     }
 }

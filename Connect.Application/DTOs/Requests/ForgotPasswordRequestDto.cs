@@ -7,10 +7,8 @@ namespace Connect.Application.DTOs.Requests
 {
     public sealed class ForgotPasswordRequestDto
     {
-        [Required]
-        [EmailAddress]
-        [MaxLength(320)]
-        public string Email { get; set; } = string.Empty;
+        [Required(ErrorMessage = "Username or Mail is required.")]
+        public string UserInput { get; set; } = string.Empty;
     }
 
     

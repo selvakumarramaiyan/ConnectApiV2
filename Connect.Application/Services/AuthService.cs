@@ -1,23 +1,28 @@
-﻿using Connect.Application.Common.Models;
+﻿using Connect.Application.Common.Helpers;
+using Connect.Application.Common.Models;
+using Connect.Application.Common.Settings;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
+using Connect.Application.Interfaces;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Interfaces.Services;
 using Connect.Domain.Entities;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Net.Mail;
 
 namespace Connect.Application.Services
 {
-    public class AuthService(IAuthRepository authRepository, IPasswordVerifier passwordVerifier , IJwtTokenService jwtTokenService , ICommunicationFactory communicationFactory) : IAuthService
+    public class AuthService(IAuthRepository authRepository, IPasswordVerifier passwordVerifier , IJwtTokenService jwtTokenService , ICommunicationFactory communicationFactory , IOptions<ConnectSettings> connectSettings , IHttpContextAccessor httpContextAccessor , IGeoLocationService geoLocationInfo , IUnitOfWork unitOfWork) : IAuthService
     {
         public async Task<ServiceResultInfo<LoginResponseDto>> LoginAsync( LoginRequestDto request,  CancellationToken cancellationToken = default)
         {
        
             // 2. Get the user.
             var user = await authRepository.GetUserByUsernameAsync(
-                request.Username,
+                request.UserInput,
                 cancellationToken);
 
             // 3. Validate the account and stored password.
@@ -64,10 +69,12 @@ namespace Connect.Application.Services
             await authRepository.SaveRefreshTokenAsync(
                 user.User_ID,
                 refreshTokenHash,
-                loginResponse.RefreshTokenExpiresAtUtc,
+                loginResponse.RefreshTokenExpiresAt,
                 cancellationToken);
+            //8. save Login History 
+            var value =await SaveLoginHistoryAsync(user.User_ID, user.Username, GetClientIp());
 
-            // 8. Return success after the save completes.
+            // 9. Return success after the save completes.
             return ServiceResultInfo<LoginResponseDto>.SuccessResult(
                 "Login successful.",
                 loginResponse,
@@ -118,7 +125,7 @@ namespace Connect.Application.Services
                 oldTokenHash,
                 newTokenHash,
                 user.User_ID,
-                loginResponse.RefreshTokenExpiresAtUtc,
+                loginResponse.RefreshTokenExpiresAt,
                 cancellationToken);
 
             if (!rotated)
@@ -139,6 +146,7 @@ namespace Connect.Application.Services
         {
             // Prepare role claims using your existing role-ID format.
             var roles = new[] { user.Role_Id.ToString() }
+                .OfType<string>()
                 .Where(role => !string.IsNullOrWhiteSpace(role))
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
@@ -156,8 +164,8 @@ namespace Connect.Application.Services
                 AccessToken = tokens.AccessToken,
                 RefreshToken = tokens.RefreshToken,
                 TokenType = "Bearer",
-                AccessTokenExpiresAtUtc = tokens.AccessTokenExpiresAtUtc,
-                RefreshTokenExpiresAtUtc = tokens.RefreshTokenExpiresAtUtc
+                AccessTokenExpiresAt = tokens.AccessTokenExpiresAt,
+                RefreshTokenExpiresAt = tokens.RefreshTokenExpiresAt
             };
         }
 
@@ -171,23 +179,12 @@ namespace Connect.Application.Services
                 cancellationToken);
         }
 
-
-        private const string ConnectLoginUrl =
-    "https://connect.cognethro.com/";
-
         public async Task<ServiceResultInfo<bool>> ForgotPasswordAsync( ForgotPasswordRequestDto request, CancellationToken cancellationToken = default)
         {
-            // Step 1: Trim and validate the submitted email.
-            if (!TryGetSingleRecoveryEmail(request?.Email, out var email))
-            {
-                return ServiceResultInfo<bool>.ErrorResult(
-                    "Enter a valid email address.",
-                    HttpStatusCode.BadRequest);
-            }
-
+            
             // Step 2: Get the active user and stored encrypted password.
             var user = await authRepository.GetUserForPasswordRecoveryAsync(
-                email,
+                request.UserInput,
                 cancellationToken);
 
             if (user is null)
@@ -236,7 +233,7 @@ namespace Connect.Application.Services
                 new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
             await authRepository.InsertPasswordRetrievalLogAsync(
-                email,
+                user.Email,
                 password,
                 auditCancellation.Token);
 
@@ -246,7 +243,6 @@ namespace Connect.Application.Services
                 true,
                 HttpStatusCode.OK);
         }
-
 
         private async Task SendRecoveredPasswordEmailAsync(USERS_MASTERS user, string recipientEmail,string password, CancellationToken cancellationToken)
         {
@@ -261,7 +257,7 @@ namespace Connect.Application.Services
             var safePassword = WebUtility.HtmlEncode(password);
 
             var safeLoginUrl = WebUtility.HtmlEncode(
-                ConnectLoginUrl);
+                connectSettings.Value.LoginUrl);
 
             var templatePath = Path.Combine( AppContext.BaseDirectory,"Templates","PasswordRecovery.html");
 
@@ -282,13 +278,12 @@ namespace Connect.Application.Services
                 new CommunicationMessage
                 {
                     Recipient = recipientEmail,
-                    Subject = "Connect 2.0 Password",
+                    Subject = "Connect Password",
                     Body = body,
                     IsBodyHtml = true
                 },
                 cancellationToken);
         }
-
 
         private static bool TryGetSingleRecoveryEmail( string? value, out string email)
         {
@@ -305,5 +300,111 @@ namespace Connect.Application.Services
                    !email.Contains(',') &&
                    !email.Contains(';');
         }
+
+        public async Task<ServiceResultInfo<bool>> LogoutAsync( LogoutRequestDto request, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(request.RefreshToken))
+            {
+                return ServiceResultInfo<bool>.ErrorResult(
+                    "Refresh token is required.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // 1. Hash the refresh token received from the client.
+            var tokenHash = jwtTokenService.HashRefreshToken(request.RefreshToken);
+
+            // 2. Find the stored token.
+            var storedToken = await authRepository.GetRefreshTokenByHashAsync(
+                tokenHash,
+                cancellationToken);
+
+            // 3. Unknown or already revoked token: the user is effectively logged out,
+            //    so return success (idempotent) without revealing token state.
+            if (storedToken is null || storedToken.RevokedAt.HasValue)
+            {
+                return ServiceResultInfo<bool>.SuccessResult(
+                    "Logged out successfully.",
+                    true,
+                    HttpStatusCode.OK);
+            }
+
+            // 4. Revoke the token so it can no longer be used for refresh.
+            await authRepository.LogoutRefreshTokenAsync(
+                storedToken.UserId,
+                tokenHash,
+                cancellationToken);
+
+            // 5. Done.
+            return ServiceResultInfo<bool>.SuccessResult(
+                "Logged out successfully.",
+                true,
+                HttpStatusCode.OK);
+        }
+
+        public string GetClientIp()
+        {
+            var context = httpContextAccessor.HttpContext;
+            if (context is null)
+                return string.Empty;
+
+            string? ipAddress = null;
+
+            var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(forwardedFor))
+            {
+                ipAddress = forwardedFor.Split(',')[0].Trim();
+            }
+
+            if (string.IsNullOrWhiteSpace(ipAddress))
+            {
+                ipAddress = context.Request.Headers["X-Real-IP"].FirstOrDefault();
+            }
+
+            if (string.IsNullOrWhiteSpace(ipAddress))
+            {
+                ipAddress = context.Connection.RemoteIpAddress?.ToString();
+            }
+
+            if (ipAddress == "::1")
+            {
+                ipAddress = "127.0.0.1";
+            }
+
+            if (!string.IsNullOrWhiteSpace(ipAddress) &&
+                ipAddress.StartsWith("::ffff:", StringComparison.Ordinal))
+            {
+                ipAddress = ipAddress["::ffff:".Length..];
+            }
+
+            return ipAddress ?? string.Empty;
+        }
+
+        public async Task<int> SaveLoginHistoryAsync(int uId, string userName, string iPAddress, CancellationToken cancellationToken = default) 
+        {
+            var ipDetails = await geoLocationInfo.GetGeoLocationAsync(iPAddress);
+
+            var history = new LoginHistory
+            {
+                Userid = uId,
+                Username = Truncate(userName, 50),
+                LoginDate = DateTime.Now,
+                IpAddress = Truncate(iPAddress, 50),
+                Active = 1,
+                Country = Truncate(ipDetails?.Country ?? "Unknown", 100),
+                City = Truncate(ipDetails?.City ?? "Unknown", 100),
+                PostalCode = Truncate(ipDetails?.PostalCode ?? "Unknown", 20),
+                Network = Truncate(ipDetails?.Network ?? "Unknown", 40),
+                Connectiontype = Truncate(ipDetails?.connectiontype ?? "Unknown", 30),
+                UserType = Truncate(ipDetails?.UserType ?? "Unknown", 30),
+                ISP = Truncate(ipDetails?.Isp ?? "Unknown", 30),
+                TimeZone = Truncate(ipDetails?.TimeZone ?? "Unknown", 30)
+            };
+
+            await authRepository.AddLoginHistoryAsync(history);
+            return await unitOfWork.SaveChangesAsync(cancellationToken);   // returns rows affected
+        }
+
+        private static string? Truncate(string? value, int maxLength) =>
+            string.IsNullOrEmpty(value) || value.Length <= maxLength ? value : value[..maxLength];
     }
 }

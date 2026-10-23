@@ -43,6 +43,9 @@ namespace Connect.Infrastructure
             services.AddScoped<ICommunicationProvider,EmailCommunicationProviderService>();
 
             services.AddScoped<ICommunicationFactory,CommunicationFactoryService>();
+
+            //Geo Location
+            services.AddHttpClient<IGeoLocationService, GeoLocationService>();
             // Unit Of Work Registration
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
