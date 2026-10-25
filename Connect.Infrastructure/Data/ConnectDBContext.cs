@@ -20,7 +20,7 @@ namespace Connect.Infrastructure.Data
             modelBuilder.Entity<User>(entity =>
             {
                 entity.ToTable("TBL_USER_LIST", "dbo");
-                entity.HasKey(e => e.Uid);
+                entity.HasKey(e => e.UserId);
             });
 
             modelBuilder.Entity<ActivityMaster>(entity =>

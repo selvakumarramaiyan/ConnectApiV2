@@ -31,7 +31,7 @@ namespace Connect.Application.Services
             // Step 4: Map user data to response DTO.
             var loginResponse = new LoginResponseDto
             {
-                Uid = user.Uid,
+               
                 UserId = user.UserId,
                 Username = user.Username,
                 Firstname = user.Firstname,

@@ -3,9 +3,8 @@
 namespace Connect.Application.DTOs.Requests
 {
     public class UserSaveRequestDto
-    {
-        public int Uid { get; set; }
-        public string? UserId { get; set; }
+    {        
+        public int UserId { get; set; }
         [Required]
         public string Username { get; set; } = string.Empty;
         public string? Firstname { get; set; }

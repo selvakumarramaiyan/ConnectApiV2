@@ -1,9 +1,8 @@
 ﻿namespace Connect.Application.DTOs.Responses
 {
-    public class LoginResponseDto
-    {
-        public int Uid { get; set; }
-        public string? UserId { get; set; }
+    public class LoginResponseDto    {
+        
+        public int UserId { get; set; }
         public string? Username { get; set; }
         public string? Firstname { get; set; }
         public string? Lastname { get; set; }

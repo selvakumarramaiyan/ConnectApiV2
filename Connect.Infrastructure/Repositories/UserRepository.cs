@@ -19,7 +19,7 @@ namespace Connect.Infrastructure.Repositories
 
         public async Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            return await context.Users.FirstOrDefaultAsync(x => x.Uid == id, cancellationToken);
+            return await context.Users.FirstOrDefaultAsync(x => x.UserId == id, cancellationToken);
         }
 
         public async Task AddAsync(User user, CancellationToken cancellationToken = default)

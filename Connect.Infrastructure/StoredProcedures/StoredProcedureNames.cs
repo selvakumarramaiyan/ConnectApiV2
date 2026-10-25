@@ -6,12 +6,10 @@
         {
             public const string sp_User_Login = "sp_User_Login";
         }
-
         public static class LoginHistory
         {
             public const string sp_GetLoginHistoryByUid = "sp_GetLoginHistoryByUid";
         }
-
         // User Time Spend Stored Procedures
         public static class UserTimeSpend
         {

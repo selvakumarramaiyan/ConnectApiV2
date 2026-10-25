@@ -11,7 +11,7 @@ namespace Connect.Application.Mappings
         {
             CreateMap<User, UserResponseDto>();
             CreateMap<UserSaveRequestDto, User>()
-                .ForMember(dest => dest.Uid,
+                .ForMember(dest => dest.UserId,
                     opt => opt.Ignore())
                 .ForMember(dest => dest.Password,
                     opt => opt.Ignore());
