@@ -193,5 +193,55 @@ namespace Connect.Infrastructure.Repositories
                 parameters,
                 cancellationToken);
         }
+
+
+        public async Task AddMfaChallengeAsync(MfaChallenge challenge, CancellationToken ct = default)
+    => await context.MfaChallenges.AddAsync(challenge, ct);
+
+        public Task<MfaChallenge?> GetMfaChallengeAsync(Guid id, CancellationToken ct = default)
+            => context.MfaChallenges.FirstOrDefaultAsync(x => x.MfaChallengeId == id, ct);
+
+        // Only one live challenge per user.
+        public Task InvalidateActiveChallengesAsync(int userId, string purpose, DateTime now, CancellationToken ct = default)
+            => context.MfaChallenges
+             .Where(x => x.UserId == userId && x.Purpose == purpose && x.Active && !x.IsUsed)
+             .ExecuteUpdateAsync(s => s
+             .SetProperty(x => x.Active, false)
+             .SetProperty(x => x.ModifiedOn, now), ct);
+
+        // Atomic: only ONE concurrent request can consume the challenge.
+        public async Task<bool> TryMarkChallengeUsedAsync(Guid id, DateTime now, CancellationToken ct = default)
+        {
+            var rows = await context.MfaChallenges
+                .Where(x => x.MfaChallengeId == id && x.Active && !x.IsUsed)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.IsUsed, true)
+                    .SetProperty(x => x.Active, false)
+                    .SetProperty(x => x.VerifiedOn, now)
+                    .SetProperty(x => x.ModifiedOn, now), ct);
+            return rows == 1;
+        }
+
+        // Atomic increment so parallel guesses cannot bypass the limit.
+        public async Task<int> IncrementFailedAttemptsAsync(Guid id, DateTime now, CancellationToken ct = default)
+        {
+            await context.MfaChallenges
+                .Where(x => x.MfaChallengeId == id)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.FailedAttempts, x => x.FailedAttempts + 1)
+                    .SetProperty(x => x.ModifiedOn, now), ct);
+
+            return await context.MfaChallenges.AsNoTracking()
+                .Where(x => x.MfaChallengeId == id)
+                .Select(x => x.FailedAttempts)
+                .FirstAsync(ct);
+        }
+
+        public Task DeactivateChallengeAsync(Guid id, DateTime now, CancellationToken ct = default)
+            => context.MfaChallenges
+                .Where(x => x.MfaChallengeId == id)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.Active, false)
+                    .SetProperty(x => x.ModifiedOn, now), ct);
     }
 }

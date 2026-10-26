@@ -18,7 +18,7 @@
   </ItemGroup>
 
 	<ItemGroup>
-		<Content Include="Templates\**\*.html">
+		<Content Include="Templates\**\*">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>

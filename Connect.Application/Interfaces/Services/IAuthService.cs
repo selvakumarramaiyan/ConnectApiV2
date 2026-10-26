@@ -10,8 +10,11 @@ namespace Connect.Application.Interfaces.Services
 
         Task<ServiceResultInfo<LoginResponseDto>> RefreshTokenAsync( RefreshTokenRequestDto request, CancellationToken cancellationToken = default);
 
-        Task<ServiceResultInfo<bool>> ForgotPasswordAsync( ForgotPasswordRequestDto request, CancellationToken cancellationToken = default);
-
+        Task<ServiceResultInfo<ForgotPasswordResponseDto>> ForgotPasswordAsync(ForgotPasswordRequestDto request, CancellationToken ct = default);
+        Task<ServiceResultInfo<bool>> VerifyForgotPasswordAsync(VerifyMfaRequestDto request, CancellationToken ct = default);
         Task<ServiceResultInfo<bool>> LogoutAsync( LogoutRequestDto request, CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<LoginResponseDto>> VerifyMfaAsync(VerifyMfaRequestDto request, CancellationToken ct = default);
+        Task<ServiceResultInfo<LoginResponseDto>> ResendMfaAsync(ResendMfaRequestDto request, CancellationToken ct = default);
     }
 }

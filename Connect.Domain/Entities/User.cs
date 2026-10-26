@@ -11,6 +11,7 @@
         public string Title { get; set; }
         public string Email { get; set; }
         public string Phone { get; set; }
+        public string CountryCode { get; set; }
         public string Reporting_manager { get; set; }
         public string Is_Manager { get; set; }
         public string Notification_Email { get; set; }

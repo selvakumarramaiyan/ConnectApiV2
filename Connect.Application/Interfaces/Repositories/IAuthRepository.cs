@@ -27,5 +27,13 @@ namespace Connect.Application.Interfaces.Repositories
         Task<bool> LogoutRefreshTokenAsync(int userId, string tokenHash, CancellationToken cancellationToken = default);
 
         Task AddLoginHistoryAsync(LoginHistory history, CancellationToken cancellationToken = default);
+
+        Task AddMfaChallengeAsync(MfaChallenge challenge, CancellationToken ct = default);
+        Task<MfaChallenge?> GetMfaChallengeAsync(Guid id, CancellationToken ct = default);
+        Task InvalidateActiveChallengesAsync(int userId, string purpose, DateTime now, CancellationToken ct = default);
+        Task<bool> TryMarkChallengeUsedAsync(Guid id, DateTime now, CancellationToken ct = default);
+        Task<int> IncrementFailedAttemptsAsync(Guid id, DateTime now, CancellationToken ct = default);
+        Task DeactivateChallengeAsync(Guid id, DateTime now, CancellationToken ct = default);
+        
     }
 }

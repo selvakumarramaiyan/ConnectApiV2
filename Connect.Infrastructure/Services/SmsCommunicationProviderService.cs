@@ -15,12 +15,16 @@ namespace Connect.Infrastructure.Services
     public class SmsCommunicationProviderService : ICommunicationProvider
     {
         private readonly AwsSmsSettings _settings;
+
+        private readonly IPasswordVerifier _passwordVerifier;
+
         public CommunicationChannel Channel =>
             CommunicationChannel.Sms;
-        public SmsCommunicationProviderService(
+        public SmsCommunicationProviderService(IPasswordVerifier passwordVerifier,
                   IOptions<AwsSmsSettings> options)
         {
             _settings = options.Value;
+            _passwordVerifier = passwordVerifier;
         }
 
         public async Task SendAsync(CommunicationMessage message,CancellationToken cancellationToken = default)
@@ -55,25 +59,30 @@ namespace Connect.Infrastructure.Services
                 var request = new PublishRequest
                 {
                     Message = message.Body,
-                    PhoneNumber = message.PhoneNumber
+                    PhoneNumber = message.CountryCode + message.PhoneNumber
                 };
 
                 if (!string.IsNullOrWhiteSpace(message.Subject))
                 {
                     request.Subject = message.Subject;
                 }
-
-                request.MessageAttributes.Add(
-                    "AWS.SNS.SMS.SMSType",
-                    new MessageAttributeValue
+                request.MessageAttributes =
+                    new Dictionary<string, MessageAttributeValue>
                     {
-                        StringValue = "Transactional",
-                        DataType = "String"
-                    });
-
-                await smsClient.PublishAsync(
+                            {
+                                "AWS.SNS.SMS.SMSType",
+                                new MessageAttributeValue
+                                {
+                                    StringValue = "Transactional",
+                                    DataType = "String"
+                                }
+                            }
+                    };
+                var response = await smsClient.PublishAsync(
                     request,
                     cancellationToken);
+
+
             }
             catch (Exception ex)
                 when (ex is not OperationCanceledException)
@@ -96,12 +105,12 @@ namespace Connect.Infrastructure.Services
             }
 
             var credentials = new BasicAWSCredentials(
-                _settings.AccessKeyId,
-                _settings.SecretAccessKey);
+                _settings.AccessKeyId.ToString(),
+                _passwordVerifier.Decrypt(_settings.SecretAccessKey));
 
             return new AmazonSimpleNotificationServiceClient(
                 credentials,
-                RegionEndpoint.GetBySystemName(_settings.Region));
+                RegionEndpoint.APSoutheast1);
         }
     }
 }

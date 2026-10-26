@@ -15,6 +15,8 @@ namespace Connect.Infrastructure.Data
 
         public DbSet<LoginHistory> LoginHistories { get; set; }
 
+        public DbSet<MfaChallenge> MfaChallenges => Set<MfaChallenge>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -54,8 +56,8 @@ namespace Connect.Infrastructure.Data
                  e.HasKey(x => x.MfaChallengeId);
                  e.Property(x => x.Channel).HasMaxLength(20).IsUnicode(false).IsRequired();
                  e.Property(x => x.OtpHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
-                 e.Property(x => x.Destination).HasMaxLength(320).IsUnicode(false);
-                 e.HasIndex(x => new { x.UserId, x.Active, x.IsUsed });
+                 e.Property(x => x.Purpose).HasMaxLength(30).IsUnicode(false).IsRequired().HasDefaultValue("LOGIN");
+                 e.HasIndex(x => new { x.UserId, x.Purpose, x.Active, x.IsUsed });   // replaces the old index
              });
         }
     }

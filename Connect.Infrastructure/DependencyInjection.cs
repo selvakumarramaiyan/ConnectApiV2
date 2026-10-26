@@ -41,8 +41,11 @@ namespace Connect.Infrastructure
             services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
             services.AddScoped<ICommunicationProvider,EmailCommunicationProviderService>();
+            services.AddScoped<ICommunicationProvider, SmsCommunicationProviderService>();
 
             services.AddScoped<ICommunicationFactory,CommunicationFactoryService>();
+            services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
+            services.AddScoped<IOtpService, OtpService>();
 
             //Geo Location
             services.AddHttpClient<IGeoLocationService, GeoLocationService>();

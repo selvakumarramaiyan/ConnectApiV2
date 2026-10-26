@@ -22,5 +22,7 @@ namespace Connect.Application.Common.Models
 
         public string? PhoneNumber { get; set; }
 
+        public string? CountryCode { get; set; } = "+91";
+
     }
 }

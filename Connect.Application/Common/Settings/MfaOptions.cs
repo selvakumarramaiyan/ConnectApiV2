@@ -6,11 +6,18 @@ namespace Connect.Application.Common.Settings
 {
     public class MfaOptions
     {
+
+        public bool Enabled { get; set; } = true;
         public int OtpLength { get; set; } = 6;
-        public int OtpExpiryMinutes { get; set; } = 5;
+        public int ExpiryMinutes { get; set; } = 5;
         public int MaxFailedAttempts { get; set; } = 5;
+        public int ResendCooldownSeconds { get; set; } = 60;
         public int MaxResends { get; set; } = 3;
-        public int ResendCooldownSeconds { get; set; } = 30;
-        public string OtpHmacSecret { get; set; } = default!;   // keep in secrets / key vault
+    }
+
+    public static class MfaPurposes
+    {
+        public const string Login = "LOGIN";
+        public const string PasswordRecovery = "PASSWORD_RECOVERY";
     }
 }
