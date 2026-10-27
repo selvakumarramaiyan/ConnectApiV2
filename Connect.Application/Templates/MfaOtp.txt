@@ -1,0 +1,1 @@
+Your Connect verification code is {{Otp}}. It expires in {{ExpiryMinutes}} minutes. Do not share it with anyone.

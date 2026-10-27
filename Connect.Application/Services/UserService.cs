@@ -48,8 +48,8 @@ namespace Connect.Application.Services
                     HttpStatusCode.BadRequest);
             }
 
-            bool isNewUser = request.UserId == 0;
-            User user;
+            bool isNewUser = request.Uid == 0;
+            USERS_MASTERS user;
 
             if (isNewUser)
             {
@@ -58,7 +58,7 @@ namespace Connect.Application.Services
                     return ServiceResultInfo<int>.ErrorResult("Password is required.", HttpStatusCode.BadRequest);
                 }
 
-                user = mapper.Map<User>(request);
+                user = mapper.Map<USERS_MASTERS>(request);
 
                 // Encrypt before inserting
                 user.Password = passwordVerifier.EncryptPassword(
@@ -96,7 +96,7 @@ namespace Connect.Application.Services
                 isNewUser
                     ? "User created successfully."
                     : "User updated successfully.",
-                user.UserId,
+                user.User_ID,
                 isNewUser
                     ? HttpStatusCode.Created
                     : HttpStatusCode.OK);
