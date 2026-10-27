@@ -48,7 +48,7 @@ namespace Connect.Application.Services
                     HttpStatusCode.BadRequest);
             }
 
-            bool isNewUser = request.Uid == 0;
+            bool isNewUser = request.UserId == 0;
             USERS_MASTERS user;
 
             if (isNewUser)
