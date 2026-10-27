@@ -11,5 +11,7 @@ namespace Connect.Application.Common.Settings
         public string LoginUrl { get; set; } = string.Empty;
 
         public string[] AllowedOrigins { get; set; } = Array.Empty<string>();
+
+        public int PasswordExpiryDays { get; set; } = 90;
     }
 }

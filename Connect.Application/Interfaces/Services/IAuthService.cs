@@ -16,5 +16,7 @@ namespace Connect.Application.Interfaces.Services
 
         Task<ServiceResultInfo<LoginResponseDto>> VerifyMfaAsync(VerifyMfaRequestDto request, CancellationToken ct = default);
         Task<ServiceResultInfo<LoginResponseDto>> ResendMfaAsync(ResendMfaRequestDto request, CancellationToken ct = default);
+
+        Task<ServiceResultInfo<ChangePasswordResponseDto>> ChangePasswordAsync(ChangePasswordRequestDto request, CancellationToken cancellationToken = default);
     }
 }
