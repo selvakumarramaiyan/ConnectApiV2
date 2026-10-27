@@ -19,12 +19,10 @@
 
             public const string SP_InsertPasswordRetrievalLog_Dig ="[dbo].[SP_InsertPasswordRetrievalLog_Dig]";
         }
-
         public static class LoginHistory
         {
             public const string sp_GetLoginHistoryByUid = "sp_GetLoginHistoryByUid";
         }
-
         // User Time Spend Stored Procedures
         public static class UserTimeSpend
         {

@@ -42,7 +42,7 @@ namespace Connect.Application.Services
         }
         public async Task<ServiceResultInfo<int>> SaveAsync(UserSaveRequestDto request, CancellationToken cancellationToken = default)
         {
-            if (request.Uid < 0)
+            if (request.UserId < 0)
             {
                 return ServiceResultInfo<int>.ErrorResult("Invalid user ID.",
                     HttpStatusCode.BadRequest);
@@ -68,7 +68,7 @@ namespace Connect.Application.Services
             }
             else
             {
-                var existingUser = await userRepository.GetByIdAsync(request.Uid, cancellationToken);
+                var existingUser = await userRepository.GetByIdAsync(request.UserId, cancellationToken);
 
                 if (existingUser is null)
                 {

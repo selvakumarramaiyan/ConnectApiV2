@@ -5,6 +5,7 @@ using Connect.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -198,9 +199,40 @@ try
 
     builder.Services.AddHttpContextAccessor();
     //End
+    //Configure Cookie Authentication start
+
+    builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "Connect.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.Path = "/";
+
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.SlidingExpiration = true;
+    });
+
+    builder.Services.AddAuthorization();
+
+    builder.Services.AddAntiforgery(options =>
+    {
+        options.HeaderName = "X-XSRF-TOKEN";
+
+        options.Cookie.Name = "Connect.Antiforgery";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+    });
+    //Configure Cookie Authentication end
 
     // Build Application
     var app = builder.Build();
+
+    // Register your custom middleware near the top of the pipeline
+    app.UseMiddleware<RequestPerformanceMiddleware>();
 
     // Global exception handling
     app.UseExceptionHandler();
