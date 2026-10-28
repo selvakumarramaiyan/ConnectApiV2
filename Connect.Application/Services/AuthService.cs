@@ -16,14 +16,14 @@ using System.Net.Mail;
 
 namespace Connect.Application.Services
 {
-    public class AuthService(IAuthRepository authRepository, IPasswordVerifier passwordVerifier , IJwtTokenService jwtTokenService , ICommunicationFactory communicationFactory , IOptions<ConnectSettings> connectSettings , IHttpContextAccessor httpContextAccessor , IGeoLocationService geoLocationInfo , IUnitOfWork unitOfWork , IOtpService otpService,IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer templateRenderer) : IAuthService
+    public class AuthService(IAuthRepository authRepository, IUserRepository userRepository, IPasswordVerifier passwordVerifier , IJwtTokenService jwtTokenService , ICommunicationFactory communicationFactory , IOptions<ConnectSettings> connectSettings , IHttpContextAccessor httpContextAccessor , IGeoLocationService geoLocationInfo , IUnitOfWork unitOfWork , IOtpService otpService,IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer templateRenderer) : IAuthService
     {
         public async Task<ServiceResultInfo<LoginResponseDto>> LoginAsync( LoginRequestDto request, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | Login | Login request received.");
 
             // 2. Get the user.
-            var user = await authRepository.GetUserByUsernameAsync(request.UserInput, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
 
             // 3. Validate the account and stored password.
             if (user is null)
@@ -81,7 +81,7 @@ namespace Connect.Application.Services
             logger.LogInformation("STEP:[5] | Login | Security protocol check passed. UserId: {UserId}", user.User_ID);
 
             // 6. MFA branch.
-            if (user.IsMFA)
+            if (user.IsMFA?? false)
             {
                 var clientIp = GetClientIp();
 
@@ -156,7 +156,7 @@ namespace Connect.Application.Services
             logger.LogInformation("STEP:[2] | RefreshToken | Stored token valid. UserId: {UserId}", storedToken.UserId);
 
             // 4. Validate the user account.
-            var user = await authRepository.GetActiveUser(storedToken.UserId, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(storedToken.UserId.ToString(), cancellationToken);
 
             if (user is null || user.Active != true)
             {
@@ -204,7 +204,7 @@ namespace Connect.Application.Services
         {
             logger.LogInformation("STEP:[1] | ForgotPassword | Password recovery request received.");
 
-            var user = await authRepository.GetUserForPasswordRecoveryAsync(request.UserInput, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
 
             if (user is null)
             {
@@ -218,7 +218,7 @@ namespace Connect.Application.Services
                 user.User_ID, user.IsMFA);
 
             // MFA on: send the OTP and stop. The password is NOT sent yet.
-            if (user.IsMFA)
+            if (user.IsMFA ?? false)
             {
                 logger.LogInformation("STEP:[3] | ForgotPassword | MFA required. Creating challenge. UserId: {UserId}",
                     user.User_ID);
@@ -338,7 +338,7 @@ namespace Connect.Application.Services
 
             logger.LogInformation("STEP:[2] | MfaVerify | OTP accepted. UserId: {UserId}", c.UserId);
 
-            var user = await authRepository.GetActiveUser(c.UserId, ct);
+            var user = await userRepository.GetUserByValueAsync(c.UserId.ToString(), ct);
             if (user is null || user.Active != true)
             {
                 logger.LogWarning("STEP:[3] | MfaVerify | Account missing or inactive after OTP. UserId: {UserId}",
@@ -398,7 +398,7 @@ namespace Connect.Application.Services
                                HttpStatusCode.TooManyRequests);
             }
 
-            var user = await authRepository.GetActiveUser(c.UserId, ct);
+            var user = await userRepository.GetUserByValueAsync(c.UserId.ToString(), ct);
             if (user is null || user.Active != true)
             {
                 logger.LogWarning("STEP:[4] | MfaResend | Account missing or inactive. UserId: {UserId}", c.UserId);
@@ -454,7 +454,7 @@ namespace Connect.Application.Services
 
             // Re-load the account; it may have been disabled since step 1.
             // If GetUserForPasswordRecoveryAsync applies extra filters, add a by-id version with the same filters.
-            var user = await authRepository.GetActiveUser(c.UserId, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(c.UserId.ToString(), cancellationToken);
             if (user is null || user.Active != true)
             {
                 logger.LogWarning("STEP:[3] | ForgotPasswordVerify | Account missing or inactive after OTP. UserId: {UserId}",
@@ -480,7 +480,7 @@ namespace Connect.Application.Services
             logger.LogInformation("STEP:[1] | ChangePassword | Request received.");
 
             // 2. Get the user.
-            var user = await authRepository.GetUserByUsernameAsync(request.UserInput, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
 
             // 3. Validate account and current password.
             if (user is null ||
@@ -504,7 +504,7 @@ namespace Connect.Application.Services
 
 
             // 5. MFA (always required for password change when enabled, no trusted-IP skip).
-            if (user.IsMFA)
+            if (user.IsMFA ?? false)
             {
                 // 5a. No OTP yet: create and send the challenge, then stop.
                 if (request.MfaChallengeId is null || string.IsNullOrWhiteSpace(request.Otp))

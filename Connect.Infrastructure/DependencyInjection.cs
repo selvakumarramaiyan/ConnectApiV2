@@ -46,6 +46,7 @@ namespace Connect.Infrastructure
             services.AddScoped<ICommunicationFactory,CommunicationFactoryService>();
             services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
             services.AddScoped<IOtpService, OtpService>();
+            services.AddScoped<IPhotoStorage, PhotoStorage>();
 
             //Geo Location
             services.AddHttpClient<IGeoLocationService, GeoLocationService>();

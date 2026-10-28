@@ -14,18 +14,7 @@ namespace Connect.Infrastructure.Repositories
 {
     public class AuthRepository(DapperContext dapperContext, ConnectDBContext context) : IAuthRepository
     {
-        public async Task<USERS_MASTERS?> GetUserByUsernameAsync(string UserInput, CancellationToken cancellationToken = default)
-        {
-            return await GetUserByValueAsync(UserInput, cancellationToken);
-        }
-
-        public async Task<USERS_MASTERS?> GetActiveUser(int UserId, CancellationToken cancellationToken = default)
-        {
-            var parameters = new DynamicParameters();
-            parameters.Add("@UserId", UserId, DbType.Int32);
-
-            return await dapperContext.ExecuteStoredProcedureSingleAsync<USERS_MASTERS>(StoredProcedureNames.Auth.SP_GetActiveUser, parameters, cancellationToken);
-        }
+       
 
         public async Task SaveRefreshTokenAsync(int userId, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken = default)
         {
@@ -112,12 +101,6 @@ namespace Connect.Infrastructure.Repositories
             return result?.ShouldDenyAccess ?? false;
         }
 
-        public async Task<USERS_MASTERS?> GetUserForPasswordRecoveryAsync(string email, CancellationToken cancellationToken = default)
-        {          
-
-            return await GetUserByValueAsync (email, cancellationToken);
-        }
-
         public async Task InsertPasswordRetrievalLogAsync(string emailId, string givenPassword, CancellationToken cancellationToken = default)
         {
             var parameters = new DynamicParameters();
@@ -166,29 +149,6 @@ namespace Connect.Infrastructure.Repositories
         public async Task AddLoginHistoryAsync(Domain.Entities.LoginHistory history, CancellationToken cancellationToken = default)
         {
             await context.LoginHistories.AddAsync(history, cancellationToken);
-        }
-
-        public async Task<USERS_MASTERS?> GetUserByValueAsync( string UserInput, CancellationToken cancellationToken = default)
-        {
-            var parameters = new DynamicParameters();
-
-            bool isEmail = Regex.IsMatch(
-                UserInput ?? string.Empty,
-                @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$");
-
-            if (isEmail)
-            {
-                parameters.Add("@Email", UserInput, DbType.String, size: 320);
-            }
-            else
-            {
-                parameters.Add("@Username", UserInput, DbType.String, size: 500);
-            }
-
-            return await dapperContext.ExecuteStoredProcedureSingleAsync<USERS_MASTERS>(
-                StoredProcedureNames.Auth.SP_GetActiveUser,
-                parameters,
-                cancellationToken);
         }
 
         public async Task AddMfaChallengeAsync(MfaChallenge challenge, CancellationToken ct = default)

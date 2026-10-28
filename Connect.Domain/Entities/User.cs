@@ -39,10 +39,10 @@
         public string? Entity { get; set; }
         public bool? IsSPLI { get; set; }
         public string? RoleName { get; set; } 
-        public bool IsMFA { get; set; }
+        public bool? IsMFA { get; set; }
       
-        public bool TextNotify { get; set; } 
-        public bool EmailNotify { get; set; }
+        public bool? TextNotify { get; set; } 
+        public bool? EmailNotify { get; set; }
 
         public DateTime? PwdModifiedOn { get; set; }
 
