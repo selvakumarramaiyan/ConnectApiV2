@@ -42,14 +42,14 @@ namespace Connect.Application.Services
         }
         public async Task<ServiceResultInfo<int>> SaveAsync(UserSaveRequestDto request, CancellationToken cancellationToken = default)
         {
-            if (request.Uid < 0)
+            if (request.UserId < 0)
             {
                 return ServiceResultInfo<int>.ErrorResult("Invalid user ID.",
                     HttpStatusCode.BadRequest);
             }
 
             bool isNewUser = request.Uid == 0;
-            User user;
+            USERS_MASTERS user;
 
             if (isNewUser)
             {
@@ -58,7 +58,7 @@ namespace Connect.Application.Services
                     return ServiceResultInfo<int>.ErrorResult("Password is required.", HttpStatusCode.BadRequest);
                 }
 
-                user = mapper.Map<User>(request);
+                user = mapper.Map<USERS_MASTERS>(request);
 
                 // Encrypt before inserting
                 user.Password = passwordVerifier.EncryptPassword(
@@ -68,7 +68,7 @@ namespace Connect.Application.Services
             }
             else
             {
-                var existingUser = await userRepository.GetByIdAsync(request.Uid, cancellationToken);
+                var existingUser = await userRepository.GetByIdAsync(request.UserId, cancellationToken);
 
                 if (existingUser is null)
                 {
@@ -96,7 +96,7 @@ namespace Connect.Application.Services
                 isNewUser
                     ? "User created successfully."
                     : "User updated successfully.",
-                user.Uid,
+                user.User_ID,
                 isNewUser
                     ? HttpStatusCode.Created
                     : HttpStatusCode.OK);

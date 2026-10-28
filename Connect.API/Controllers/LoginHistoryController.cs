@@ -4,14 +4,19 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Connect.API.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/users/{uid:int}/login-history")]
     [ApiController]
-    public class LoginHistoryController(ILoginHistoryService loginHistoryService) : ControllerBase
+    public class LoginHistoryController(
+        ILoginHistoryService loginHistoryService) : ControllerBase
     {
-        [HttpGet("user/{uid:int}")]
-        public async Task<IActionResult> GetByUidAsync(int uid, CancellationToken cancellationToken)
+        [HttpGet]
+        public async Task<IActionResult> GetByUidAsync(
+            int uid,
+            CancellationToken cancellationToken)
         {
-            var result = await loginHistoryService.GetByUidAsync(uid, cancellationToken);
+            var result = await loginHistoryService.GetByUidAsync(
+                uid,
+                cancellationToken);
 
             return result.ToActionResult();
         }

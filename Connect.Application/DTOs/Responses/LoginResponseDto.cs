@@ -1,14 +1,41 @@
-﻿namespace Connect.Application.DTOs.Responses
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Connect.Application.DTOs.Responses
 {
     public class LoginResponseDto
     {
-        public int Uid { get; set; }
-        public string? UserId { get; set; }
-        public string? Username { get; set; }
-        public string? Firstname { get; set; }
-        public string? Lastname { get; set; }
-        public string? EmailAddress { get; set; }
+
+        public int? UserId { get; set; }
         public string? UserRole { get; set; }
-        public string? LoginType { get; set; }
+        public string AccessToken { get; set; } = string.Empty;
+        public string RefreshToken { get; set; } = string.Empty;
+
+        public string TokenType { get; set; } = "Bearer";
+        public DateTime AccessTokenExpiresAt { get; set; }
+        public DateTime RefreshTokenExpiresAt { get; set; }
+
+
+        // ---- MFA (new) ----
+        public bool MfaRequired { get; set; }
+        public Guid? MfaChallengeId { get; set; }
+        public string? MaskedEmail { get; set; }
+        public string? MaskedPhone { get; set; }
+        public DateTime? OtpExpiresAt { get; set; }
+        public DateTime? ResendAvailableAt { get; set; }
+    }
+
+    public class VerifyMfaRequestDto
+    {
+        [Required(ErrorMessage = "MfaChallengeId is required.")]
+        public Guid MfaChallengeId { get; set; }
+
+        [Required(ErrorMessage = "Verification Code is required.")]
+        public string Otp { get; set; } = default!;
+    }
+
+    public class ResendMfaRequestDto
+    {
+        [Required(ErrorMessage = "MfaChallengeId is required.")]
+        public Guid MfaChallengeId { get; set; }
     }
 }

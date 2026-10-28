@@ -1,10 +1,16 @@
 using Connect.API.Middleware;
 using Connect.Application;
+using Connect.Application.Common.Settings;
 using Connect.Infrastructure;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
 using System.Globalization;
+using System.Text;
 
 // SERILOG CONFIGURATION
 
@@ -90,8 +96,143 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
 
+
+    //Jwt Authentication 
+    builder.Services
+    .AddOptions<JwtSettings>()
+    .Bind(builder.Configuration.GetSection(JwtSettings.SectionName))
+    .Validate(
+        settings =>
+            !string.IsNullOrWhiteSpace(settings.Issuer) &&
+            !string.IsNullOrWhiteSpace(settings.Audience) &&
+            !string.IsNullOrWhiteSpace(settings.SecretKey) &&
+            Encoding.UTF8.GetByteCount(settings.SecretKey) >= 32 &&
+            settings.AccessTokenExpirationMinutes is >= 1 and <= 60 &&
+            settings.RefreshTokenExpirationDays is >= 1 and <= 90,
+        "JWT configuration is invalid.")
+    .ValidateOnStart();
+
+    var jwtSettings = builder.Configuration
+        .GetSection(JwtSettings.SectionName)
+        .Get<JwtSettings>()
+        ?? throw new InvalidOperationException(
+            "JwtSettings configuration is missing.");
+
+    var signingKey = new SymmetricSecurityKey(
+        Encoding.UTF8.GetBytes(jwtSettings.SecretKey));
+
+    builder.Services
+        .AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme =
+                JwtBearerDefaults.AuthenticationScheme;
+
+            options.DefaultChallengeScheme =
+                JwtBearerDefaults.AuthenticationScheme;
+        })
+        .AddJwtBearer(options =>
+        {
+            options.MapInboundClaims = false;
+
+            options.TokenValidationParameters =
+                new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtSettings.Issuer,
+
+                    ValidateAudience = true,
+                    ValidAudience = jwtSettings.Audience,
+
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = signingKey,
+
+                    ValidateLifetime = true,
+                    RequireExpirationTime = true,
+                    RequireSignedTokens = true,
+
+                    ValidAlgorithms = new[]
+                    {
+                    SecurityAlgorithms.HmacSha256
+                    },
+
+                    ClockSkew = TimeSpan.FromSeconds(30),
+
+                    NameClaimType = "unique_name",
+                    RoleClaimType = "role"
+                };
+        });
+
+    builder.Services.AddAuthorization(options =>
+    {
+        options.FallbackPolicy = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .Build();
+    });
+
+    builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+    builder.Services.Configure<AwsSmsSettings>(builder.Configuration.GetSection(AwsSmsSettings.SectionName));
+    
+    builder.Services.Configure<MailSettings>(builder.Configuration.GetSection(MailSettings.SectionName));
+
+    var connectSettings = builder.Configuration.GetSection(ConnectSettings.SectionName).Get<ConnectSettings>() ?? new ConnectSettings();
+
+    // Normalize each entry: "https://connect.cognethro.com/" -> "https://connect.cognethro.com"
+    var allowedOrigins = connectSettings.AllowedOrigins
+        .Where(o => !string.IsNullOrWhiteSpace(o))
+        .Select(o => new Uri(o.Trim()).GetLeftPart(UriPartial.Authority))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    if (allowedOrigins.Length == 0)
+        throw new InvalidOperationException("ConnectSettings:AllowedOrigins must contain at least one URL.");
+
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("ConnectCorsPolicy", policy =>
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials(); // remove if you don't use cookies / credentials
+        });
+    });
+
+    builder.Services.AddHttpContextAccessor();
+    //End
+    //Configure Cookie Authentication start
+
+    builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "Connect.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.Path = "/";
+
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.SlidingExpiration = true;
+    });
+
+    builder.Services.AddAuthorization();
+
+    builder.Services.AddAntiforgery(options =>
+    {
+        options.HeaderName = "X-XSRF-TOKEN";
+
+        options.Cookie.Name = "Connect.Antiforgery";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+    });
+    //Configure Cookie Authentication end
+
     // Build Application
     var app = builder.Build();
+
+    // Register your custom middleware near the top of the pipeline
+    app.UseMiddleware<RequestPerformanceMiddleware>();
 
     // Global exception handling
     app.UseExceptionHandler();
@@ -102,13 +243,14 @@ try
     // OpenAPI / Scalar
     if (app.Environment.IsDevelopment())
     {
-        app.MapOpenApi();
-        app.MapScalarApiReference();
+        app.MapOpenApi().AllowAnonymous();
+        app.MapScalarApiReference().AllowAnonymous();
     }
 
     // HTTP Request Pipeline
     app.UseHttpsRedirection();
-
+    app.UseCors("ConnectCorsPolicy");
+    app.UseAuthentication();
     app.UseAuthorization();
 
     // Controller Endpoints

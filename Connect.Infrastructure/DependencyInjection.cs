@@ -3,6 +3,7 @@ using Connect.Application.Interfaces.Services;
 using Connect.Infrastructure.Data;
 using Connect.Infrastructure.Repositories;
 using Connect.Infrastructure.Security;
+using Connect.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,6 +37,18 @@ namespace Connect.Infrastructure
             // Security Registration
             services.AddScoped<IPasswordVerifier, PasswordVerifier>();
 
+            // Jwt Token Service Registration
+            services.AddSingleton<IJwtTokenService, JwtTokenService>();
+
+            services.AddScoped<ICommunicationProvider,EmailCommunicationProviderService>();
+            services.AddScoped<ICommunicationProvider, SmsCommunicationProviderService>();
+
+            services.AddScoped<ICommunicationFactory,CommunicationFactoryService>();
+            services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
+            services.AddScoped<IOtpService, OtpService>();
+
+            //Geo Location
+            services.AddHttpClient<IGeoLocationService, GeoLocationService>();
             // Unit Of Work Registration
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
