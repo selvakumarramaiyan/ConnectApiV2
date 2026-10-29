@@ -1,5 +1,6 @@
 ﻿using Connect.API.Extensions;
 using Connect.Application.DTOs.Requests;
+using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Services;
 using Connect.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -10,21 +11,24 @@ namespace Connect.API.Controllers
     [AllowAnonymous]
     [Route("api/users")]
     [ApiController]
-    public class UserController(IUserService userService, IPhotoStorage photoStorage) : ControllerBase
+    public class UserController(IUserService userService) : ControllerBase
     {
         private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
 
         [HttpGet]
-        public async Task<IActionResult> GetAllUsers(
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetAllUsers( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
-            var result = await userService.GetAllAsync(cancellationToken);
+            var result = await userService.GetAllAsync(    page,
+                pageSize,
+                search,
+                sortBy,
+                sortDirection,
+                cancellationToken);
+
             return result.ToActionResult();
         }
 
-
-
-
+        //if not being used just remove
         [HttpGet("{userId:int}/time-spend")]
         public async Task<IActionResult> GetUserTimeSpend(
             int userId,
@@ -37,6 +41,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
+        //if not being used just remove
         [HttpGet("active")]
         public async Task<IActionResult> GetActiveUsers(
             CancellationToken cancellationToken)
@@ -51,36 +56,25 @@ namespace Connect.API.Controllers
         [HttpPost]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(UserSavedDto), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> CreateUser(
-            [FromForm] CreateUserRequestDto request, IFormFile? photo, CancellationToken ct)
+    [FromForm] CreateUserRequestDto request, IFormFile? photo, CancellationToken ct)
         {
-            var (photoPath, error) = await SavePhotoAsync(photo, ct);
-            if (error is not null) return error;
-
-            try { return (await userService.CreateUserAsync(request, photoPath, ActorUserId, ct)).ToActionResult(); }
-            catch { if (photoPath is not null) photoStorage.Delete(photoPath); throw; }
+            var result = await userService.CreateUserAsync(request, photo, ActorUserId, ct);
+            return result.ToActionResult();
         }
 
         [HttpPut("{userId:int}")]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(UserSavedDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> UpdateUser(
             int userId, [FromForm] UpdateUserRequestDto request, IFormFile? photo, CancellationToken ct)
         {
-            var (photoPath, error) = await SavePhotoAsync(photo, ct);
-            if (error is not null) return error;
-
-            try { return (await userService.UpdateUserAsync(userId, request, photoPath, ActorUserId, ct)).ToActionResult(); }
-            catch { if (photoPath is not null) photoStorage.Delete(photoPath); throw; }
-        }
-
-        private async Task<(string? Path, IActionResult? Error)> SavePhotoAsync(IFormFile? photo, CancellationToken ct)
-        {
-            if (photo is null) return (null, null);
-            var (path, error) = await photoStorage.SaveAsync(photo, ct);
-            return error is null ? (path, null) : (null, BadRequest(new { message = error }));
+            var result = await userService.UpdateUserAsync(userId, request, photo, ActorUserId, ct);
+            return result.ToActionResult();
         }
 
         [HttpDelete("{userId:int}")]

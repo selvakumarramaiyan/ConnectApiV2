@@ -25,6 +25,12 @@ namespace Connect.Application.DTOs.Requests
         public bool IsMis { get; set; }
         public bool IsSpli { get; set; }
 
+        public bool? IsMFA { get; set; }
+
+        public bool? TextNotify { get; set; }
+        public bool? EmailNotify { get; set; }
+
+
         [RegularExpression("^(CogNet|Insource)$", ErrorMessage = "Entity must be CogNet or Insource.")]
         public string? Entity { get; set; }                                   // null = neither
 
@@ -43,9 +49,5 @@ namespace Connect.Application.DTOs.Requests
 
     public sealed class UpdateUserRequestDto : UserSaveRequestDtoBase { }
 
-    public sealed class UserSavedDto
-    {
-        public int UserId { get; set; }
-        public bool WelcomeEmailSent { get; set; }
-    }
+
 }

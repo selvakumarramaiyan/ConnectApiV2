@@ -91,11 +91,11 @@ namespace Connect.Application.Mappings
            .ForMember(dest => dest.Login_Status,
                opt => opt.Ignore())
            .ForMember(dest => dest.IsMFA,
-               opt => opt.Ignore())
+               opt => opt.MapFrom(src => src.IsMFA))
            .ForMember(dest => dest.TextNotify,
-               opt => opt.Ignore())
+               opt => opt.MapFrom(src => src.TextNotify))
            .ForMember(dest => dest.EmailNotify,
-               opt => opt.Ignore())
+               opt => opt.MapFrom(src => src.EmailNotify))
            .ForMember(dest => dest.PwdModifiedOn,
                opt => opt.Ignore())
            .ForMember(dest => dest.PerUnit,
@@ -158,11 +158,11 @@ namespace Connect.Application.Mappings
                     opt => opt.MapFrom(src => src.IsSpli))
                 .ForMember(dest => dest.Login_Status,
                     opt => opt.Ignore())
-                .ForMember(dest => dest.IsMFA,
+                .ForMember(src => src.IsMFA,
                     opt => opt.Ignore())
-                .ForMember(dest => dest.TextNotify,
+                .ForMember(src => src.TextNotify,
                     opt => opt.Ignore())
-                .ForMember(dest => dest.EmailNotify,
+                .ForMember(src => src.EmailNotify,
                     opt => opt.Ignore())
                 .ForMember(dest => dest.PwdModifiedOn,
                     opt => opt.Ignore())

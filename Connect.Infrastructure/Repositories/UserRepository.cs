@@ -16,21 +16,7 @@ namespace Connect.Infrastructure.Repositories
     public class UserRepository(ConnectDBContext context, DapperContext dapperContext,
         ILogger<UserRepository> logger) : IUserRepository
     {
-        public async Task<IEnumerable<USERS_MASTERS>> GetUsersAsync(CancellationToken cancellationToken = default)
-        {
-            return await context.Users.AsNoTracking().ToListAsync(cancellationToken);
-        }
-
-        public async Task<USERS_MASTERS?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        {
-            return await context.Users.FirstOrDefaultAsync(x => x.User_ID == id, cancellationToken);
-        }
-
-        public async Task AddAsync(USERS_MASTERS user, CancellationToken cancellationToken = default)
-        {
-            await context.Users.AddAsync(user, cancellationToken);
-        }
-
+       
         public async Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
         {
             logger.LogDebug("Executing UserTimeSpend stored procedure. UserId: {UserId}", userId);
@@ -49,7 +35,6 @@ namespace Connect.Infrastructure.Repositories
 
             return dataSet;
         }
-
         public async Task<DataTable> GetActiveUsersAsync(CancellationToken cancellationToken = default)
         {
             logger.LogDebug("Executing GetActiveUsers stored procedure.");
@@ -61,9 +46,6 @@ namespace Connect.Infrastructure.Repositories
 
             return dataTable;
         }
-
-
-       
         public async Task<USERS_MASTERS?> GetUserByValueAsync(string userInput, CancellationToken cancellationToken = default)
         {
             var parameters = new DynamicParameters();
@@ -87,15 +69,13 @@ namespace Connect.Infrastructure.Repositories
                 StoredProcedureNames.Auth.SP_GetActiveUser,
                 parameters,
                 cancellationToken);
-        }    
-    
+        }        
         public Task<bool> UsernameExistsAsync(string username, CancellationToken cancellationToken = default)
         {
             return context.Users.AnyAsync(
                 u => u.Username == username,
                 cancellationToken);
         }
-
         public Task<bool> EmailExistsAsync( string email, int? excludeUserId = null, CancellationToken cancellationToken = default)
         {
             return context.Users.AnyAsync(
@@ -104,7 +84,6 @@ namespace Connect.Infrastructure.Repositories
                       u.User_ID != excludeUserId.Value),
                 cancellationToken);
         }
-
         public async Task SaveUserWithReportingManagerAsync( USERS_MASTERS user, int reportingManagerId, bool isNew, CancellationToken cancellationToken = default)
         {
             await using var transaction =
@@ -115,6 +94,7 @@ namespace Connect.Infrastructure.Repositories
             {
                 if (isNew)
                 {
+                    user.PwdModifiedOn = DateTime.Now;
                     await context.Users.AddAsync(
                         user, cancellationToken);
                 }
@@ -125,29 +105,33 @@ namespace Connect.Infrastructure.Repositories
 
                 // Save first so a new user gets its generated User_ID.
                 await context.SaveChangesAsync(cancellationToken);
-
-                // Close the existing active reporting-manager assignment.
-                var activeAssignments = context.ReportingManagers
-                    .Where(rm =>
-                        rm.UserID == user.User_ID &&
-                        rm.Active);
-
-                await activeAssignments.ExecuteUpdateAsync(
-                    setters => setters.SetProperty(
-                        rm => rm.Active, false),
-                    cancellationToken);
-
-                // 0 means no reporting manager.
-                if (reportingManagerId > 0)
-                {
-                    await context.ReportingManagers.AddAsync(
-                        new ReportingManagerMaster
-                        {
-                            UserID = user.User_ID,
-                            Reporting_manager = reportingManagerId,
-                            Active = true
-                        },
+                // Get the existing active reporting-manager assignment.
+                var activeAssignment = await context.ReportingManagers
+                    .FirstOrDefaultAsync(
+                        rm => rm.UserID == user.User_ID && rm.Active,
                         cancellationToken);
+
+                // If the reporting manager is already the same, do nothing.
+                if (activeAssignment?.Reporting_manager != reportingManagerId)
+                {
+                    // Close the existing active assignment.
+                    if (activeAssignment != null)
+                    {
+                        activeAssignment.Active = false;
+                    }
+
+                    // 0 means no reporting manager.
+                    if (reportingManagerId > 0)
+                    {
+                        await context.ReportingManagers.AddAsync(
+                            new ReportingManagerMaster
+                            {
+                                UserID = user.User_ID,
+                                Reporting_manager = reportingManagerId,
+                                Active = true
+                            },
+                            cancellationToken);
+                    }
                 }
 
                 await context.SaveChangesAsync(cancellationToken);
@@ -187,10 +171,7 @@ namespace Connect.Infrastructure.Repositories
 
             return true;
         }
-
-
-        private static DataTable BuildClientAvailabilityTable(
-    IEnumerable<UserClientAvailabilityDto> items)
+        private static DataTable BuildClientAvailabilityTable(IEnumerable<UserClientAvailabilityDto> items)
         {
             var table = new DataTable();
 
@@ -213,13 +194,7 @@ namespace Connect.Infrastructure.Repositories
 
             return table;
         }
-
-
-        public async Task<int> AssignClientAsync(
-    int userId,
-    UserClientAssignRequestDto request,
-    int createdBy,
-    CancellationToken cancellationToken = default)
+        public async Task<int> AssignClientAsync(int userId, UserClientAssignRequestDto request, int createdBy, CancellationToken cancellationToken = default)
         {
             var availabilityTable =
                 BuildClientAvailabilityTable(request.ClientAvailability);
@@ -256,7 +231,6 @@ namespace Connect.Infrastructure.Repositories
 
             return result.NewCID;
         }
-
         public async Task<int> UpdateClientAsync( int userId,  int clientId, bool isPermanent,   CancellationToken cancellationToken = default)
         {
             var parameters = new
@@ -271,12 +245,7 @@ namespace Connect.Infrastructure.Repositories
                 parameters,
                 cancellationToken);
         }
-
-        public async Task<int> UpdateClientAsync(
-    int userId,
-    UserClientUpdateRequestDto request,
-    int updatedBy,
-    CancellationToken cancellationToken = default)
+        public async Task<int> UpdateClientAsync(int userId,UserClientUpdateRequestDto request, int updatedBy,CancellationToken cancellationToken = default)
         {
             var availabilityTable =
                 BuildClientAvailabilityTable(request.ClientAvailability);
@@ -312,20 +281,87 @@ namespace Connect.Infrastructure.Repositories
 
             return result.CID;
         }
-
-        public Task<bool> ExistsAsync(string userId, int clientId) =>
+        public Task<bool> UserProcessExistsAsync(string userId, int clientId) =>
            context.UserProcessAssignment
                    .AnyAsync(x => x.UserID == userId && x.ClientID == clientId && x.Active);
-
         public Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId) =>
             context.UserProcessAssignment
                     .FirstOrDefaultAsync(x => x.UserID == userId && x.ClientID == clientId && x.Active);
-
-        public async Task AddAsync(UserProcessAssignment entity) =>
+        public async Task UserProcessAddAsync(UserProcessAssignment entity) =>
             await context.UserProcessAssignment.AddAsync(entity);
-
-        public void Update(UserProcessAssignment entity) =>
+        public void UserProcessUpdate(UserProcessAssignment entity) =>
             context.UserProcessAssignment.Update(entity);
+        public async Task<(IEnumerable<USERS_MASTERS> Users, int TotalCount)>GetUsersAsync( int page, int pageSize,  string? search,   string? sortBy, string? sortDirection, CancellationToken cancellationToken = default)
+        {
+            var query = context.Users.AsNoTracking().AsQueryable();
+
+            // 1. Search
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.Trim();
+
+                query = query.Where(u =>
+                    (u.Username != null && u.Username.Contains(search)) ||
+                    (u.First_Name != null && u.First_Name.Contains(search)) ||
+                    (u.Last_Name != null && u.Last_Name.Contains(search)) ||
+                    (u.Email != null && u.Email.Contains(search)) ||
+                    (u.Phone != null && u.Phone.Contains(search)));
+            }
+
+            // Count filtered records before paging.
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            // 2. Sorting
+            var descending = string.Equals(
+                sortDirection,
+                "desc",
+                StringComparison.OrdinalIgnoreCase);
+
+            IOrderedQueryable<USERS_MASTERS> orderedQuery =
+                (sortBy?.Trim().ToLowerInvariant()) switch
+                {
+                    "username" => descending
+                        ? query.OrderByDescending(u => u.Username)
+                        : query.OrderBy(u => u.Username),
+
+                    "first_name" or "firstname" => descending
+                        ? query.OrderByDescending(u => u.First_Name)
+                        : query.OrderBy(u => u.First_Name),
+
+                    "last_name" or "lastname" => descending
+                        ? query.OrderByDescending(u => u.Last_Name)
+                        : query.OrderBy(u => u.Last_Name),
+
+                    "email" => descending
+                        ? query.OrderByDescending(u => u.Email)
+                        : query.OrderBy(u => u.Email),
+
+                    "role_id" or "roleid" => descending
+                        ? query.OrderByDescending(u => u.Role_Id)
+                        : query.OrderBy(u => u.Role_Id),
+
+                    "createddate" => descending
+                        ? query.OrderByDescending(u => u.Createddate)
+                        : query.OrderBy(u => u.Createddate),
+
+                    "active" => descending
+                        ? query.OrderByDescending(u => u.Active)
+                        : query.OrderBy(u => u.Active),
+
+                    _ => query.OrderBy(u => u.User_ID)
+                };
+
+            // Stable ordering for pagination.
+            orderedQuery = orderedQuery.ThenBy(u => u.User_ID);
+
+            // 3. Pagination
+            var users = await orderedQuery
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (users, totalCount);
+        }
 
     }
 }
