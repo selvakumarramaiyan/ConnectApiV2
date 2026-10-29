@@ -18,7 +18,14 @@ using System.Text;
 var logsPath = Path.Combine(AppContext.BaseDirectory, "Logs");
 
 // Log format
-const string outputTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] " + "[{SourceContext}] " + "{Message:lj}{NewLine}{Exception}";
+const string compactTemplate =
+    "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] [{SourceContext}] " +
+    "{Message:lj}{ExceptionSummary:l} | TraceId: {TraceId:l}{NewLine}";
+
+// Detail: exception log only. Full exception + stack trace.
+const string detailTemplate =
+    "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] [{SourceContext}] " +
+    "{Message:lj} | TraceId: {TraceId:l}{NewLine}{Exception}";
 
 // Configure Serilog
 Log.Logger = new LoggerConfiguration()
@@ -28,11 +35,12 @@ Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
     .MinimumLevel.Override("System", LogEventLevel.Warning)
     .Enrich.FromLogContext()
+    .Enrich.With<TraceIdEnricher>()
 
     // =================================================
     // CONSOLE LOGGING
     // =================================================
-    .WriteTo.Console(outputTemplate: outputTemplate)
+    .WriteTo.Console(outputTemplate: compactTemplate)
 
     // =================================================
     // GENERAL LOGS
@@ -40,7 +48,7 @@ Log.Logger = new LoggerConfiguration()
     // =================================================
     .WriteTo.Map(logEvent => logEvent.Timestamp.ToString("MMMyyyy/yyyyMMdd", CultureInfo.InvariantCulture),
         (dateKey, writeTo) => writeTo.File(path: Path.Combine(logsPath, dateKey.Split('/')[0], $"{dateKey.Split('/')[1]}_log.txt"),
-            outputTemplate: outputTemplate,
+            outputTemplate: compactTemplate,
             // Date is already included in the filename
             rollingInterval: RollingInterval.Infinite,
             // Daily log retention is managed separately
@@ -50,7 +58,7 @@ Log.Logger = new LoggerConfiguration()
             rollOnFileSizeLimit: true,
             shared: true),
         // Limit open daily log sinks
-        sinkMapCountLimit: 2)
+        sinkMapCountLimit: 2)   
 
     // =================================================
     // EXCEPTION LOGS
@@ -65,7 +73,7 @@ Log.Logger = new LoggerConfiguration()
             (dateKey, writeTo) => writeTo.File(
                 path: Path.Combine(logsPath, dateKey.Split('/')[0],
                     "Exception", $"{dateKey.Split('/')[1]}_exception_log.txt"),
-                outputTemplate: outputTemplate,
+                outputTemplate: detailTemplate,
                 rollingInterval: RollingInterval.Infinite,
                 retainedFileCountLimit: null,
                 fileSizeLimitBytes: 10 * 1024 * 1024,

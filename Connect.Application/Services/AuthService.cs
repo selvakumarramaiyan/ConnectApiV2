@@ -16,15 +16,14 @@ using System.Net.Mail;
 
 namespace Connect.Application.Services
 {
-    public class AuthService(IAuthRepository authRepository, IPasswordVerifier passwordVerifier , IJwtTokenService jwtTokenService , ICommunicationFactory communicationFactory , IOptions<ConnectSettings> connectSettings , IHttpContextAccessor httpContextAccessor , IGeoLocationService geoLocationInfo , IUnitOfWork unitOfWork , IOtpService otpService,
-IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer TemplateRenderer) : IAuthService
+    public class AuthService(IAuthRepository authRepository, IUserRepository userRepository, IPasswordVerifier passwordVerifier , IJwtTokenService jwtTokenService , ICommunicationFactory communicationFactory , IOptions<ConnectSettings> connectSettings , IHttpContextAccessor httpContextAccessor , IGeoLocationService geoLocationInfo , IUnitOfWork unitOfWork , IOtpService otpService,IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer templateRenderer) : IAuthService
     {
         public async Task<ServiceResultInfo<LoginResponseDto>> LoginAsync( LoginRequestDto request, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | Login | Login request received.");
 
             // 2. Get the user.
-            var user = await authRepository.GetUserByUsernameAsync(request.UserInput, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
 
             // 3. Validate the account and stored password.
             if (user is null)
@@ -56,6 +55,18 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
 
             logger.LogInformation("STEP:[4] | Login | Password verified. UserId: {UserId}", user.User_ID);
 
+            // 4a. Password expiry check.
+            if (IsPasswordExpired(user.PwdModifiedOn))
+            {
+                logger.LogWarning(
+                    "STEP:[4a] | Login | Password expired. UserId: {UserId}, PwdModifiedOn: {PwdModifiedOn}",
+                    user.User_ID, user.PwdModifiedOn);
+
+                return ServiceResultInfo<LoginResponseDto>.ErrorResult(
+                    "Your password has expired. Please reset your password to continue.",
+                    HttpStatusCode.Forbidden);
+            }
+
             // 5. Apply the security protocol / POSH assessment check.
             if (await ApplySecurityProtocolLoginCheckAsync(user.User_ID, cancellationToken))
             {
@@ -70,10 +81,26 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
             logger.LogInformation("STEP:[5] | Login | Security protocol check passed. UserId: {UserId}", user.User_ID);
 
             // 6. MFA branch.
-            if (user.IsMFA)
+            if (user.IsMFA?? false)
             {
-                logger.LogInformation("STEP:[6] | Login | MFA required. Starting challenge. UserId: {UserId}", user.User_ID);
-                return await StartMfaAsync(user, cancellationToken);
+                var clientIp = GetClientIp();
+
+                var isTrustedIp = !string.IsNullOrWhiteSpace(clientIp) &&
+                    await authRepository.HasActiveLoginFromIpAsync(
+                        user.User_ID, clientIp, cancellationToken);
+
+                if (!isTrustedIp)
+                {
+                    logger.LogInformation(
+                        "STEP:[6] | Login | MFA required. Starting challenge. UserId: {UserId}, IP: {Ip}",
+                        user.User_ID, clientIp);
+
+                    return await StartMfaAsync(user, cancellationToken);
+                }
+
+                logger.LogInformation(
+                    "STEP:[6] | Login | Known IP with active history, MFA skipped. UserId: {UserId}, IP: {Ip}",
+                    user.User_ID, clientIp);
             }
 
             logger.LogInformation("STEP:[6] | Login | MFA not required. UserId: {UserId}", user.User_ID);
@@ -88,17 +115,6 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
 
             return ServiceResultInfo<LoginResponseDto>.SuccessResult(
                 "Login successful.", loginResponse, HttpStatusCode.OK);
-        }
-        private async Task<LoginResponseDto> IssueTokensAsync(USERS_MASTERS user, CancellationToken ct)
-        {
-            var loginResponse = CreateTokenLoginResponse(user);
-
-            var refreshTokenHash = jwtTokenService.HashRefreshToken(loginResponse.RefreshToken);
-            await authRepository.SaveRefreshTokenAsync(
-                user.User_ID, refreshTokenHash, loginResponse.RefreshTokenExpiresAt, ct);
-
-            await SaveLoginHistoryAsync(user.User_ID, user.Username, GetClientIp(), ct);
-            return loginResponse;
         }
         public async Task<ServiceResultInfo<LoginResponseDto>> RefreshTokenAsync(RefreshTokenRequestDto request, CancellationToken cancellationToken = default)
         {
@@ -140,7 +156,7 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
             logger.LogInformation("STEP:[2] | RefreshToken | Stored token valid. UserId: {UserId}", storedToken.UserId);
 
             // 4. Validate the user account.
-            var user = await authRepository.GetActiveUser(storedToken.UserId, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(storedToken.UserId.ToString(), cancellationToken);
 
             if (user is null || user.Active != true)
             {
@@ -184,100 +200,11 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
             return ServiceResultInfo<LoginResponseDto>.SuccessResult(
                 "Token refreshed successfully.", loginResponse, HttpStatusCode.OK);
         }
-        private LoginResponseDto CreateTokenLoginResponse(USERS_MASTERS user)
-        {
-            // Prepare role claims using your existing role-ID format.
-            var roles = new[] { user.Role_Id.ToString() }
-                .OfType<string>()
-                .Where(role => !string.IsNullOrWhiteSpace(role))
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-
-            // Generate access and refresh tokens.
-            var tokens = jwtTokenService.GenerateTokens(
-                user.User_ID.ToString(),
-                user.Username,
-                roles);
-
-            return new LoginResponseDto
-            {
-                UserId = user.User_ID,
-                UserRole = user.RoleName,
-                AccessToken = tokens.AccessToken,
-                RefreshToken = tokens.RefreshToken,
-                TokenType = "Bearer",
-                AccessTokenExpiresAt = tokens.AccessTokenExpiresAt,
-                RefreshTokenExpiresAt = tokens.RefreshTokenExpiresAt
-            };
-        }
-
-        private Task<bool> ApplySecurityProtocolLoginCheckAsync( int userId,CancellationToken cancellationToken)
-        {
-            var today = DateTime.Today;
-
-            return authRepository.ApplySecurityProtocolLoginCheckAsync(
-                userId,
-                today,
-                cancellationToken);
-        }
-
-        private async Task SendRecoveredPasswordAsync(USERS_MASTERS user, CancellationToken ct)
-        {
-            if (string.IsNullOrEmpty(user.Password))
-                throw new InvalidOperationException("The user does not have a recoverable stored password.");
-
-            var password = passwordVerifier.Decrypt(user.Password);
-
-            if (string.IsNullOrEmpty(password))
-                throw new InvalidOperationException("Password decryption did not return a password.");
-
-            var (sendEmail, sendSms, recipientEmail) = ResolveChannels(user);
-
-            if (!sendEmail && !sendSms)
-                throw new InvalidOperationException("The account has no valid email address or phone number.");
-
-            var anySent = false;
-
-            if (sendEmail)
-            {
-                try
-                {
-                    await SendRecoveredPasswordEmailAsync(user, recipientEmail!, password, ct);
-                    anySent = true;
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Password recovery email failed for user {UserId}", user.User_ID);
-                }
-            }
-
-            if (sendSms)
-            {
-                try
-                {
-                    await SendRecoveredPasswordSmsAsync(user, password, ct);
-                    anySent = true;
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Password recovery SMS failed for user {UserId}", user.User_ID);
-                }
-            }
-
-            if (!anySent)
-                throw new InvalidOperationException("The recovered password could not be delivered on any channel.");
-
-            using var auditCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            await authRepository.InsertPasswordRetrievalLogAsync(
-                sendEmail ? recipientEmail! : user.Phone!,
-                password,
-                auditCancellation.Token);
-        }
         public async Task<ServiceResultInfo<ForgotPasswordResponseDto>> ForgotPasswordAsync(ForgotPasswordRequestDto request, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | ForgotPassword | Password recovery request received.");
 
-            var user = await authRepository.GetUserForPasswordRecoveryAsync(request.UserInput, cancellationToken);
+            var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
 
             if (user is null)
             {
@@ -291,7 +218,7 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
                 user.User_ID, user.IsMFA);
 
             // MFA on: send the OTP and stop. The password is NOT sent yet.
-            if (user.IsMFA)
+            if (user.IsMFA ?? false)
             {
                 logger.LogInformation("STEP:[3] | ForgotPassword | MFA required. Creating challenge. UserId: {UserId}",
                     user.User_ID);
@@ -340,41 +267,6 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
                 new ForgotPasswordResponseDto { MfaRequired = false },
                 HttpStatusCode.OK);
         }
-        private async Task SendRecoveredPasswordEmailAsync(USERS_MASTERS user, string recipientEmail, string password, CancellationToken cancellationToken)
-        {
-            var body = await TemplateRenderer.RenderAsync(
-                "PasswordRecovery.html",
-                BuildRecoveryValues(user, password),
-                cancellationToken);
-
-            var provider = communicationFactory.GetProvider(CommunicationChannel.Email);
-
-            await provider.SendAsync(
-                new CommunicationMessage
-                {
-                    Recipient = recipientEmail,
-                    Subject = "Connect Password",
-                    Body = body,
-                    IsBodyHtml = true
-                },
-                cancellationToken);
-        }
-        private static bool TryGetSingleRecoveryEmail( string? value, out string email)
-        {
-            email = value?.Trim() ?? string.Empty;
-
-            return email.Length > 0 &&
-                   email.Length <= 320 &&
-                   new EmailAddressAttribute().IsValid(email) &&
-                   MailAddress.TryCreate(email, out var address) &&
-                   string.Equals(
-                       address.Address,
-                       email,
-                       StringComparison.OrdinalIgnoreCase) &&
-                   !email.Contains(',') &&
-                   !email.Contains(';');
-        }
-
         public async Task<ServiceResultInfo<bool>> LogoutAsync(LogoutRequestDto request, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | Logout | Logout request received.");
@@ -428,72 +320,393 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
                 true,
                 HttpStatusCode.OK);
         }
-        public string GetClientIp()
+        public async Task<ServiceResultInfo<LoginResponseDto>> VerifyMfaAsync(VerifyMfaRequestDto request, CancellationToken ct = default)
         {
-            var context = httpContextAccessor.HttpContext;
-            if (context is null)
-                return string.Empty;
+            logger.LogInformation("STEP:[1] | MfaVerify | Verification request received. ChallengeId: {ChallengeId}",
+                request.MfaChallengeId);
 
-            string? ipAddress = null;
+            var (c, error, code) = await ConsumeOtpAsync(
+                request.MfaChallengeId, request.Otp, MfaPurposes.Login, ct);
 
-            var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(forwardedFor))
+            if (c is null)
             {
-                ipAddress = forwardedFor.Split(',')[0].Trim();
+                logger.LogWarning("STEP:[2] | MfaVerify | OTP rejected. ChallengeId: {ChallengeId}, Reason: {Reason}",
+                    request.MfaChallengeId, error);
+
+                return ServiceResultInfo<LoginResponseDto>.ErrorResult(error!, code);
             }
 
-            if (string.IsNullOrWhiteSpace(ipAddress))
+            logger.LogInformation("STEP:[2] | MfaVerify | OTP accepted. UserId: {UserId}", c.UserId);
+
+            var user = await userRepository.GetUserByValueAsync(c.UserId.ToString(), ct);
+            if (user is null || user.Active != true)
             {
-                ipAddress = context.Request.Headers["X-Real-IP"].FirstOrDefault();
+                logger.LogWarning("STEP:[3] | MfaVerify | Account missing or inactive after OTP. UserId: {UserId}",
+                    c.UserId);
+
+                return ServiceResultInfo<LoginResponseDto>.ErrorResult(
+                    "Invalid username or password.", HttpStatusCode.Unauthorized);
             }
 
-            if (string.IsNullOrWhiteSpace(ipAddress))
+            logger.LogInformation("STEP:[3] | MfaVerify | Account validated. Issuing tokens. UserId: {UserId}", user.User_ID);
+
+            var tokens = await IssueTokensAsync(user, ct);
+
+            logger.LogInformation("STEP:[4] | MfaVerify | Tokens issued. Login successful. UserId: {UserId}", user.User_ID);
+
+            return ServiceResultInfo<LoginResponseDto>.SuccessResult("Login successful.", tokens, HttpStatusCode.OK);
+        }
+        public async Task<ServiceResultInfo<LoginResponseDto>> ResendMfaAsync(ResendMfaRequestDto request, CancellationToken ct = default)
+        {
+            logger.LogInformation("STEP:[1] | MfaResend | Resend requested. ChallengeId: {ChallengeId}",
+                request.MfaChallengeId);
+
+            var o = mfaOptions.Value;
+            var now = DateTime.Now;
+
+            var c = await authRepository.GetMfaChallengeAsync(request.MfaChallengeId, ct);
+
+            if (c is null || !c.Active || c.IsUsed || c.FailedAttempts >= o.MaxFailedAttempts)
             {
-                ipAddress = context.Connection.RemoteIpAddress?.ToString();
+                logger.LogWarning(
+                    "STEP:[2] | MfaResend | Session not valid. ChallengeId: {ChallengeId}, Found: {Found}, Active: {Active}, IsUsed: {IsUsed}, FailedAttempts: {FailedAttempts}",
+                    request.MfaChallengeId, c is not null, c?.Active, c?.IsUsed, c?.FailedAttempts);
+
+                return MfaFail("Verification session is no longer valid. Please sign in again.",
+                               HttpStatusCode.Unauthorized);
             }
 
-            if (ipAddress == "::1")
+            logger.LogInformation("STEP:[2] | MfaResend | Challenge valid. UserId: {UserId}, ResendCount: {ResendCount}",
+                c.UserId, c.ResendCount);
+
+            if (c.ResendCount >= o.MaxResends)
             {
-                ipAddress = "127.0.0.1";
+                logger.LogWarning("STEP:[3] | MfaResend | Maximum resend limit reached. UserId: {UserId}, ResendCount: {ResendCount}",
+                    c.UserId, c.ResendCount);
+
+                return MfaFail("Maximum resend limit reached. Please sign in again.", HttpStatusCode.TooManyRequests);
             }
 
-            if (!string.IsNullOrWhiteSpace(ipAddress) &&
-                ipAddress.StartsWith("::ffff:", StringComparison.Ordinal))
+            if (c.LastSentOn is { } last && now < last.AddSeconds(o.ResendCooldownSeconds))
             {
-                ipAddress = ipAddress["::ffff:".Length..];
+                var wait = (int)Math.Ceiling((last.AddSeconds(o.ResendCooldownSeconds) - now).TotalSeconds);
+
+                logger.LogWarning("STEP:[3] | MfaResend | Resend cooldown active. UserId: {UserId}, WaitSeconds: {Wait}",
+                    c.UserId, wait);
+
+                return MfaFail($"Please wait {wait} second(s) before requesting another code.",
+                               HttpStatusCode.TooManyRequests);
             }
 
-            return ipAddress ?? string.Empty;
+            var user = await userRepository.GetUserByValueAsync(c.UserId.ToString(), ct);
+            if (user is null || user.Active != true)
+            {
+                logger.LogWarning("STEP:[4] | MfaResend | Account missing or inactive. UserId: {UserId}", c.UserId);
+
+                return MfaFail("Verification session is no longer valid. Please sign in again.",
+                               HttpStatusCode.Unauthorized);
+            }
+
+            // New OTP replaces the old hash, so the previous code stops working.
+            var otp = otpService.GenerateOtp();
+            c.OtpHash = otpService.HashOtp(c.MfaChallengeId, c.UserId, otp);
+            c.ExpiresOn = now.AddMinutes(o.ExpiryMinutes);
+            c.LastSentOn = now;
+            c.ResendCount += 1;
+            c.ModifiedOn = now;
+            await unitOfWork.SaveChangesAsync(ct);
+
+            logger.LogInformation("STEP:[4] | MfaResend | New OTP generated and saved. UserId: {UserId}, ResendCount: {ResendCount}",
+                c.UserId, c.ResendCount);
+
+            if (!await SendOtpAsync(user, otp, c.Channel, ct))
+            {
+                logger.LogWarning("STEP:[5] | MfaResend | OTP delivery failed. UserId: {UserId}, Channel: {Channel}",
+                    c.UserId, c.Channel);
+
+                return MfaFail("Unable to send the verification code. Please try again.",
+                               HttpStatusCode.ServiceUnavailable);
+            }
+
+            logger.LogInformation("STEP:[5] | MfaResend | OTP resent. UserId: {UserId}, ChallengeId: {ChallengeId}, Channel: {Channel}",
+                c.UserId, c.MfaChallengeId, c.Channel);
+
+            return ServiceResultInfo<LoginResponseDto>.SuccessResult(
+                "OTP sent.", BuildOtpSentResponse(c, user, now), HttpStatusCode.OK);
+        }
+        public async Task<ServiceResultInfo<bool>> VerifyForgotPasswordAsync(VerifyMfaRequestDto request, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | ForgotPasswordVerify | Verification request received. ChallengeId: {ChallengeId}",
+                request.MfaChallengeId);
+
+            var (c, error, code) = await ConsumeOtpAsync(
+                request.MfaChallengeId, request.Otp, MfaPurposes.PasswordRecovery, cancellationToken);
+
+            if (c is null)
+            {
+                logger.LogWarning("STEP:[2] | ForgotPasswordVerify | OTP rejected. ChallengeId: {ChallengeId}, Reason: {Reason}",
+                    request.MfaChallengeId, error);
+
+                return ServiceResultInfo<bool>.ErrorResult(error!, code);
+            }
+
+            logger.LogInformation("STEP:[2] | ForgotPasswordVerify | OTP accepted. UserId: {UserId}", c.UserId);
+
+            // Re-load the account; it may have been disabled since step 1.
+            // If GetUserForPasswordRecoveryAsync applies extra filters, add a by-id version with the same filters.
+            var user = await userRepository.GetUserByValueAsync(c.UserId.ToString(), cancellationToken);
+            if (user is null || user.Active != true)
+            {
+                logger.LogWarning("STEP:[3] | ForgotPasswordVerify | Account missing or inactive after OTP. UserId: {UserId}",
+                    c.UserId);
+
+                return ServiceResultInfo<bool>.ErrorResult(
+                    "Invalid or expired verification code.", HttpStatusCode.Unauthorized);
+            }
+
+            logger.LogInformation("STEP:[3] | ForgotPasswordVerify | Account validated. Sending recovered password. UserId: {UserId}",
+                user.User_ID);
+
+            await SendRecoveredPasswordAsync(user, cancellationToken);
+
+            logger.LogInformation("STEP:[4] | ForgotPasswordVerify | Recovered password sent. UserId: {UserId}",
+                user.User_ID);
+
+            return ServiceResultInfo<bool>.SuccessResult(
+                "The password has been sent to your registered email address Or registered Phone number.", true, HttpStatusCode.OK);
+        }
+        public async Task<ServiceResultInfo<ChangePasswordResponseDto>> ChangePasswordAsync( ChangePasswordRequestDto request,CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | ChangePassword | Request received.");
+
+            // 2. Get the user.
+            var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
+
+            // 3. Validate account and current password.
+            if (user is null ||
+                user.Active != true ||
+                string.IsNullOrEmpty(user.Password) ||
+                !passwordVerifier.VerifyPassword(user.Password, request.CurrentPassword))
+            {
+                logger.LogWarning("STEP:[3] | ChangePassword | Invalid credentials.");
+                return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
+                    "Invalid username or current password.", HttpStatusCode.Unauthorized);
+            }
+
+            // 4. New password checks.
+            if (string.IsNullOrWhiteSpace(request.NewPassword))
+                return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
+                    "New password is required.", HttpStatusCode.BadRequest);
+
+            if (passwordVerifier.VerifyPassword(user.Password, request.NewPassword))
+                return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
+                    "New password must be different from the current password.", HttpStatusCode.BadRequest);
+
+
+            // 5. MFA (always required for password change when enabled, no trusted-IP skip).
+            if (user.IsMFA ?? false)
+            {
+                // 5a. No OTP yet: create and send the challenge, then stop.
+                if (request.MfaChallengeId is null || string.IsNullOrWhiteSpace(request.Otp))
+                {
+                    var (challenge, error, code) = await CreateAndSendChallengeAsync(user, MfaPurposes.ChangePassword, cancellationToken);
+
+                    if (challenge is null)
+                    {
+                        logger.LogWarning("STEP:[5a] | ChangePassword | Challenge failed. UserId: {UserId}", user.User_ID);
+                        return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(error!, code);
+                    }
+
+                    logger.LogInformation("STEP:[5a] | ChangePassword | MFA challenge sent. UserId: {UserId}", user.User_ID);
+
+                    return ServiceResultInfo<ChangePasswordResponseDto>.SuccessResult(
+                        "Verification code sent.",
+                        new ChangePasswordResponseDto
+                        {
+                            
+                            MfaRequired = true,
+                            MfaChallengeId = challenge.MfaChallengeId,
+                            MaskedEmail = challenge.Channel is "EMAIL" or "BOTH" && !string.IsNullOrWhiteSpace(user.Email)
+                             ? MfaMasking.MaskEmail(user.Email) : null,
+                                                MaskedPhone = challenge.Channel is "SMS" or "BOTH" && !string.IsNullOrWhiteSpace(user.Phone)
+                             ? MfaMasking.MaskPhone(user.Phone) : null,
+                            OtpExpiresAt = challenge.ExpiresOn,
+                            ResendAvailableAt = DateTime.Now.AddSeconds(mfaOptions.Value.ResendCooldownSeconds)
+                        },
+                        HttpStatusCode.OK);
+                }
+
+                // 5b. OTP supplied: verify it.
+                var (consumed, otpError, otpCode) = await ConsumeOtpAsync(
+                    request.MfaChallengeId.Value,  request.Otp, MfaPurposes.ChangePassword, cancellationToken);
+
+                if (consumed is null)
+                {
+                    logger.LogWarning("STEP:[5b] | ChangePassword | OTP rejected. UserId: {UserId}", user.User_ID);
+                    return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(otpError!, otpCode);
+                }
+
+                logger.LogInformation("STEP:[5b] | ChangePassword | OTP verified. UserId: {UserId}", user.User_ID);
+            }
+
+            // 6. Save the encrypted value as received.
+            var updated = await authRepository.ChangePasswordAsync(
+                user.User_ID, request.NewPassword, cancellationToken);
+
+            if (!updated)
+            {
+                logger.LogError("STEP:[6] | ChangePassword | Update failed. UserId: {UserId}", user.User_ID);
+                return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
+                    "Unable to change password.", HttpStatusCode.InternalServerError);
+            }
+
+            logger.LogInformation("STEP:[6] | ChangePassword | Password changed. UserId: {UserId}", user.User_ID);
+
+            return ServiceResultInfo<ChangePasswordResponseDto>.SuccessResult(
+                "Password changed successfully. Please log in with your new password.",
+                new ChangePasswordResponseDto { PasswordChanged = true },
+                HttpStatusCode.OK);
         }
 
-        public async Task<int> SaveLoginHistoryAsync(int uId, string userName, string iPAddress, CancellationToken cancellationToken = default) 
-        {
-            var ipDetails = await geoLocationInfo.GetGeoLocationAsync(iPAddress);
 
-            var history = new LoginHistory
+
+
+
+        // Helpers method -----------------------------------------------------
+        private async Task<LoginResponseDto> IssueTokensAsync(USERS_MASTERS user, CancellationToken ct)
+        {
+            var loginResponse = CreateTokenLoginResponse(user);
+
+            var refreshTokenHash = jwtTokenService.HashRefreshToken(loginResponse.RefreshToken);
+            await authRepository.SaveRefreshTokenAsync(
+                user.User_ID, refreshTokenHash, loginResponse.RefreshTokenExpiresAt, ct);
+
+            await SaveLoginHistoryAsync(user.User_ID, user.Username ?? string.Empty, GetClientIp(), ct);
+            return loginResponse;
+        }
+        private LoginResponseDto CreateTokenLoginResponse(USERS_MASTERS user)
+        {
+            // Prepare role claims using your existing role-ID format.
+            var roles = new[] { user.Role_Id.ToString() }
+                .OfType<string>()
+                .Where(role => !string.IsNullOrWhiteSpace(role))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+
+            // Generate access and refresh tokens.
+            var tokens = jwtTokenService.GenerateTokens(
+                user.User_ID.ToString(),
+                user.Username ?? string.Empty,
+                roles);
+
+            return new LoginResponseDto
             {
-                Userid = uId,
-                Username = Truncate(userName, 50),
-                LoginDate = DateTime.Now,
-                IpAddress = Truncate(iPAddress, 50),
-                Active = 1,
-                Country = Truncate(ipDetails?.Country ?? "Unknown", 100),
-                City = Truncate(ipDetails?.City ?? "Unknown", 100),
-                PostalCode = Truncate(ipDetails?.PostalCode ?? "Unknown", 20),
-                Network = Truncate(ipDetails?.Network ?? "Unknown", 40),
-                Connectiontype = Truncate(ipDetails?.connectiontype ?? "Unknown", 30),
-                UserType = Truncate(ipDetails?.UserType ?? "Unknown", 30),
-                ISP = Truncate(ipDetails?.Isp ?? "Unknown", 30),
-                TimeZone = Truncate(ipDetails?.TimeZone ?? "Unknown", 30)
+                UserId = user.User_ID,
+                UserRole = user.RoleName,
+                AccessToken = tokens.AccessToken,
+                RefreshToken = tokens.RefreshToken,
+                TokenType = "Bearer",
+                AccessTokenExpiresAt = tokens.AccessTokenExpiresAt,
+                RefreshTokenExpiresAt = tokens.RefreshTokenExpiresAt
             };
-
-            await authRepository.AddLoginHistoryAsync(history);
-            return await unitOfWork.SaveChangesAsync(cancellationToken);   // returns rows affected
         }
+        private Task<bool> ApplySecurityProtocolLoginCheckAsync(int userId, CancellationToken cancellationToken)
+        {
+            var today = DateTime.Today;
 
+            return authRepository.ApplySecurityProtocolLoginCheckAsync(
+                userId,
+                today,
+                cancellationToken);
+        }
+        private async Task SendRecoveredPasswordAsync(USERS_MASTERS user, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(user.Password))
+                throw new InvalidOperationException("The user does not have a recoverable stored password.");
+
+            var password = passwordVerifier.Decrypt(user.Password);
+
+            if (string.IsNullOrEmpty(password))
+                throw new InvalidOperationException("Password decryption did not return a password.");
+
+            var (sendEmail, sendSms, recipientEmail) = ResolveChannels(user);
+
+            if (!sendEmail && !sendSms)
+                throw new InvalidOperationException("The account has no valid email address or phone number.");
+
+            var anySent = false;
+
+            if (sendEmail)
+            {
+                try
+                {
+                    await SendRecoveredPasswordEmailAsync(user, recipientEmail!, password, ct);
+                    anySent = true;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Password recovery email failed for user {UserId}", user.User_ID);
+                }
+            }
+
+            if (sendSms)
+            {
+                try
+                {
+                    await SendRecoveredPasswordSmsAsync(user, password, ct);
+                    anySent = true;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Password recovery SMS failed for user {UserId}", user.User_ID);
+                }
+            }
+
+            if (!anySent)
+                throw new InvalidOperationException("The recovered password could not be delivered on any channel.");
+
+            using var auditCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await authRepository.InsertPasswordRetrievalLogAsync(
+                sendEmail ? recipientEmail! : user.Phone!,
+                password,
+                auditCancellation.Token);
+        }
+        private async Task SendRecoveredPasswordEmailAsync(USERS_MASTERS user, string recipientEmail, string password, CancellationToken cancellationToken)
+        {
+            var body = await templateRenderer.RenderAsync(
+                "PasswordRecovery.html",
+                BuildRecoveryValues(user, password),
+                cancellationToken);
+
+            var provider = communicationFactory.GetProvider(CommunicationChannel.Email);
+
+            await provider.SendAsync(
+                new CommunicationMessage
+                {
+                    Recipient = recipientEmail,
+                    Subject = "Connect Password",
+                    Body = body,
+                    IsBodyHtml = true
+                },
+                cancellationToken);
+        }
+        private static bool TryGetSingleRecoveryEmail(string? value, out string email)
+        {
+            email = value?.Trim() ?? string.Empty;
+
+            return email.Length > 0 &&
+                   email.Length <= 320 &&
+                   new EmailAddressAttribute().IsValid(email) &&
+                   MailAddress.TryCreate(email, out var address) &&
+                   string.Equals(
+                       address.Address,
+                       email,
+                       StringComparison.OrdinalIgnoreCase) &&
+                   !email.Contains(',') &&
+                   !email.Contains(';');
+        }
         private static string? Truncate(string? value, int maxLength) =>
-            string.IsNullOrEmpty(value) || value.Length <= maxLength ? value : value[..maxLength];
-
+           string.IsNullOrEmpty(value) || value.Length <= maxLength ? value : value[..maxLength];
         private Dictionary<string, string?> BuildRecoveryValues(USERS_MASTERS user, string password)
         {
             var employeeName = $"{user.First_Name} {user.Last_Name}".Trim();
@@ -505,10 +718,9 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
                 ["LoginUrl"] = connectSettings.Value.LoginUrl
             };
         }
-
         private async Task SendRecoveredPasswordSmsAsync(USERS_MASTERS user, string password, CancellationToken cancellationToken)
         {
-            var body = await TemplateRenderer.RenderAsync(
+            var body = await templateRenderer.RenderAsync(
                 "PasswordRecoverySms.txt",
                 BuildRecoveryValues(user, password),
                 cancellationToken);
@@ -535,7 +747,7 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
                 : ServiceResultInfo<LoginResponseDto>.SuccessResult(
                       "OTP sent.", BuildOtpSentResponse(c, user, DateTime.Now), HttpStatusCode.OK);
         }
-        private async Task<(MfaChallenge? Challenge, string? Error, HttpStatusCode Code)> CreateAndSendChallengeAsync( USERS_MASTERS user, string purpose, CancellationToken ct)
+        private async Task<(MfaChallenge? Challenge, string? Error, HttpStatusCode Code)> CreateAndSendChallengeAsync(USERS_MASTERS user, string purpose, CancellationToken ct)
         {
             var hasEmail = !string.IsNullOrWhiteSpace(user.Email);
             var hasPhone = !string.IsNullOrWhiteSpace(user.Phone) && !string.IsNullOrWhiteSpace(user.CountryCode);
@@ -584,9 +796,10 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
         }
         private async Task<bool> SendOtpAsync(USERS_MASTERS user, string otp, string channel, CancellationToken ct)
         {
-            var values = new Dictionary<string, string>
+            var fullName = $"{user.First_Name} {user.Last_Name}".Trim();
+            var values = new Dictionary<string, string?>
             {
-                ["UserName"] = user.Username ?? string.Empty,
+                ["UserName"] = string.IsNullOrWhiteSpace(fullName) ? "User" : fullName,
                 ["Otp"] = otp,
                 ["ExpiryMinutes"] = mfaOptions.Value.ExpiryMinutes.ToString()
             };
@@ -605,7 +818,7 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
                 {
                     try
                     {
-                        var smsBody = await TemplateRenderer.RenderAsync("MfaOtp.txt", values, ct);
+                        var smsBody = await templateRenderer.RenderAsync("MfaOtp.txt", values, ct);
 
                         await communicationFactory.GetProvider(CommunicationChannel.Sms).SendAsync(
                             new CommunicationMessage
@@ -636,7 +849,7 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
                 {
                     try
                     {
-                        var htmlBody = await TemplateRenderer.RenderAsync("MfaOtp.html", values, ct);
+                        var htmlBody = await templateRenderer.RenderAsync("MfaOtp.html", values, ct);
 
                         await communicationFactory.GetProvider(CommunicationChannel.Email).SendAsync(
                             new CommunicationMessage
@@ -714,164 +927,8 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
 
             return (c, null, HttpStatusCode.OK);
         }
-             private static ServiceResultInfo<LoginResponseDto> MfaFail(string message, HttpStatusCode code)
+        private static ServiceResultInfo<LoginResponseDto> MfaFail(string message, HttpStatusCode code)
             => ServiceResultInfo<LoginResponseDto>.ErrorResult(message, code);
-
-        public async Task<ServiceResultInfo<LoginResponseDto>> VerifyMfaAsync(VerifyMfaRequestDto request, CancellationToken ct = default)
-        {
-            logger.LogInformation("STEP:[1] | MfaVerify | Verification request received. ChallengeId: {ChallengeId}",
-                request.MfaChallengeId);
-
-            var (c, error, code) = await ConsumeOtpAsync(
-                request.MfaChallengeId, request.Otp, MfaPurposes.Login, ct);
-
-            if (c is null)
-            {
-                logger.LogWarning("STEP:[2] | MfaVerify | OTP rejected. ChallengeId: {ChallengeId}, Reason: {Reason}",
-                    request.MfaChallengeId, error);
-
-                return ServiceResultInfo<LoginResponseDto>.ErrorResult(error!, code);
-            }
-
-            logger.LogInformation("STEP:[2] | MfaVerify | OTP accepted. UserId: {UserId}", c.UserId);
-
-            var user = await authRepository.GetActiveUser(c.UserId, ct);
-            if (user is null || user.Active != true)
-            {
-                logger.LogWarning("STEP:[3] | MfaVerify | Account missing or inactive after OTP. UserId: {UserId}",
-                    c.UserId);
-
-                return ServiceResultInfo<LoginResponseDto>.ErrorResult(
-                    "Invalid username or password.", HttpStatusCode.Unauthorized);
-            }
-
-            logger.LogInformation("STEP:[3] | MfaVerify | Account validated. Issuing tokens. UserId: {UserId}", user.User_ID);
-
-            var tokens = await IssueTokensAsync(user, ct);
-
-            logger.LogInformation("STEP:[4] | MfaVerify | Tokens issued. Login successful. UserId: {UserId}", user.User_ID);
-
-            return ServiceResultInfo<LoginResponseDto>.SuccessResult("Login successful.", tokens, HttpStatusCode.OK);
-        }
-        public async Task<ServiceResultInfo<LoginResponseDto>> ResendMfaAsync(ResendMfaRequestDto request, CancellationToken ct = default)
-        {
-            logger.LogInformation("STEP:[1] | MfaResend | Resend requested. ChallengeId: {ChallengeId}",
-                request.MfaChallengeId);
-
-            var o = mfaOptions.Value;
-            var now = DateTime.Now;
-
-            var c = await authRepository.GetMfaChallengeAsync(request.MfaChallengeId, ct);
-
-            if (c is null || !c.Active || c.IsUsed || c.FailedAttempts >= o.MaxFailedAttempts)
-            {
-                logger.LogWarning(
-                    "STEP:[2] | MfaResend | Session not valid. ChallengeId: {ChallengeId}, Found: {Found}, Active: {Active}, IsUsed: {IsUsed}, FailedAttempts: {FailedAttempts}",
-                    request.MfaChallengeId, c is not null, c?.Active, c?.IsUsed, c?.FailedAttempts);
-
-                return MfaFail("Verification session is no longer valid. Please sign in again.",
-                               HttpStatusCode.Unauthorized);
-            }
-
-            logger.LogInformation("STEP:[2] | MfaResend | Challenge valid. UserId: {UserId}, ResendCount: {ResendCount}",
-                c.UserId, c.ResendCount);
-
-            if (c.ResendCount >= o.MaxResends)
-            {
-                logger.LogWarning("STEP:[3] | MfaResend | Maximum resend limit reached. UserId: {UserId}, ResendCount: {ResendCount}",
-                    c.UserId, c.ResendCount);
-
-                return MfaFail("Maximum resend limit reached. Please sign in again.", HttpStatusCode.TooManyRequests);
-            }
-
-            if (c.LastSentOn is { } last && now < last.AddSeconds(o.ResendCooldownSeconds))
-            {
-                var wait = (int)Math.Ceiling((last.AddSeconds(o.ResendCooldownSeconds) - now).TotalSeconds);
-
-                logger.LogWarning("STEP:[3] | MfaResend | Resend cooldown active. UserId: {UserId}, WaitSeconds: {Wait}",
-                    c.UserId, wait);
-
-                return MfaFail($"Please wait {wait} second(s) before requesting another code.",
-                               HttpStatusCode.TooManyRequests);
-            }
-
-            var user = await authRepository.GetActiveUser(c.UserId, ct);
-            if (user is null || user.Active != true)
-            {
-                logger.LogWarning("STEP:[4] | MfaResend | Account missing or inactive. UserId: {UserId}", c.UserId);
-
-                return MfaFail("Verification session is no longer valid. Please sign in again.",
-                               HttpStatusCode.Unauthorized);
-            }
-
-            // New OTP replaces the old hash, so the previous code stops working.
-            var otp = otpService.GenerateOtp();
-            c.OtpHash = otpService.HashOtp(c.MfaChallengeId, c.UserId, otp);
-            c.ExpiresOn = now.AddMinutes(o.ExpiryMinutes);
-            c.LastSentOn = now;
-            c.ResendCount += 1;
-            c.ModifiedOn = now;
-            await unitOfWork.SaveChangesAsync(ct);
-
-            logger.LogInformation("STEP:[4] | MfaResend | New OTP generated and saved. UserId: {UserId}, ResendCount: {ResendCount}",
-                c.UserId, c.ResendCount);
-
-            if (!await SendOtpAsync(user, otp, c.Channel, ct))
-            {
-                logger.LogWarning("STEP:[5] | MfaResend | OTP delivery failed. UserId: {UserId}, Channel: {Channel}",
-                    c.UserId, c.Channel);
-
-                return MfaFail("Unable to send the verification code. Please try again.",
-                               HttpStatusCode.ServiceUnavailable);
-            }
-
-            logger.LogInformation("STEP:[5] | MfaResend | OTP resent. UserId: {UserId}, ChallengeId: {ChallengeId}, Channel: {Channel}",
-                c.UserId, c.MfaChallengeId, c.Channel);
-
-            return ServiceResultInfo<LoginResponseDto>.SuccessResult(
-                "OTP sent.", BuildOtpSentResponse(c, user, now), HttpStatusCode.OK);
-        }
-        public async Task<ServiceResultInfo<bool>> VerifyForgotPasswordAsync(VerifyMfaRequestDto request, CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation("STEP:[1] | ForgotPasswordVerify | Verification request received. ChallengeId: {ChallengeId}",
-                request.MfaChallengeId);
-
-            var (c, error, code) = await ConsumeOtpAsync(
-                request.MfaChallengeId, request.Otp, MfaPurposes.PasswordRecovery, cancellationToken);
-
-            if (c is null)
-            {
-                logger.LogWarning("STEP:[2] | ForgotPasswordVerify | OTP rejected. ChallengeId: {ChallengeId}, Reason: {Reason}",
-                    request.MfaChallengeId, error);
-
-                return ServiceResultInfo<bool>.ErrorResult(error!, code);
-            }
-
-            logger.LogInformation("STEP:[2] | ForgotPasswordVerify | OTP accepted. UserId: {UserId}", c.UserId);
-
-            // Re-load the account; it may have been disabled since step 1.
-            // If GetUserForPasswordRecoveryAsync applies extra filters, add a by-id version with the same filters.
-            var user = await authRepository.GetActiveUser(c.UserId, cancellationToken);
-            if (user is null || user.Active != true)
-            {
-                logger.LogWarning("STEP:[3] | ForgotPasswordVerify | Account missing or inactive after OTP. UserId: {UserId}",
-                    c.UserId);
-
-                return ServiceResultInfo<bool>.ErrorResult(
-                    "Invalid or expired verification code.", HttpStatusCode.Unauthorized);
-            }
-
-            logger.LogInformation("STEP:[3] | ForgotPasswordVerify | Account validated. Sending recovered password. UserId: {UserId}",
-                user.User_ID);
-
-            await SendRecoveredPasswordAsync(user, cancellationToken);
-
-            logger.LogInformation("STEP:[4] | ForgotPasswordVerify | Recovered password sent. UserId: {UserId}",
-                user.User_ID);
-
-            return ServiceResultInfo<bool>.SuccessResult(
-                "The password has been sent to your registered email address Or registered Phone number.", true, HttpStatusCode.OK);
-        }
         private (bool Email, bool Sms, string? EmailAddress) ResolveChannels(USERS_MASTERS user)
         {
             var hasEmail = TryGetSingleRecoveryEmail(user.Email, out var emailAddress);
@@ -890,6 +947,75 @@ IOptions<MfaOptions> mfaOptions , ILogger<AuthService> logger ,ITemplateRenderer
             }
 
             return (email, sms, hasEmail ? emailAddress : null);
+        }
+        private bool IsPasswordExpired(DateTime? pwdModifiedOn)
+        {
+            // Never set: treat as expired so the user is forced to set a password.
+            if (!pwdModifiedOn.HasValue)
+                return true;
+
+            return pwdModifiedOn.Value.AddDays(connectSettings.Value.PasswordExpiryDays) < DateTime.Now;
+        }
+        private async Task<int> SaveLoginHistoryAsync(int uId, string userName, string iPAddress, CancellationToken cancellationToken = default)
+        {
+            var ipDetails = await geoLocationInfo.GetGeoLocationAsync(iPAddress);
+
+            var history = new LoginHistory
+            {
+                Userid = uId,
+                Username = Truncate(userName, 50),
+                LoginDate = DateTime.Now,
+                IpAddress = Truncate(iPAddress, 50),
+                Active = 1,
+                Country = Truncate(ipDetails?.Country ?? "Unknown", 100),
+                City = Truncate(ipDetails?.City ?? "Unknown", 100),
+                PostalCode = Truncate(ipDetails?.PostalCode ?? "Unknown", 20),
+                Network = Truncate(ipDetails?.Network ?? "Unknown", 40),
+                Connectiontype = Truncate(ipDetails?.connectiontype ?? "Unknown", 30),
+                UserType = Truncate(ipDetails?.UserType ?? "Unknown", 30),
+                ISP = Truncate(ipDetails?.Isp ?? "Unknown", 30),
+                TimeZone = Truncate(ipDetails?.TimeZone ?? "Unknown", 30)
+            };
+
+            await authRepository.AddLoginHistoryAsync(history);
+            return await unitOfWork.SaveChangesAsync(cancellationToken);   // returns rows affected
+        }
+        private string GetClientIp()
+        {
+            var context = httpContextAccessor.HttpContext;
+            if (context is null)
+                return string.Empty;
+
+            string? ipAddress = null;
+
+            var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(forwardedFor))
+            {
+                ipAddress = forwardedFor.Split(',')[0].Trim();
+            }
+
+            if (string.IsNullOrWhiteSpace(ipAddress))
+            {
+                ipAddress = context.Request.Headers["X-Real-IP"].FirstOrDefault();
+            }
+
+            if (string.IsNullOrWhiteSpace(ipAddress))
+            {
+                ipAddress = context.Connection.RemoteIpAddress?.ToString();
+            }
+
+            if (ipAddress == "::1")
+            {
+                ipAddress = "127.0.0.1";
+            }
+
+            if (!string.IsNullOrWhiteSpace(ipAddress) &&
+                ipAddress.StartsWith("::ffff:", StringComparison.Ordinal))
+            {
+                ipAddress = ipAddress["::ffff:".Length..];
+            }
+
+            return ipAddress ?? string.Empty;
         }
     }
 }
