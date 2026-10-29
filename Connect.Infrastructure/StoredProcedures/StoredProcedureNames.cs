@@ -37,5 +37,10 @@
             public const string sp_BulkUploadProduction_Dig = "sp_BulkUploadProduction_Dig";
             public const string UDT_ProductionUpload_Dig = "UDT_ProductionUpload_Dig";
         }
+        public static class ClientDemographics
+        {
+            public const string sp_UpsertClientDemographics_Dig = "sp_UpsertClientDemographics_Dig";
+            public const string sp_GetClientDemographics_Dig = "sp_GetClientDemographics_Dig";
+        }
     }
 }

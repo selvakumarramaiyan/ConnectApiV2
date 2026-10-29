@@ -16,6 +16,7 @@ namespace Connect.Infrastructure.Data
         public DbSet<LoginHistory> LoginHistories { get; set; }
 
         public DbSet<MfaChallenge> MfaChallenges => Set<MfaChallenge>();
+        public DbSet<Client> Clients => Set<Client>();
 
         public DbSet<ReportingManagerMaster> ReportingManagers => Set<ReportingManagerMaster>();
         public DbSet<UserProcessAssignment> UserProcessAssignment => Set<UserProcessAssignment>();
@@ -125,6 +126,37 @@ namespace Connect.Infrastructure.Data
             });
 
 
+
+            // Client Demographics
+            modelBuilder.Entity<Client>(entity =>
+            {
+                entity.ToTable("TBL_CLIENT_DETAILS_LIST", "dbo");
+                entity.HasKey(e => e.ClientId);
+                entity.Property(e => e.ClientId).ValueGeneratedOnAdd();
+                entity.Property(e => e.ClientName).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.Industry).HasMaxLength(500);
+                entity.Property(e => e.Address).HasMaxLength(500);
+                entity.Property(e => e.City).HasMaxLength(500);
+                entity.Property(e => e.State).HasMaxLength(50);
+                entity.Property(e => e.Zip).HasMaxLength(50);
+                entity.Property(e => e.PhoneNo).HasMaxLength(50);
+                entity.Property(e => e.Logos).HasMaxLength(500);
+                entity.Property(e => e.Status).HasColumnType("int");
+                entity.Property(e => e.StartDate).HasColumnType("datetime");
+                entity.Property(e => e.EndDate).HasColumnType("datetime");
+                entity.Property(e => e.Active).HasColumnType("int");
+                entity.Property(e => e.Createdby).HasColumnType("int");
+                entity.Property(e => e.Createddate).HasColumnType("datetime");
+                entity.Property(e => e.Updatedby).HasColumnType("int");
+                entity.Property(e => e.Updateddate).HasColumnType("datetime");
+                entity.Property(e => e.ContactFirstName).HasColumnName("Contact_First_Name").HasColumnType("varchar(max)");
+                entity.Property(e => e.ContactLastName).HasColumnName("Contact_Last_Name").HasColumnType("varchar(max)");
+                entity.Property(e => e.ContactEmail).HasColumnName("Contact_Email").HasColumnType("varchar(max)");
+                entity.Property(e => e.ContactPhone).HasColumnName("Contact_Phone").HasColumnType("varchar(max)");
+                entity.Property(e => e.TypeOfClient).HasColumnType("varchar(max)");
+                entity.Property(e => e.ContactUpdatedby).HasColumnName("Contact_Updatedby").HasColumnType("int");
+                entity.Property(e => e.ContactUpdateddate).HasColumnName("Contact_Updateddate").HasColumnType("datetime");
+            });
         }
     }
 }
