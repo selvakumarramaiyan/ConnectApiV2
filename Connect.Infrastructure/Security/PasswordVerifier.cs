@@ -86,13 +86,17 @@ namespace Connect.Infrastructure.Security
                 byte[] IV = { 18, 52, 86, 120, 144, 171, 205, 239 };
                 byte[] inputByteArray = new byte[pstrText.Length];
                 byKey = System.Text.Encoding.UTF8.GetBytes(pstrDecrKey.Substring(0, 8));
-                DESCryptoServiceProvider des = new DESCryptoServiceProvider();
+                //DESCryptoServiceProvider des = new DESCryptoServiceProvider();
                 inputByteArray = Convert.FromBase64String(pstrText);
-                MemoryStream ms = new MemoryStream();
-                CryptoStream cs = new CryptoStream(ms, des.CreateDecryptor(byKey, IV), CryptoStreamMode.Write);
-                cs.Write(inputByteArray, 0, inputByteArray.Length); cs.FlushFinalBlock();
-                System.Text.Encoding encoding = System.Text.Encoding.UTF8;
-                return encoding.GetString(ms.ToArray());
+                using var des = DES.Create();
+                using var ms = new MemoryStream();
+                using (var cs = new CryptoStream(ms, des.CreateDecryptor(byKey, IV), CryptoStreamMode.Write))
+                {
+                    cs.Write(inputByteArray, 0, inputByteArray.Length);
+                    cs.FlushFinalBlock();
+                }
+                return System.Text.Encoding.UTF8.GetString(ms.ToArray());
+
             }
             catch (FormatException ex)
             {
