@@ -19,5 +19,7 @@ namespace Connect.Application.Common.Settings
     {
         public const string Login = "LOGIN";
         public const string PasswordRecovery = "PASSWORD_RECOVERY";
+
+        public const string ChangePassword = "CHANGE_PASSWORD";
     }
 }

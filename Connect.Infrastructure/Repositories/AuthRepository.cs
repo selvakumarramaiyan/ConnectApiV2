@@ -14,18 +14,7 @@ namespace Connect.Infrastructure.Repositories
 {
     public class AuthRepository(DapperContext dapperContext, ConnectDBContext context) : IAuthRepository
     {
-        public async Task<USERS_MASTERS?> GetUserByUsernameAsync(string UserInput, CancellationToken cancellationToken = default)
-        {
-            return await GetUserByValueAsync(UserInput, cancellationToken);
-        }
-
-        public async Task<USERS_MASTERS?> GetActiveUser(int UserId, CancellationToken cancellationToken = default)
-        {
-            var parameters = new DynamicParameters();
-            parameters.Add("@UserId", UserId, DbType.Int32);
-
-            return await dapperContext.ExecuteStoredProcedureSingleAsync<USERS_MASTERS>(StoredProcedureNames.Auth.SP_GetActiveUser, parameters, cancellationToken);
-        }
+       
 
         public async Task SaveRefreshTokenAsync(int userId, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken = default)
         {
@@ -112,14 +101,6 @@ namespace Connect.Infrastructure.Repositories
             return result?.ShouldDenyAccess ?? false;
         }
 
-
-        public async Task<USERS_MASTERS?> GetUserForPasswordRecoveryAsync(string email, CancellationToken cancellationToken = default)
-        {
-            
-
-            return await GetUserByValueAsync (email, cancellationToken);
-        }
-
         public async Task InsertPasswordRetrievalLogAsync(string emailId, string givenPassword, CancellationToken cancellationToken = default)
         {
             var parameters = new DynamicParameters();
@@ -141,7 +122,6 @@ namespace Connect.Infrastructure.Repositories
                 parameters,
                 cancellationToken);
         }
-
 
         public async Task<bool> LogoutRefreshTokenAsync(int userId, string tokenHash, CancellationToken cancellationToken = default)
         {
@@ -170,30 +150,6 @@ namespace Connect.Infrastructure.Repositories
         {
             await context.LoginHistories.AddAsync(history, cancellationToken);
         }
-
-        public async Task<USERS_MASTERS?> GetUserByValueAsync( string UserInput, CancellationToken cancellationToken = default)
-        {
-            var parameters = new DynamicParameters();
-
-            bool isEmail = Regex.IsMatch(
-                UserInput ?? string.Empty,
-                @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$");
-
-            if (isEmail)
-            {
-                parameters.Add("@Email", UserInput, DbType.String, size: 320);
-            }
-            else
-            {
-                parameters.Add("@Username", UserInput, DbType.String, size: 500);
-            }
-
-            return await dapperContext.ExecuteStoredProcedureSingleAsync<USERS_MASTERS>(
-                StoredProcedureNames.Auth.SP_GetActiveUser,
-                parameters,
-                cancellationToken);
-        }
-
 
         public async Task AddMfaChallengeAsync(MfaChallenge challenge, CancellationToken ct = default)
     => await context.MfaChallenges.AddAsync(challenge, ct);
@@ -243,5 +199,29 @@ namespace Connect.Infrastructure.Repositories
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(x => x.Active, false)
                     .SetProperty(x => x.ModifiedOn, now), ct);
+
+        public async Task<bool> HasActiveLoginFromIpAsync( int userId, string ipAddress, CancellationToken cancellationToken = default)
+        {
+            return await context.LoginHistories
+                .AsNoTracking()
+                .AnyAsync(h =>
+                    h.Userid == userId &&
+                    h.IpAddress == ipAddress &&
+                    h.Active == 1,
+                    cancellationToken);
+        }
+
+        public async Task<bool> ChangePasswordAsync(int userId,string newPasswordHash,CancellationToken cancellationToken = default)
+        {
+            var affected = await context.Users
+                .Where(u => u.User_ID == userId && u.Active == true)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(u => u.Password, newPasswordHash)
+                    .SetProperty(u => u.PwdModifiedOn, DateTime.Now)
+                    .SetProperty(u => u.Updateddate, DateTime.Now),
+                    cancellationToken);
+
+            return affected > 0;
+        }
     }
 }
