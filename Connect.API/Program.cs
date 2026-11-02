@@ -185,56 +185,34 @@ try
     var connectSettings = builder.Configuration.GetSection(ConnectSettings.SectionName).Get<ConnectSettings>() ?? new ConnectSettings();
 
     // Normalize each entry: "https://connect.cognethro.com/" -> "https://connect.cognethro.com"
-    var allowedOrigins = connectSettings.AllowedOrigins
-        .Where(o => !string.IsNullOrWhiteSpace(o))
-        .Select(o => new Uri(o.Trim()).GetLeftPart(UriPartial.Authority))
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .ToArray();
+    // CORS configuration for Angular frontend
+
+    var allowedOrigins = builder.Configuration
+        .GetSection("ConnectSettings:AllowedOrigins")
+        .Get<string[]>()
+        ?? [];
 
     if (allowedOrigins.Length == 0)
-        throw new InvalidOperationException("ConnectSettings:AllowedOrigins must contain at least one URL.");
+    {
+        throw new InvalidOperationException(
+            "Configure ConnectSettings:AllowedOrigins.");
+    }
 
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("ConnectCorsPolicy", policy =>
         {
-            policy.WithOrigins(allowedOrigins)
-                  .AllowAnyHeader()
-                  .AllowAnyMethod()
-                  .AllowCredentials(); // remove if you don't use cookies / credentials
+            policy
+                .WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
         });
     });
 
     builder.Services.AddHttpContextAccessor();
     //End
-    //Configure Cookie Authentication start
 
-    builder.Services
-    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.Cookie.Name = "Connect.Auth";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.Path = "/";
-
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
-        options.SlidingExpiration = true;
-    });
-
-    builder.Services.AddAuthorization();
-
-    builder.Services.AddAntiforgery(options =>
-    {
-        options.HeaderName = "X-XSRF-TOKEN";
-
-        options.Cookie.Name = "Connect.Antiforgery";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-    });
-    //Configure Cookie Authentication end
 
     // Build Application
     var app = builder.Build();
