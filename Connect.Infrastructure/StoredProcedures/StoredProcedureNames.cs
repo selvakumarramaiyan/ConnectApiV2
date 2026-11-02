@@ -5,24 +5,15 @@
         public static class Auth
         {
             public const string SP_GetActiveUser = "[dbo].[SP_GetActiveUser_Dig]";
-
             public const string SP_SaveRefreshToken = "[dbo].[SP_ManageRefreshToken_Dig]";
-
-
             public const string SP_GetRefreshTokenByHash = "[dbo].[SP_GetRefreshTokenByHash_Dig]";
-
             public const string SP_RotateRefreshToken = "[dbo].[SP_ManageRefreshToken_Dig]";
             public const string SP_LogoutRefreshToken = "[dbo].[SP_ManageRefreshToken_Dig]";
             public const string SP_ApplySecurityProtocolLoginCheck_Dig = "[dbo].[SP_ApplySecurityProtocolLoginCheck_Dig]";
-
             public const string SP_GetUserForPasswordRecovery_Dig = "[dbo].[SP_GetUserForPasswordRecovery_Dig]";
-
             public const string SP_InsertPasswordRetrievalLog_Dig ="[dbo].[SP_InsertPasswordRetrievalLog_Dig]";
         }
-        public static class LoginHistory
-        {
-            public const string sp_GetLoginHistoryByUid = "sp_GetLoginHistoryByUid";
-        }
+       
         // User Time Spend Stored Procedures
         public static class UserTimeSpend
         {
