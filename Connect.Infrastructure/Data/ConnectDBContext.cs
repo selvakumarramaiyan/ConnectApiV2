@@ -1,5 +1,8 @@
-﻿using Connect.Domain.Entities;
+﻿using Connect.Application.Mappings;
+using Connect.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using static Dapper.SqlMapper;
 
 namespace Connect.Infrastructure.Data
 {
@@ -17,9 +20,20 @@ namespace Connect.Infrastructure.Data
 
         public DbSet<MfaChallenge> MfaChallenges => Set<MfaChallenge>();
         public DbSet<Client> Clients => Set<Client>();
+        public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
 
         public DbSet<ReportingManagerMaster> ReportingManagers => Set<ReportingManagerMaster>();
         public DbSet<UserProcessAssignment> UserProcessAssignment => Set<UserProcessAssignment>();
+
+        public DbSet<ClientCompiled> ClientCompiledRecords => Set<ClientCompiled>();
+
+        public DbSet<ClientSow> ClientSows => Set<ClientSow>();
+
+        public DbSet<ClientMsa> ClientMsas => Set<ClientMsa>();
+
+        public DbSet<ClientOtherDoc> ClientOtherDocs => Set<ClientOtherDoc>();
+
+        public DbSet<ProcessMaster> ProcessMasters => Set<ProcessMaster>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -33,8 +47,28 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ActivityMaster>(entity =>
             {
-                entity.ToTable("TBL_Activity_Master", "dbo");
-                entity.HasKey(e => e.AId);
+                entity.ToTable("TBL_Activity_Master");
+                entity.HasKey(x => x.Aid);
+
+                entity.Property(x => x.Aid).HasColumnName("AId").ValueGeneratedOnAdd();
+                entity.Property(x => x.ClientId).HasColumnName("CID");
+                entity.Property(x => x.ProcessId).HasColumnName("PID");
+                entity.Property(x => x.SubProcessId).HasColumnName("SPID");
+                entity.Property(x => x.ActivityName).HasColumnType("varchar(max)");
+                entity.Property(x => x.AddedDate).HasColumnType("date");
+                entity.Property(x => x.UpdatedDate).HasColumnType("date");
+                entity.Property(x => x.Frequency).HasMaxLength(500).IsUnicode(false);
+                entity.Property(x => x.Description).HasColumnType("varchar(max)");
+                entity.Property(x => x.EffDate).HasColumnName("Eff_Date").HasColumnType("datetime");
+                entity.Property(x => x.SlaTat).HasColumnName("SLA_TAT").HasMaxLength(500).IsUnicode(false);
+                entity.Property(x => x.SlaAccuracy).HasColumnName("SLA_Accuracy").HasPrecision(18, 0);
+                entity.Property(x => x.StdTime).HasColumnName("Std_Time").HasMaxLength(50).IsUnicode(false);
+                entity.Property(x => x.Fte).HasColumnName("FTE").HasMaxLength(500).IsUnicode(false);
+                entity.Property(x => x.AuditBilling).HasColumnName("Audit_Billing");
+                entity.Property(x => x.ClientSpocOne).HasColumnName("ClientSPOC_One").HasMaxLength(500).IsUnicode(false);
+                entity.Property(x => x.ClientSpocTwo).HasColumnName("ClientSPOC_Two").HasMaxLength(500).IsUnicode(false);
+                entity.Property(x => x.ClientSpocThree).HasColumnName("ClientSPOC_Three").HasMaxLength(500).IsUnicode(false);
+                entity.Property(x => x.TermDate).HasColumnType("date");
             });
             modelBuilder.Entity<LoginHistory>(entity =>
             {
@@ -156,6 +190,126 @@ namespace Connect.Infrastructure.Data
                 entity.Property(e => e.TypeOfClient).HasColumnType("varchar(max)");
                 entity.Property(e => e.ContactUpdatedby).HasColumnName("Contact_Updatedby").HasColumnType("int");
                 entity.Property(e => e.ContactUpdateddate).HasColumnName("Contact_Updateddate").HasColumnType("datetime");
+            });
+
+
+            // Client Contact
+            modelBuilder.Entity<ClientContact>(entity =>
+            {
+                entity.ToTable("TBL_Client_Contact", "dbo");
+                entity.HasKey(x => x.Ccid);
+                entity.Property(x => x.Ccid).HasColumnName("CCID").ValueGeneratedOnAdd();
+                entity.Property(x => x.ClientId).HasColumnName("ClientID");
+                entity.Property(x => x.ContactName).HasMaxLength(500).IsRequired();
+                entity.Property(x => x.Designation).HasMaxLength(400);
+                entity.Property(x => x.ContactNumber).HasMaxLength(20);
+                entity.Property(x => x.EmailId).HasColumnName("EmailID").HasMaxLength(150);
+                entity.Property(x => x.CreatedDate).HasColumnType("date");
+                entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
+                entity.Property(x => x.CreatedByName).HasMaxLength(500);
+                entity.Property(x => x.UpdatedDate).HasColumnType("date");
+                entity.Property(x => x.UpdatedById).HasColumnName("UpdatedByID");
+                entity.Property(x => x.UpdatedByName).HasMaxLength(500);
+            });
+
+            modelBuilder.Entity<ClientCompiled>(entity =>
+            {
+
+                entity.ToTable("TBL_CLIENT_COMPILED");
+                entity.HasKey(x => x.CompiledId);
+
+                entity.Property(x => x.CompiledId).HasColumnName("CompiledID").ValueGeneratedOnAdd();
+                entity.Property(x => x.ClientId).HasColumnName("ClientID");
+                entity.Property(x => x.Psid).HasColumnName("PSID");
+                entity.Property(x => x.Process).HasColumnType("varchar(max)");
+                entity.Property(x => x.SubProcess).HasColumnName("Sub_Process").HasColumnType("varchar(max)");
+                entity.Property(x => x.ParentId).HasColumnName("ParentID");
+                entity.Property(x => x.ProcessCreatedBy).HasColumnName("Process_Createdby");
+                entity.Property(x => x.ProcessCreatedDate).HasColumnName("Process_Createddate").HasColumnType("datetime");
+                entity.Property(x => x.ProcessUpdatedBy).HasColumnName("Process_Updatedby");
+                entity.Property(x => x.ProcessUpdatedDate).HasColumnName("Process_updateddate").HasColumnType("datetime");
+                entity.Property(x => x.SubprocessCreatedBy).HasColumnName("Subprocess_Createdby");
+                entity.Property(x => x.SubprocessCreatedDate).HasColumnName("Subprocess_Createddate").HasColumnType("datetime");
+                entity.Property(x => x.SubprocessUpdatedBy).HasColumnName("Subprocess_Updatedby");
+                entity.Property(x => x.SubprocessUpdatedDate).HasColumnName("Subprocess_Updateddate").HasColumnType("datetime");
+                entity.Property(x => x.StdTime).HasColumnName("Std_Time").HasColumnType("varchar(max)");
+                entity.Property(x => x.EffDate).HasColumnName("Eff_Date").HasColumnType("datetime");
+                entity.Property(x => x.Fte).HasColumnName("FTE").HasPrecision(18, 2);
+                entity.Property(x => x.ContactName).HasMaxLength(500);
+                entity.Property(x => x.Pa).HasColumnName("PA").HasMaxLength(50);
+            });
+
+
+            modelBuilder.Entity<ClientSow>(entity =>
+            {
+                entity.ToTable("TBL_SOW");
+                entity.HasKey(x => x.SowId);
+
+                entity.Property(x => x.SowId).HasColumnName("SOWID").ValueGeneratedOnAdd();
+                entity.Property(x => x.ClientId).HasColumnName("CID");
+                entity.Property(x => x.ClientName).HasColumnName("Client").HasMaxLength(500);
+                entity.Property(x => x.ProcessId).HasColumnName("PID");
+                entity.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500);
+                entity.Property(x => x.Fte).HasColumnName("FTE").HasMaxLength(100);
+                entity.Property(x => x.Hrly).HasColumnName("HRLY").HasMaxLength(100);
+                entity.Property(x => x.FlatFee).HasMaxLength(100);
+                entity.Property(x => x.SowName).HasColumnName("SOW");
+                entity.Property(x => x.CreatedDate).HasColumnType("date");
+                entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
+                entity.Property(x => x.CreatedByName).HasMaxLength(500);
+                entity.Property(x => x.UpdatedDate).HasColumnType("date");
+                entity.Property(x => x.UpdatedById).HasColumnName("UpdatedByID");
+                entity.Property(x => x.UpdatedByName).HasMaxLength(500);
+                entity.Property(x => x.TermDate).HasColumnType("date");
+            });
+
+            modelBuilder.Entity<ClientMsa>(entity =>
+            {
+                entity.ToTable("TBL_MSA");
+                entity.HasKey(x => x.MsaId);
+
+                entity.Property(x => x.MsaId).HasColumnName("MSAID").ValueGeneratedOnAdd();
+                entity.Property(x => x.ClientId).HasColumnName("CID");
+                entity.Property(x => x.ClientName).HasColumnName("Client").HasMaxLength(500);
+                entity.Property(x => x.MsaName).HasColumnName("MSA");
+                entity.Property(x => x.MsaPath).HasColumnName("MSAPath");
+                entity.Property(x => x.CreatedDate).HasColumnType("date");
+                entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
+                entity.Property(x => x.CreatedByName).HasMaxLength(500);
+                entity.Property(x => x.UpdatedDate).HasColumnType("date");
+                entity.Property(x => x.UpdatedById).HasColumnName("UpdatedByID");
+                entity.Property(x => x.UpdatedByName).HasMaxLength(500);
+                entity.Property(x => x.TermDate).HasColumnType("date");
+            });
+
+            modelBuilder.Entity<ClientOtherDoc>(entity =>
+            {
+                entity.ToTable("TBL_Connect_OtherDocs");
+                entity.HasKey(x => x.OdsId);
+
+                entity.Property(x => x.OdsId).HasColumnName("ODSID").ValueGeneratedOnAdd();
+                entity.Property(x => x.ClientId).HasColumnName("CID");
+                entity.Property(x => x.ClientName).HasColumnName("Client").HasMaxLength(500);
+                entity.Property(x => x.OtherDocsName).HasColumnName("OtherDocs");
+                entity.Property(x => x.OtherDocsPath).HasColumnName("OtherDocsPath");
+                entity.Property(x => x.CreatedDate).HasColumnType("date");
+                entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
+                entity.Property(x => x.CreatedByName).HasMaxLength(500);
+                entity.Property(x => x.UpdatedDate).HasColumnType("date");
+                entity.Property(x => x.UpdatedById).HasColumnName("UpdatedByID");
+                entity.Property(x => x.UpdatedByName).HasMaxLength(500);
+                entity.Property(x => x.TermDate).HasColumnType("date");
+            });
+
+            modelBuilder.Entity<ProcessMaster>(builder =>
+            {
+                builder.ToTable("TBL_Process_Master_Dig");
+                builder.HasKey(x => x.Id);
+
+                builder.Property(x => x.Id).ValueGeneratedOnAdd();
+                builder.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500).IsRequired();
+                builder.Property(x => x.CreatedOn).HasColumnType("datetime");
+                builder.Property(x => x.ModifiedOn).HasColumnType("datetime");
             });
         }
     }

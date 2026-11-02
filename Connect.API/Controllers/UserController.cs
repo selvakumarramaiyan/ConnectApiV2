@@ -5,6 +5,7 @@ using Connect.Application.Interfaces.Services;
 using Connect.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static Connect.Infrastructure.StoredProcedures.StoredProcedureNames;
 
 namespace Connect.API.Controllers
 {
@@ -30,9 +31,7 @@ namespace Connect.API.Controllers
 
         //if not being used just remove
         [HttpGet("{userId:int}/time-spend")]
-        public async Task<IActionResult> GetUserTimeSpend(
-            int userId,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetUserTimeSpend(int userId, CancellationToken cancellationToken)
         {
             var result = await userService.GetUserTimeSpendAsync(
                 userId,
@@ -43,25 +42,20 @@ namespace Connect.API.Controllers
 
         //if not being used just remove
         [HttpGet("active")]
-        public async Task<IActionResult> GetActiveUsers(
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> GetActiveUsers( CancellationToken cancellationToken)
         {
             var result = await userService.GetActiveUsersAsync(cancellationToken);
             return result.ToActionResult();
         }
-
-
-
 
         [HttpPost]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(UserSavedDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> CreateUser(
-    [FromForm] CreateUserRequestDto request, IFormFile? photo, CancellationToken ct)
+        public async Task<IActionResult> CreateUser([FromForm] CreateUserRequestDto request, IFormFile? photo, CancellationToken ct)
         {
-            var result = await userService.CreateUserAsync(request, photo, ActorUserId, ct);
+            var result = await userService.SaveUserAsync(0, request, photo, ActorUserId, ct);
             return result.ToActionResult();
         }
 
@@ -70,19 +64,16 @@ namespace Connect.API.Controllers
         [ProducesResponseType(typeof(UserSavedDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> UpdateUser(
-            int userId, [FromForm] UpdateUserRequestDto request, IFormFile? photo, CancellationToken ct)
+        public async Task<IActionResult> UpdateUser(int userId, [FromForm] UpdateUserRequestDto request, IFormFile? photo, CancellationToken ct)
         {
-            var result = await userService.UpdateUserAsync(userId, request, photo, ActorUserId, ct);
+            var result = await userService.SaveUserAsync(userId, request, photo, ActorUserId, ct);
             return result.ToActionResult();
         }
 
         [HttpDelete("{userId:int}")]
         public async Task<IActionResult> DeleteUser(int userId, CancellationToken cancellationToken)
         {
-            var result = await userService.DeleteUserAsync(
-                userId,
-                cancellationToken);
+            var result = await userService.DeleteUserAsync(userId,  cancellationToken);
 
             return result.ToActionResult();
         }

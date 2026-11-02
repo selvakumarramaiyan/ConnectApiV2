@@ -27,4 +27,9 @@
         public int? ContactUpdatedby { get; set; }
         public DateTime? ContactUpdateddate { get; set; }
     }
+
+    public class ClientDeleteResponseDto
+    {
+        public int ClientId { get; set; }
+    }
 }

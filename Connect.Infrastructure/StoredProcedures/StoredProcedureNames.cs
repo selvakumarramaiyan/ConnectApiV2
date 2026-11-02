@@ -4,14 +4,10 @@
     {
         public static class Auth
         {
-            public const string SP_GetActiveUser = "[dbo].[SP_GetActiveUser_Dig]";
-            public const string SP_SaveRefreshToken = "[dbo].[SP_ManageRefreshToken_Dig]";
-            public const string SP_GetRefreshTokenByHash = "[dbo].[SP_GetRefreshTokenByHash_Dig]";
-            public const string SP_RotateRefreshToken = "[dbo].[SP_ManageRefreshToken_Dig]";
-            public const string SP_LogoutRefreshToken = "[dbo].[SP_ManageRefreshToken_Dig]";
-            public const string SP_ApplySecurityProtocolLoginCheck_Dig = "[dbo].[SP_ApplySecurityProtocolLoginCheck_Dig]";
-            public const string SP_GetUserForPasswordRecovery_Dig = "[dbo].[SP_GetUserForPasswordRecovery_Dig]";
-            public const string SP_InsertPasswordRetrievalLog_Dig ="[dbo].[SP_InsertPasswordRetrievalLog_Dig]";
+           public const string SP_ManageRefreshToken = "[dbo].[SP_ManageRefreshToken_Dig]";
+           public const string SP_ApplySecurityProtocolLoginCheck_Dig = "[dbo].[SP_ApplySecurityProtocolLoginCheck_Dig]";
+           public const string SP_InsertPasswordRetrievalLog_Dig ="[dbo].[SP_InsertPasswordRetrievalLog_Dig]";
+           public const string SP_GetRefreshTokenByHash = "[dbo].[SP_GetRefreshTokenByHash_Dig]";
         }
        
         // User Time Spend Stored Procedures
@@ -22,6 +18,9 @@
         public static class Users
         {
             public const string sp_GetActiveUsers = "sp_GetActiveUsers";
+            public const string SP_GetActiveUser = "[dbo].[SP_GetActiveUser_Dig]";
+            public const string SP_User_Client_Assign = "[dbo].[SP_User_Client_Assign]";
+            public const string SP_User_Client_Update = "[dbo].[SP_User_Client_Update]";
         }
         public static class ProductionUpload
         {

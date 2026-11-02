@@ -66,7 +66,7 @@ namespace Connect.Infrastructure.Repositories
             }
 
             return await dapperContext.ExecuteStoredProcedureSingleAsync<USERS_MASTERS>(
-                StoredProcedureNames.Auth.SP_GetActiveUser,
+                StoredProcedureNames.Users.SP_GetActiveUser,
                 parameters,
                 cancellationToken);
         }        
@@ -219,7 +219,7 @@ namespace Connect.Infrastructure.Repositories
             var result =
                 await dapperContext.ExecuteStoredProcedureSingleAsync
                     <UserClientAssignmentResultDto>(
-                        "dbo.SP_User_Client_Assign",
+                         StoredProcedureNames.Users.SP_User_Client_Assign,
                         parameters,
                         cancellationToken);
 
@@ -241,7 +241,7 @@ namespace Connect.Infrastructure.Repositories
             };
 
             return await dapperContext.ExecuteStoredProcedureNonQueryAsync(
-                "SP_User_Client_Update",
+                StoredProcedureNames.Users.SP_User_Client_Update,
                 parameters,
                 cancellationToken);
         }
