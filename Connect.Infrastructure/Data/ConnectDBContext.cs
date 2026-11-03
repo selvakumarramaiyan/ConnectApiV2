@@ -41,7 +41,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<USERS_MASTERS>(entity =>
             {
-                entity.ToTable("TBL_USERS_MASTERS", "dbo");
+                entity.ToTable("TBL_USERS_MASTERS", "Conn");
                 entity.HasKey(e => e.User_ID);
             });
 
@@ -72,7 +72,7 @@ namespace Connect.Infrastructure.Data
             });
             modelBuilder.Entity<LoginHistory>(entity =>
             {
-                entity.ToTable("Tbl_Login_History", "dbo");
+                entity.ToTable("Tbl_Login_History", "Conn");
                 entity.HasKey(e => e.Lid);
 
                 entity.Property(e => e.Lid).ValueGeneratedOnAdd();   // IDENTITY
@@ -90,7 +90,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<MfaChallenge>(e =>
              {
-                 e.ToTable("Tbl_MfaChallenge_Dig", "dbo");
+                 e.ToTable("Tbl_MfaChallenge_Dig", "Conn");
                  e.HasKey(x => x.MfaChallengeId);
                  e.Property(x => x.Channel).HasMaxLength(20).IsUnicode(false).IsRequired();
                  e.Property(x => x.OtpHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
@@ -100,7 +100,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ReportingManagerMaster>(entity =>
             {
-                entity.ToTable("TBL_Reporting_Manager_Master", "dbo");
+                entity.ToTable("TBL_Reporting_Manager_Master", "Conn");
 
                 entity.HasKey(e => e.UID);
 
@@ -111,7 +111,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<UserProcessAssignment>(entity =>
             {
-                entity.ToTable("TBL_USER_PROCESS_ASSIGN", "dbo");
+                entity.ToTable("TBL_USER_PROCESS_ASSIGN", "Conn");
 
                 entity.HasKey(x => x.ID);
 
@@ -164,7 +164,7 @@ namespace Connect.Infrastructure.Data
             // Client Demographics
             modelBuilder.Entity<Client>(entity =>
             {
-                entity.ToTable("TBL_CLIENT_DETAILS_LIST", "dbo");
+                entity.ToTable("TBL_CLIENT_DETAILS_LIST", "Conn");
                 entity.HasKey(e => e.ClientId);
                 entity.Property(e => e.ClientId).ValueGeneratedOnAdd();
                 entity.Property(e => e.ClientName).HasColumnType("nvarchar(max)");
@@ -196,7 +196,7 @@ namespace Connect.Infrastructure.Data
             // Client Contact
             modelBuilder.Entity<ClientContact>(entity =>
             {
-                entity.ToTable("TBL_Client_Contact", "dbo");
+                entity.ToTable("TBL_Client_Contact", "Conn");
                 entity.HasKey(x => x.Ccid);
                 entity.Property(x => x.Ccid).HasColumnName("CCID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");

@@ -34,18 +34,7 @@ namespace Connect.Infrastructure.Repositories
                 userId, dataSet.Tables[0].Rows.Count, dataSet.Tables[1].Rows.Count);
 
             return dataSet;
-        }
-        public async Task<DataTable> GetActiveUsersAsync(CancellationToken cancellationToken = default)
-        {
-            logger.LogDebug("Executing GetActiveUsers stored procedure.");
-
-            var dataTable = await dapperContext.ExecuteStoredProcedureDataTableAsync(
-                    StoredProcedureNames.Users.sp_GetActiveUsers, cancellationToken: cancellationToken);
-
-            logger.LogDebug("GetActiveUsers completed. Rows: {RowCount}", dataTable.Rows.Count);
-
-            return dataTable;
-        }
+        }      
         public async Task<USERS_MASTERS?> GetUserByValueAsync(string userInput, CancellationToken cancellationToken = default)
         {
             var parameters = new DynamicParameters();

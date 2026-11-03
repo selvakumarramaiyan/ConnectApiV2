@@ -40,14 +40,6 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        //if not being used just remove
-        [HttpGet("active")]
-        public async Task<IActionResult> GetActiveUsers( CancellationToken cancellationToken)
-        {
-            var result = await userService.GetActiveUsersAsync(cancellationToken);
-            return result.ToActionResult();
-        }
-
         [HttpPost]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(UserSavedDto), StatusCodes.Status201Created)]

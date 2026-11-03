@@ -9,7 +9,6 @@ namespace Connect.Application.Interfaces.Services
     {    
         Task<ServiceResultInfo<UserResponseDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<UserTimeSpendDetailsResponseDto>> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);
-        Task<ServiceResultInfo<List<ActiveUserResponseDto>>> GetActiveUsersAsync(CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<UserSavedDto>> SaveUserAsync(int userId, UserSaveRequestDtoBase request, IFormFile? photo, int actorUserId, CancellationToken ct);
         Task<ServiceResultInfo<bool>> DeleteUserAsync(int userId, CancellationToken cancellationToken = default);
         Task<int> AssignClientAsync(int userId, UserClientAssignRequestDto request, int actorUserId, CancellationToken cancellationToken = default);
