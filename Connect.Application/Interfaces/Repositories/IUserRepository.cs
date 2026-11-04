@@ -6,9 +6,7 @@ namespace Connect.Application.Interfaces.Repositories
 {
     public interface IUserRepository
     {     
-        Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);
-        Task<DataTable> GetActiveUsersAsync(CancellationToken cancellationToken = default);
-
+        Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);   
        
 
         // New EF Core methods

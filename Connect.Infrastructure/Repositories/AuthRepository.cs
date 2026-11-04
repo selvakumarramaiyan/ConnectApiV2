@@ -26,7 +26,7 @@ namespace Connect.Infrastructure.Repositories
             parameters.Add("@ExpiresAt", expiresAt, DbType.DateTime);
 
             await dapperContext.ExecuteStoredProcedureNonQueryAsync(
-                StoredProcedureNames.Auth.SP_SaveRefreshToken,
+                StoredProcedureNames.Auth.SP_ManageRefreshToken,
                 parameters,
                 cancellationToken);
         }
@@ -59,7 +59,7 @@ namespace Connect.Infrastructure.Repositories
 
             var result = await dapperContext
                 .ExecuteStoredProcedureSingleAsync<RefreshTokenRotationResult>(
-                    StoredProcedureNames.Auth.SP_RotateRefreshToken,
+                    StoredProcedureNames.Auth.SP_ManageRefreshToken,
                     parameters,
                     cancellationToken);
 
@@ -133,7 +133,7 @@ namespace Connect.Infrastructure.Repositories
 
             var result = await dapperContext
                 .ExecuteStoredProcedureSingleAsync<RefreshTokenRotationResult>(
-                    StoredProcedureNames.Auth.SP_LogoutRefreshToken,
+                    StoredProcedureNames.Auth.SP_ManageRefreshToken,
                     parameters,
                     cancellationToken);
 

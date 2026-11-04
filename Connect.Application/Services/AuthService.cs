@@ -20,7 +20,7 @@ namespace Connect.Application.Services
     {
         public async Task<ServiceResultInfo<LoginResponseDto>> LoginAsync( LoginRequestDto request, CancellationToken cancellationToken = default)
         {
-            logger.LogInformation("STEP:[1] | Login | Login request received.");
+            logger.LogInformation("STEP:[1] | Login | Login request received. | UserInput : {request.UserInput}", request.UserInput);
 
             // 2. Get the user.
             var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
@@ -33,7 +33,7 @@ namespace Connect.Application.Services
                     "Invalid username or password.", HttpStatusCode.Unauthorized);
             }
 
-            logger.LogInformation("STEP:[2] | Login | User found. UserId: {UserId}", user.User_ID);
+            logger.LogInformation("STEP:[2] | Login | User Has been Identified. UserId: {UserId}", user.User_ID);
 
             if (user.Active != true || string.IsNullOrEmpty(user.Password))
             {

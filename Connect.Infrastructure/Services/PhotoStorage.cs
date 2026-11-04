@@ -1,13 +1,14 @@
 ﻿using Connect.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace Connect.Infrastructure.Services
 {
-    public sealed class PhotoStorage(IWebHostEnvironment env) : IPhotoStorage
+    public sealed class PhotoStorage(IWebHostEnvironment env , IConfiguration configuration) : IPhotoStorage
     {
         private const long MaxBytes = 2 * 1024 * 1024;
         private static readonly Dictionary<string, byte[]> Signatures = new()
@@ -16,8 +17,7 @@ namespace Connect.Infrastructure.Services
             [".jpeg"] = [0xFF, 0xD8, 0xFF],
             [".png"] = [0x89, 0x50, 0x4E, 0x47]
         };
-
-        private string Folder => Path.Combine(env.ContentRootPath, "Upload", "Emp_Gallery");
+        private string Folder => Path.Combine(env.ContentRootPath, configuration["FileStorage:EmployeeGalleryPath"]!);
 
         public async Task<(string? Path, string? Error)> SaveAsync(IFormFile file, CancellationToken ct)
         {
