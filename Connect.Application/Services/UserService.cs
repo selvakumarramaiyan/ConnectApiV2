@@ -55,9 +55,7 @@ namespace Connect.Application.Services
             return ServiceResultInfo<UserTimeSpendDetailsResponseDto>.SuccessResult("User time spend details retrieved successfully.", response);
         }
 
-     
         //New Code------------------------------------------
-       
         public async Task<ServiceResultInfo<UserSavedDto>> SaveUserAsync( int userId, UserSaveRequestDtoBase request, IFormFile? photo,  int actorUserId,  CancellationToken ct)
         {
             bool isNew = userId == 0;
@@ -227,7 +225,6 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<UserResponseDto>.SuccessResult("User retrieved successfully.", response, HttpStatusCode.OK);
         }
-
         public async Task<ServiceResultInfo<bool>> DeleteUserAsync(int userId, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | DeleteUser | Request received. UserId: {UserId}", userId);
@@ -242,7 +239,6 @@ namespace Connect.Application.Services
             logger.LogInformation("STEP:[2] | DeleteUser | User deactivated successfully. UserId: {UserId}", userId);
             return ServiceResultInfo <bool>.SuccessResult("User deactivated successfully.", true, HttpStatusCode.OK);
         }
-
         public async Task<int> AssignClientAsync(int userId, UserClientAssignRequestDto request, int actorUserId, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
@@ -259,7 +255,6 @@ namespace Connect.Application.Services
 
             return result;
         }
-
         public async Task<int> UpdateClientAsync(int userId, UserClientUpdateRequestDto request, int actorUserId, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
@@ -276,7 +271,6 @@ namespace Connect.Application.Services
 
             return result;
         }
-
         public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetAllAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
@@ -356,7 +350,6 @@ namespace Connect.Application.Services
                     response,
                     HttpStatusCode.OK);
         }
-
         public async Task<ServiceResultInfo<bool>> AssignAsync(AssignProcessRequestDto request, int createdBy)
         {
             logger.LogInformation(
@@ -399,7 +392,6 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<bool>.SuccessResult("Processes assigned successfully!", true ,HttpStatusCode.Created);
         }
-
         public async Task<ServiceResultInfo<bool>> UpdateAsync(UpdateProcessRequestDto request, int updatedBy)
         {
             logger.LogInformation(
@@ -436,9 +428,7 @@ namespace Connect.Application.Services
         }
 
 
-
-        //Helper Methods 
-        
+        //Helper Methods         
         private async Task<bool> SendWelcomeEmailAsync(USERS_MASTERS user, CreateUserRequestDto request, CancellationToken ct)
         {
             if (user.Active != true || string.IsNullOrWhiteSpace(user.Email))
@@ -473,8 +463,6 @@ namespace Connect.Application.Services
                 return false;
             }
         }
-
-
         private async Task<string> BuildWelcomeEmailAsync(USERS_MASTERS user, CancellationToken ct)
         {
             var fullName = $"{user.First_Name} {user.Last_Name}".Trim();
@@ -497,8 +485,6 @@ namespace Connect.Application.Services
                 values,
                 ct);
         }
-
-
         private static void ValidateClientRequest(int userId, int actorUserId, string clientId, List<UserClientAvailabilityDto>? availability)
         {
             if (userId <= 0)
@@ -528,7 +514,6 @@ namespace Connect.Application.Services
             var (path, error) = await photoStorage.SaveAsync(photo, ct);
             return error is null ? (path, null) : (null, error);
         }
-
         private void DeletePhotoSafely(string? photoPath)
         {
             if (string.IsNullOrWhiteSpace(photoPath))

@@ -49,7 +49,6 @@ namespace Connect.Infrastructure.Data
             {
                 entity.ToTable("TBL_Activity_Master");
                 entity.HasKey(x => x.Aid);
-
                 entity.Property(x => x.Aid).HasColumnName("AId").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
                 entity.Property(x => x.ProcessId).HasColumnName("PID");
@@ -74,7 +73,6 @@ namespace Connect.Infrastructure.Data
             {
                 entity.ToTable("Tbl_Login_History", "Conn");
                 entity.HasKey(e => e.Lid);
-
                 entity.Property(e => e.Lid).ValueGeneratedOnAdd();   // IDENTITY
                 entity.Property(e => e.Username).HasMaxLength(50);
                 entity.Property(e => e.IpAddress).HasMaxLength(50);
@@ -101,9 +99,7 @@ namespace Connect.Infrastructure.Data
             modelBuilder.Entity<ReportingManagerMaster>(entity =>
             {
                 entity.ToTable("TBL_Reporting_Manager_Master", "Conn");
-
                 entity.HasKey(e => e.UID);
-
                 entity.Property(e => e.UserID).IsRequired();
                 entity.Property(e => e.Reporting_manager).IsRequired();
                 entity.Property(e => e.Active).IsRequired();
@@ -112,51 +108,18 @@ namespace Connect.Infrastructure.Data
             modelBuilder.Entity<UserProcessAssignment>(entity =>
             {
                 entity.ToTable("TBL_USER_PROCESS_ASSIGN", "Conn");
-
                 entity.HasKey(x => x.ID);
-
-                entity.Property(x => x.ID)
-                    .UseIdentityColumn();
-
-                entity.Property(x => x.EmpID)
-                    .HasMaxLength(50)
-                    .IsUnicode(false)
-                    .IsRequired();
-
-                entity.Property(x => x.UserID)
-                    .HasMaxLength(50)
-                    .IsUnicode(false)
-                    .IsRequired();
-
-                entity.Property(x => x.ClientID)
-                    .IsRequired();
-
-                entity.Property(x => x.ClientName)
-                    .HasMaxLength(200)
-                    .IsUnicode(false)
-                    .IsRequired();
-
-                entity.Property(x => x.ProcessAssigned)
-                    .HasColumnType("varchar(max)")
-                    .IsUnicode(false)
-                    .IsRequired();
-
-                entity.Property(x => x.Active)
-                    .HasDefaultValue(true);
-
-                entity.Property(x => x.CreatedDate)
-                    .HasColumnType("datetime");
-
-                entity.Property(x => x.CreatedBy)
-                    .HasMaxLength(50)
-                    .IsUnicode(false);
-
-                entity.Property(x => x.UpdatedDate)
-                    .HasColumnType("datetime");
-
-                entity.Property(x => x.UpdatedBy)
-                    .HasMaxLength(50)
-                    .IsUnicode(false);
+                entity.Property(x => x.ID).UseIdentityColumn();
+                entity.Property(x => x.EmpID).HasMaxLength(50).IsUnicode(false).IsRequired();
+                entity.Property(x => x.UserID).HasMaxLength(50).IsUnicode(false).IsRequired();
+                entity.Property(x => x.ClientID).IsRequired();
+                entity.Property(x => x.ClientName).HasMaxLength(200).IsUnicode(false).IsRequired();
+                entity.Property(x => x.ProcessAssigned).HasColumnType("varchar(max)").IsUnicode(false).IsRequired();
+                entity.Property(x => x.Active).HasDefaultValue(true);
+                entity.Property(x => x.CreatedDate).HasColumnType("datetime");
+                entity.Property(x => x.CreatedBy).HasMaxLength(50).IsUnicode(false);
+                entity.Property(x => x.UpdatedDate).HasColumnType("datetime");
+                entity.Property(x => x.UpdatedBy).HasMaxLength(50).IsUnicode(false);
             });
 
 
@@ -217,7 +180,6 @@ namespace Connect.Infrastructure.Data
 
                 entity.ToTable("TBL_CLIENT_COMPILED");
                 entity.HasKey(x => x.CompiledId);
-
                 entity.Property(x => x.CompiledId).HasColumnName("CompiledID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");
                 entity.Property(x => x.Psid).HasColumnName("PSID");
@@ -267,7 +229,6 @@ namespace Connect.Infrastructure.Data
             {
                 entity.ToTable("TBL_MSA");
                 entity.HasKey(x => x.MsaId);
-
                 entity.Property(x => x.MsaId).HasColumnName("MSAID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
                 entity.Property(x => x.ClientName).HasColumnName("Client").HasMaxLength(500);
@@ -286,7 +247,6 @@ namespace Connect.Infrastructure.Data
             {
                 entity.ToTable("TBL_Connect_OtherDocs");
                 entity.HasKey(x => x.OdsId);
-
                 entity.Property(x => x.OdsId).HasColumnName("ODSID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
                 entity.Property(x => x.ClientName).HasColumnName("Client").HasMaxLength(500);
@@ -305,7 +265,6 @@ namespace Connect.Infrastructure.Data
             {
                 builder.ToTable("TBL_Process_Master_Dig");
                 builder.HasKey(x => x.Id);
-
                 builder.Property(x => x.Id).ValueGeneratedOnAdd();
                 builder.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500).IsRequired();
                 builder.Property(x => x.CreatedOn).HasColumnType("datetime");

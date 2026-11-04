@@ -9,14 +9,11 @@ using Connect.Application.Interfaces.Services;
 using Connect.Application.Mappings;
 using Connect.Domain.Entities;
 using Microsoft.Extensions.Logging;
-using System.ComponentModel.DataAnnotations;
 using System.Net;
-using static Connect.Application.Common.Models.PdfFilesAttribute;
 
 namespace Connect.Application.Services
 {
-    public class ClientService(IClientRepository repository, IFileStorageService fileStorage,
-        IUnitOfWork unitOfWork, ILogger<ClientService> logger, IMapper mapper) : IClientService
+    public class ClientService(IClientRepository repository, IFileStorageService fileStorage,IUnitOfWork unitOfWork, ILogger<ClientService> logger, IMapper mapper) : IClientService
     {
         public async Task<ServiceResultInfo<ClientSaveResponseDto>> UpsertAsync(ClientDemographicsRequestDto request, int userID, CancellationToken cancellationToken = default)
         {
@@ -25,26 +22,24 @@ namespace Connect.Application.Services
             if (request is null)
             {
                 return ServiceResultInfo<ClientSaveResponseDto>.ErrorResult("Client details are required.", HttpStatusCode.BadRequest);
-            }
-
-
-         
+            }         
             bool isCreated = request.ClientId == 0;
-
             logger.LogInformation(
                 "STEP:[1] | {Operation} | Client validation completed. " +
                 "ClientId: {ClientId}, IsCreated: {IsCreated}",
                 operationName,
                 request.ClientId,
                 isCreated);
-
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    Client client;
+                    Client? client;
 
                     if (isCreated)
                     {
+                        logger.LogInformation(
+                           "STEP:[2] | {Operation} | New client Has been Identified.",
+                           operationName);
                         client = new Client
                         {
                             Active=1,
@@ -58,12 +53,15 @@ namespace Connect.Application.Services
                         await repository.AddAsync(client, ct);
 
                         logger.LogInformation(
-                            "STEP:[2] | {Operation} | New client tracked.",
+                            "STEP:[3] | {Operation} | New client Has been added.",
                             operationName);
                     }
                     else
                     {
-                        client = await repository.GetTrackedByIdAsync(request.ClientId, ct);
+                        logger.LogInformation(
+                        "STEP:[2] | {Operation} | Existing client Upadate Requested.",
+                        operationName);
+                        client = await repository.GetTrackedByIdAsync(request.ClientId, ct) ;
 
                         if (client is null)
                         {
@@ -73,19 +71,21 @@ namespace Connect.Application.Services
                                 IsCreated = false
                             };
                         }
-
+                        logger.LogInformation(
+                      "STEP:[2a] | {Operation} | Existing client has been found.",
+                      operationName);
                         // AutoMapper
                         mapper.Map(request, client);
 
                         client.Updatedby = userID;
                         client.Updateddate = DateTime.Now;
 
-                        logger.LogInformation("STEP:[2] | {Operation} | Existing client updated.", operationName);
+                        logger.LogInformation("STEP:[3] | {Operation} | Existing client updated.", operationName);
                     }
 
                     int affectedRows = await unitOfWork.SaveChangesAsync(ct);
 
-                    logger.LogInformation("STEP:[3] | {Operation} | Save completed. " +
+                    logger.LogInformation("STEP:[4] | {Operation} | Save completed. " +
                         "ClientId: {ClientId}, AffectedRows: {AffectedRows}",
                         operationName, client.ClientId, affectedRows);
 
@@ -124,7 +124,6 @@ namespace Connect.Application.Services
                 },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientDemographicsResponseDto>> GetByIdAsync(int clientId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(GetByIdAsync);
@@ -136,8 +135,8 @@ namespace Connect.Application.Services
                         HttpStatusCode.BadRequest);
             }
 
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetByIdAsync(clientId, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientDemographicsResponseDto>(
+                dbCall: ct => (repository.GetByIdAsync(clientId, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -154,12 +153,9 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientDeleteResponseDto>> ClientDeleteAsync( int clientId, int userId, string userName, CancellationToken cancellationToken = default)
         {
-            const string operationName = nameof(ClientDeleteAsync);
-
-          
+            const string operationName = nameof(ClientDeleteAsync);          
 
             if (clientId <= 0)
             {
@@ -214,7 +210,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetAllAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(GetAllAsync);
@@ -259,7 +254,6 @@ namespace Connect.Application.Services
                 logContext: new { page, pageSize, search, sortBy, sortDirection },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientContactSaveResponseDto>> ClientContactUpsertAsync(ClientContactRequestDto request, int ActorUserId, string ActorUsername, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientContactUpsertAsync);
@@ -268,13 +262,13 @@ namespace Connect.Application.Services
             bool isCreated = request.Ccid == 0;
 
             logger.LogInformation(
-                "STEP:[1] | {Operation} | Contact validation completed. Ccid: {Ccid}, ClientId: {ClientId}, IsCreated: {IsCreated}",
+                "STEP:[1] | {Operation} | Contact identification of method  completed. Ccid: {Ccid}, ClientId: {ClientId}, IsAdd: {IsCreated}",
                 operationName, request.Ccid, request.ClientId, isCreated);
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    ClientContact contact;
+                    ClientContact? contact;
 
                     if (isCreated)
                     {
@@ -288,7 +282,7 @@ namespace Connect.Application.Services
 
                         await repository.ClientContactAddAsync(contact, ct);
 
-                        logger.LogInformation("STEP:[2] | {Operation} | New contact tracked.", operationName);
+                        logger.LogInformation("STEP:[2] | {Operation} | New contact Has been Added.", operationName);
                     }
                     else
                     {
@@ -309,7 +303,7 @@ namespace Connect.Application.Services
                         contact.UpdatedByName = ActorUsername;
                         contact.UpdatedDate = DateTime.Now;
 
-                        logger.LogInformation("STEP:[2] | {Operation} | Existing contact updated.", operationName);
+                        logger.LogInformation("STEP:[2] | {Operation} | Existing contact is updated.", operationName);
                     }
 
                     int affectedRows = await unitOfWork.SaveChangesAsync(ct);
@@ -352,7 +346,6 @@ namespace Connect.Application.Services
                 },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientContactResponseDto>> GetClientContactByIdAsync(int ccid, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(GetClientContactByIdAsync);
@@ -362,8 +355,8 @@ namespace Connect.Application.Services
                 return ServiceResultInfo<ClientContactResponseDto>.ErrorResult("Invalid Contact ID.", HttpStatusCode.BadRequest);
             }
 
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetClientContactByIdAsync(ccid, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientContactResponseDto>(
+                dbCall: ct => (repository.GetClientContactByIdAsync(ccid, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -380,7 +373,6 @@ namespace Connect.Application.Services
                 logContext: new { Ccid = ccid },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<ClientContactResponseDto>>> GetClientContactByClientIdAsync(int clientId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(GetClientContactByClientIdAsync);
@@ -390,7 +382,7 @@ namespace Connect.Application.Services
                 return ServiceResultInfo<List<ClientContactResponseDto>>.ErrorResult("Invalid Client ID.", HttpStatusCode.BadRequest);
             }
 
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<List<ClientContactResponseDto>>(
                 dbCall: ct => repository.GetClientContactByClientIdAsync(clientId, ct),
                 resultHandler: data => ServiceResultInfo<List<ClientContactResponseDto>>
                     .SuccessResult("Client contacts retrieved successfully.", data),
@@ -399,7 +391,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientContactDeleteResponseDto>> ClientContactDeleteAsync(int ccid, int clientId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientContactDeleteAsync);
@@ -463,8 +454,6 @@ namespace Connect.Application.Services
                 logContext: new { Ccid = ccid, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
-
         public async Task<ServiceResultInfo<ClientProcessSaveResponseDto>> ClientCompiledUpsertAsync(ClientProcessRequestDto request, int userID,  CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientCompiledUpsertAsync);
@@ -478,7 +467,7 @@ namespace Connect.Application.Services
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    ClientCompiled compiled;
+                    ClientCompiled? compiled;
 
                     if (isCreated)
                     {
@@ -541,11 +530,10 @@ namespace Connect.Application.Services
                 logContext: new { request.CompiledId, request.ClientId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientProcessResponseDto>> GetClientCompiledByIdAsync(int compiledId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetClientCompiledByIdAsync(compiledId, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientProcessResponseDto>(
+                dbCall: ct => (repository.GetClientCompiledByIdAsync(compiledId, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -562,7 +550,6 @@ namespace Connect.Application.Services
                 logContext: new { CompiledId = compiledId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<ClientProcessResponseDto>>> GetClientCompiledByClientIdAsync(int clientId, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
@@ -574,7 +561,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId, IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientProcessDeleteResponseDto>> ClientCompiledDeleteAsync(int compiledId, int clientId, int userId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientCompiledDeleteAsync);
@@ -618,8 +604,6 @@ namespace Connect.Application.Services
                 logContext: new { CompiledId = compiledId, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
-
         public async Task<ServiceResultInfo<ClientSubProcessSaveResponseDto>> ClientCompiledSubProcessUpsertAsync(ClientSubProcessRequestDto request, int ActorUserId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientCompiledSubProcessUpsertAsync);
@@ -633,7 +617,7 @@ namespace Connect.Application.Services
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    ClientCompiled compiled;
+                    ClientCompiled? compiled;
 
                     if (isCreated)
                     {
@@ -694,11 +678,10 @@ namespace Connect.Application.Services
                 logContext: new { request.CompiledId, request.ClientId, request.ParentId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientSubProcessResponseDto>> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetClientCompiledSubProcessByIdAsync(compiledId, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientSubProcessResponseDto>(
+                dbCall: ct => (repository.GetClientCompiledSubProcessByIdAsync(compiledId, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -715,7 +698,6 @@ namespace Connect.Application.Services
                 logContext: new { CompiledId = compiledId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<ClientSubProcessResponseDto>>> GetClientCompiledSubProcessByClientIdAsync(int clientId, int? parentId = null, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
@@ -727,7 +709,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId, ParentId = parentId, IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientActivitySaveResponseDto>> ClientActivityUpsertAsync(ClientActivityRequestDto request, int userId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientActivityUpsertAsync);
@@ -741,7 +722,7 @@ namespace Connect.Application.Services
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    ActivityMaster activity;
+                    ActivityMaster? activity;
 
                     if (isCreated)
                     {
@@ -809,11 +790,10 @@ namespace Connect.Application.Services
                 logContext: new { request.Aid, request.ClientId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientActivityResponseDto>> GetClientActivityByIdAsync(int aid, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetClientActivityByIdAsync(aid, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientActivityResponseDto>(
+                dbCall: ct => (repository.GetClientActivityByIdAsync(aid, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -830,7 +810,6 @@ namespace Connect.Application.Services
                 logContext: new { Aid = aid },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<ClientActivityResponseDto>>> GetClientActivityByClientIdAsync(int clientId, int? processId = null, int? subProcessId = null, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
@@ -842,7 +821,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId, ProcessId = processId, SubProcessId = subProcessId, IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientActivityDeleteResponseDto>> ClientActivityDeleteAsync(int aid, int clientId, int userId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientActivityDeleteAsync);
@@ -886,7 +864,6 @@ namespace Connect.Application.Services
                 logContext: new { Aid = aid, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientSowSaveResponseDto>> ClientSowUpsertAsync(ClientSowRequestDto request,IReadOnlyList<ClientFileDto> files, int SowId, int UserID, string Username, CancellationToken cancellationToken = default)
         {
             string SowFolder = "SOW_PDF";
@@ -1020,11 +997,10 @@ namespace Connect.Application.Services
                 logContext: new { SowId, request.ClientId, request.ProcessId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientSowResponseDto>> GetClientSowByIdAsync(int sowId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetClientSowByIdAsync(sowId, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientSowResponseDto>(
+                dbCall: ct => (repository.GetClientSowByIdAsync(sowId, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -1041,7 +1017,6 @@ namespace Connect.Application.Services
                 logContext: new { SowId = sowId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<ClientSowResponseDto>>> GetClientSowByClientIdAsync(int clientId, int? processId = null, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
@@ -1053,7 +1028,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId, ProcessId = processId, IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientSowDeleteResponseDto>> ClientSowDeleteAsync(int sowId, int clientId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientSowDeleteAsync);
@@ -1098,7 +1072,6 @@ namespace Connect.Application.Services
                 logContext: new { SowId = sowId, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientMsaSaveResponseDto>> ClientMsaUpsertAsync(ClientMsaRequestDto request, IReadOnlyList<ClientFileDto> files, int MsaId,  int userId, string userName, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientMsaUpsertAsync);
@@ -1229,11 +1202,10 @@ namespace Connect.Application.Services
                 logContext: new {MsaId, request.ClientId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientMsaResponseDto>> GetClientMsaByIdAsync(int msaId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetClientMsaByIdAsync(msaId, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientMsaResponseDto>(
+                dbCall: ct => (repository.GetClientMsaByIdAsync(msaId, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -1250,7 +1222,6 @@ namespace Connect.Application.Services
                 logContext: new { MsaId = msaId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<ClientMsaResponseDto>>> GetClientMsaByClientIdAsync(int clientId, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
@@ -1262,7 +1233,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId, IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientMsaDeleteResponseDto>> ClientMsaDeleteAsync(int msaId, int clientId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientMsaDeleteAsync);
@@ -1307,7 +1277,6 @@ namespace Connect.Application.Services
                 logContext: new { MsaId = msaId, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientOtherDocSaveResponseDto>> ClientOtherDocUpsertAsync(ClientOtherDocRequestDto request, IReadOnlyList<ClientFileDto> files,int OdsId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             string OtherDocsFolder = "OtherDocs_PDF";
@@ -1438,11 +1407,10 @@ namespace Connect.Application.Services
                 logContext: new { OdsId, request.ClientId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientOtherDocResponseDto>> GetClientOtherDocByIdAsync(int odsId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetClientOtherDocByIdAsync(odsId, ct),
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientOtherDocResponseDto>(
+                dbCall: ct => (repository.GetClientOtherDocByIdAsync(odsId, ct))!,
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -1459,7 +1427,6 @@ namespace Connect.Application.Services
                 logContext: new { OdsId = odsId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<ClientOtherDocResponseDto>>> GetClientOtherDocByClientIdAsync(int clientId, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
@@ -1471,7 +1438,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId, IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientOtherDocDeleteResponseDto>> ClientOtherDocDeleteAsync(int odsId, int clientId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientOtherDocDeleteAsync);
@@ -1516,24 +1482,23 @@ namespace Connect.Application.Services
                 logContext: new { OdsId = odsId, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientFileStreamDto>> GetClientSowFileAsync(int sowId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientFileStreamDto>(
                 dbCall: async ct =>
                 {
                     var sow = await repository.GetClientSowByIdAsync(sowId, ct);
 
                     if (sow?.SowPath is null)
                     {
-                        return null;
+                        return null!;
                     }
 
                     var stream = fileStorage.OpenRead(sow.SowPath);
 
                     if (stream is null)
                     {
-                        return null;
+                        return null!;
                     }
 
                     return new ClientFileStreamDto
@@ -1558,24 +1523,23 @@ namespace Connect.Application.Services
                 logContext: new { SowId = sowId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientFileStreamDto>> GetClientMsaFileAsync(int msaId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientFileStreamDto>(
                 dbCall: async ct =>
                 {
                     var msa = await repository.GetClientMsaByIdAsync(msaId, ct);
 
                     if (msa?.MsaPath is null)
                     {
-                        return null;
+                        return null!;
                     }
 
                     var stream = fileStorage.OpenRead(msa.MsaPath);
 
                     if (stream is null)
                     {
-                        return null;
+                        return null!;
                     }
 
                     return new ClientFileStreamDto
@@ -1600,24 +1564,23 @@ namespace Connect.Application.Services
                 logContext: new { MsaId = msaId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<ClientFileStreamDto>> GetClientOtherDocFileAsync(int odsId, CancellationToken cancellationToken = default)
         {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientFileStreamDto>(
                 dbCall: async ct =>
                 {
                     var doc = await repository.GetClientOtherDocByIdAsync(odsId, ct);
 
                     if (doc?.OtherDocsPath is null)
                     {
-                        return null;
+                        return null!;
                     }
 
                     var stream = fileStorage.OpenRead(doc.OtherDocsPath);
 
                     if (stream is null)
                     {
-                        return null;
+                        return null!;
                     }
 
                     return new ClientFileStreamDto
@@ -1642,6 +1605,5 @@ namespace Connect.Application.Services
                 logContext: new { OdsId = odsId },
                 cancellationToken: cancellationToken);
         }
-
     }
 }

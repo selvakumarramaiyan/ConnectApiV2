@@ -19,7 +19,7 @@ namespace Connect.API.Controllers
         [HttpPost]
         public async Task<IActionResult> UpsertAsync([FromBody] ClientDemographicsRequestDto request, CancellationToken cancellationToken)
         {
-            logger.LogInformation("STEP:[1] | UpsertAsync | Request received. ClientId: {ClientId}", request?.ClientId);
+            logger.LogInformation("STEP:[1] | UpsertAsync | Request received. ClientId: {ClientId}", request.ClientId);
 
             var result = await clientService.UpsertAsync(request,ActorUserId, cancellationToken);
 
@@ -63,7 +63,7 @@ namespace Connect.API.Controllers
         [HttpPost("contacts")]
         public async Task<IActionResult> ClientContactUpsertAsync([FromBody] ClientContactRequestDto request, CancellationToken cancellationToken)
         {
-            logger.LogInformation("STEP:[1] | ClientContactUpsertAsync | Request received. Ccid: {Ccid}, ClientId: {ClientId}", request?.Ccid, request?.ClientId);
+            logger.LogInformation("STEP:[1] | ClientContactUpsertAsync | Request received. Ccid: {Ccid}, ClientId: {ClientId}", request.Ccid, request.ClientId);
 
             var result = await clientService.ClientContactUpsertAsync(request, ActorUserId, ActorUsername, cancellationToken);
 
