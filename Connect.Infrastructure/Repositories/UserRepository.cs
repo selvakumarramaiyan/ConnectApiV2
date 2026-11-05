@@ -34,18 +34,7 @@ namespace Connect.Infrastructure.Repositories
                 userId, dataSet.Tables[0].Rows.Count, dataSet.Tables[1].Rows.Count);
 
             return dataSet;
-        }
-        public async Task<DataTable> GetActiveUsersAsync(CancellationToken cancellationToken = default)
-        {
-            logger.LogDebug("Executing GetActiveUsers stored procedure.");
-
-            var dataTable = await dapperContext.ExecuteStoredProcedureDataTableAsync(
-                    StoredProcedureNames.Users.sp_GetActiveUsers, cancellationToken: cancellationToken);
-
-            logger.LogDebug("GetActiveUsers completed. Rows: {RowCount}", dataTable.Rows.Count);
-
-            return dataTable;
-        }
+        }      
         public async Task<USERS_MASTERS?> GetUserByValueAsync(string userInput, CancellationToken cancellationToken = default)
         {
             var parameters = new DynamicParameters();
@@ -66,7 +55,7 @@ namespace Connect.Infrastructure.Repositories
             }
 
             return await dapperContext.ExecuteStoredProcedureSingleAsync<USERS_MASTERS>(
-                StoredProcedureNames.Auth.SP_GetActiveUser,
+                StoredProcedureNames.Users.SP_GetActiveUser,
                 parameters,
                 cancellationToken);
         }        
@@ -219,7 +208,7 @@ namespace Connect.Infrastructure.Repositories
             var result =
                 await dapperContext.ExecuteStoredProcedureSingleAsync
                     <UserClientAssignmentResultDto>(
-                        "dbo.SP_User_Client_Assign",
+                         StoredProcedureNames.Users.SP_User_Client_Assign,
                         parameters,
                         cancellationToken);
 
@@ -241,7 +230,7 @@ namespace Connect.Infrastructure.Repositories
             };
 
             return await dapperContext.ExecuteStoredProcedureNonQueryAsync(
-                "SP_User_Client_Update",
+                StoredProcedureNames.Users.SP_User_Client_Update,
                 parameters,
                 cancellationToken);
         }

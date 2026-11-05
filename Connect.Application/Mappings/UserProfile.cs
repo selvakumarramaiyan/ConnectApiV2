@@ -58,8 +58,7 @@ namespace Connect.Application.Mappings
                    src.IsManager ? "Yes" : "No"))
            .ForMember(dest => dest.Role_Id,
                opt => opt.MapFrom(src => src.RoleId))
-           .ForMember(dest => dest.Active,
-               opt => opt.MapFrom(src => src.IsActive))
+           
            .ForMember(dest => dest.Createdby,
                opt => opt.Ignore())
            .ForMember(dest => dest.Createddate,
@@ -126,8 +125,6 @@ namespace Connect.Application.Mappings
                         src.IsManager ? "Yes" : "No"))
                 .ForMember(dest => dest.Role_Id,
                     opt => opt.MapFrom(src => src.RoleId))
-                .ForMember(dest => dest.Active,
-                    opt => opt.MapFrom(src => src.IsActive))
                 .ForMember(dest => dest.Createdby,
                     opt => opt.Ignore())
                 .ForMember(dest => dest.Createddate,

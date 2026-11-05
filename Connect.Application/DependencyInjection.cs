@@ -13,6 +13,8 @@ namespace Connect.Application
             {
                 cfg.AddProfile<UserProfile>();
                 cfg.AddProfile<ActivityProfile>();
+                cfg.AddProfile<ClientProfile>();
+                cfg.AddProfile<ProcessProfile>();
             });
 
             // Scrutor - Automatic Services Registration
