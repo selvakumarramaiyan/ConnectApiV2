@@ -47,7 +47,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ActivityMaster>(entity =>
             {
-                entity.ToTable("TBL_Activity_Master");
+                entity.ToTable("TBL_Activity_Master", "Conn");
                 entity.HasKey(x => x.Aid);
                 entity.Property(x => x.Aid).HasColumnName("AId").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
@@ -178,7 +178,7 @@ namespace Connect.Infrastructure.Data
             modelBuilder.Entity<ClientCompiled>(entity =>
             {
 
-                entity.ToTable("TBL_CLIENT_COMPILED");
+                entity.ToTable("TBL_CLIENT_COMPILED", "Conn");
                 entity.HasKey(x => x.CompiledId);
                 entity.Property(x => x.CompiledId).HasColumnName("CompiledID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");
@@ -204,7 +204,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ClientSow>(entity =>
             {
-                entity.ToTable("TBL_SOW");
+                entity.ToTable("TBL_SOW", "Conn");
                 entity.HasKey(x => x.SowId);
 
                 entity.Property(x => x.SowId).HasColumnName("SOWID").ValueGeneratedOnAdd();
@@ -227,7 +227,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ClientMsa>(entity =>
             {
-                entity.ToTable("TBL_MSA");
+                entity.ToTable("TBL_MSA", "Conn");
                 entity.HasKey(x => x.MsaId);
                 entity.Property(x => x.MsaId).HasColumnName("MSAID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
@@ -245,7 +245,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ClientOtherDoc>(entity =>
             {
-                entity.ToTable("TBL_Connect_OtherDocs");
+                entity.ToTable("TBL_Connect_OtherDocs", "Conn");
                 entity.HasKey(x => x.OdsId);
                 entity.Property(x => x.OdsId).HasColumnName("ODSID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
@@ -263,7 +263,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ProcessMaster>(builder =>
             {
-                builder.ToTable("TBL_Process_Master_Dig");
+                builder.ToTable("TBL_Process_Master_Dig", "Conn");
                 builder.HasKey(x => x.Id);
                 builder.Property(x => x.Id).ValueGeneratedOnAdd();
                 builder.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500).IsRequired();
