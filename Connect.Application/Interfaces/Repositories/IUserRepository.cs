@@ -6,8 +6,7 @@ namespace Connect.Application.Interfaces.Repositories
 {
     public interface IUserRepository
     {     
-        Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);   
-       
+        Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);     
 
         // New EF Core methods
 
@@ -23,16 +22,12 @@ namespace Connect.Application.Interfaces.Repositories
 
         Task<int> AssignClientAsync(int userId, UserClientAssignRequestDto request, int createdBy,CancellationToken cancellationToken = default);
 
-        Task<int> UpdateClientAsync(
-            int userId,
-            UserClientUpdateRequestDto request,
-            int updatedBy,
-            CancellationToken cancellationToken = default);
-
+        Task<int> UpdateClientAsync(int userId,UserClientUpdateRequestDto request,int updatedBy, CancellationToken cancellationToken = default);
         Task<bool> UserProcessExistsAsync(string userId, int clientId);
         Task UserProcessAddAsync(UserProcessAssignment entity);
         void UserProcessUpdate(UserProcessAssignment entity);
         Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId);
+        Task<bool> UserActivationAsync(int userId, string emailAddress, CancellationToken cancellationToken = default);
 
 
     }

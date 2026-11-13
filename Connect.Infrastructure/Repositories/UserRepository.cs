@@ -351,6 +351,29 @@ namespace Connect.Infrastructure.Repositories
 
             return (users, totalCount);
         }
+        public async Task<bool> UserActivationAsync( int userId, string emailAddress, CancellationToken cancellationToken = default)
+        {
+            var user = await context.Users.FirstOrDefaultAsync(
+                u => u.User_ID == userId && u.Email == emailAddress,
+                cancellationToken);
+
+            if (user == null)
+                return false;
+
+            if (user.Active == true)
+                return true;
+
+            user.Active = true;
+
+            await context.SaveChangesAsync(cancellationToken);
+
+            logger.LogInformation(
+                "User activated successfully. UserId: {UserId}, Email: {Email}",
+                userId,
+                emailAddress);
+
+            return true;
+        }
 
     }
 }

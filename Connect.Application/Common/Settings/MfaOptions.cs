@@ -6,7 +6,6 @@ namespace Connect.Application.Common.Settings
 {
     public class MfaOptions
     {
-
         public bool Enabled { get; set; } = true;
         public int OtpLength { get; set; } = 6;
         public int ExpiryMinutes { get; set; } = 5;
@@ -17,9 +16,7 @@ namespace Connect.Application.Common.Settings
 
     public static class MfaPurposes
     {
-        public const string Login = "LOGIN";
-        public const string PasswordRecovery = "PASSWORD_RECOVERY";
-
+        public const string Login = "LOGIN";   
         public const string ChangePassword = "CHANGE_PASSWORD";
     }
 }

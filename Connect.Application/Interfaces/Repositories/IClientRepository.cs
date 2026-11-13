@@ -86,8 +86,7 @@ namespace Connect.Application.Interfaces.Repositories
 
         Task<List<ClientOtherDocResponseDto>> GetClientOtherDocsAsync(int clientId, bool includeInactive,
             CancellationToken cancellationToken = default);
-
-
+        Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync( int page,  int pageSize, string? search, string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);
 
     }
 }

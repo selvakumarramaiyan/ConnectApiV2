@@ -5,8 +5,10 @@ using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Mappings;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
+using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Data;
 using System.Linq.Expressions;
 
 namespace Connect.Infrastructure.Repositories
@@ -417,6 +419,111 @@ namespace Connect.Infrastructure.Repositories
                 .ProjectTo<ClientOtherDocResponseDto>(mapper.ConfigurationProvider)
                 .ToListAsync(cancellationToken);
         }
+
+
+
+        public async Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(
+            int page,
+            int pageSize,
+            string? search,
+            string? sortBy,
+            string? sortDirection,
+            CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "Fetching demo grid. Page: {Page}, PageSize: {PageSize}",
+                page, pageSize);
+
+            var connection = context.Database.GetDbConnection();
+            var closeConnection = connection.State != ConnectionState.Open;
+
+            try
+            {
+                if (closeConnection)
+                    await connection.OpenAsync(cancellationToken);
+
+                // Map Contact_First_Name to ContactFirstName, if applicable.
+                DefaultTypeMap.MatchNamesWithUnderscores = true;
+
+                using var result = await connection.QueryMultipleAsync(
+                    new CommandDefinition(
+                        "[Conn].[SP_GetClientGrid_Dig]",
+                        new
+                        {
+                            Page = page,
+                            PageSize = pageSize,
+                            Search = search,
+                            SortBy = sortBy,
+                            SortDirection = sortDirection
+                        },
+                        commandType: CommandType.StoredProcedure,
+                        cancellationToken: cancellationToken));
+
+                // Result 1: Client records
+                var items = (await result.ReadAsync<ClientDemographicsResponseDto>())
+                    .ToList();
+
+                // Result 2: Total count
+                var totalCount = await result.ReadFirstAsync<int>();
+
+                // Result 3: Grid columns
+                var columns = (await result.ReadAsync<GridColumnDto>())
+                    .ToList();
+
+                // Result 4: Grid actions
+                var actionRows = (await result.ReadAsync<GridActionRow>())
+                    .ToList();
+
+                var actions = actionRows.Select(x => new GridActionDto
+                {
+                    Label = x.Label,
+                    Type = x.Type,
+                    Method = x.Method,
+                    Variant = x.Variant,
+                    HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
+                        ? null
+                        : new ActionHideWhenDto
+                        {
+                            Field = x.HideWhenField,
+                            Value =  x.HideWhenEquals
+                        }
+                }).ToList();
+
+                return new PagedResponseDto<ClientDemographicsResponseDto>
+                {
+                    Items = items,
+                    Columns = columns,
+                    Actions = actions,
+                    Page = page,
+                    PageSize = pageSize,
+                    TotalCount = totalCount
+                 
+                };
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error fetching demo grid data.");
+                throw;
+            }
+            finally
+            {
+                if (closeConnection && connection.State == ConnectionState.Open)
+                    await connection.CloseAsync();
+            }
+        }
+
+        private sealed class GridActionRow
+        {
+            public string Label { get; set; } = string.Empty;
+            public string Type { get; set; } = string.Empty;
+            public string Method { get; set; } = string.Empty;
+            public string? Variant { get; set; }
+            public string? HideWhenField { get; set; }
+            public object? HideWhenEquals { get; set; }
+        }
+
+     
+
 
         private static IOrderedQueryable<Client> ApplyOrder<TKey>(
             IQueryable<Client> query, Expression<Func<Client, TKey>> keySelector, bool descending)

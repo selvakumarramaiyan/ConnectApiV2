@@ -95,5 +95,6 @@ namespace Connect.Application.Interfaces.Services
 
         Task<ServiceResultInfo<ClientOtherDocDeleteResponseDto>> ClientOtherDocDeleteAsync(int odsId, int clientId, int userId, string userName,
             CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync(int page,int pageSize,string? search, string? sortBy,string? sortDirection,  CancellationToken cancellationToken = default);
     }
 }

@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace Connect.Application.DTOs.Responses
 {
     public class PagedResponseDto<T>
     {
+       public List<GridColumnDto>? Columns { get; set; }   // NEW
+       public List<GridActionDto>? Actions { get; set; }   // NEW
         public IEnumerable<T> Items { get; set; } = Enumerable.Empty<T>();
 
         public int Page { get; set; }
@@ -16,5 +19,55 @@ namespace Connect.Application.DTOs.Responses
             PageSize > 0
                 ? (int)Math.Ceiling((double)TotalCount / PageSize)
                 : 0;
+    }
+
+    public class GridColumnDto
+    {
+        /// <summary>camelCase JSON name of the property on the row, e.g. "clientName"</summary>
+        public string Field { get; set; } = "";
+
+        public string Header { get; set; } = "";
+
+        /// <summary>text | number | date | boolean | badge</summary>
+        public string Type { get; set; } = "text";
+
+        public bool Sortable { get; set; }
+
+        /// <summary>Value Angular sends as ?sortBy=... (must be accepted by the repository)</summary>
+        public string? SortKey { get; set; }
+
+        public string? Width { get; set; }
+
+        /// <summary>Angular date pipe format, only for Type = "date"</summary>
+        public string? DateFormat { get; set; }
+
+        /// <summary>Only for Type = "badge": cell value -> css class</summary>
+        public Dictionary<string, string>? BadgeMap { get; set; }
+    }
+
+    /// <summary>One row button/link. Angular calls the parent component method named in Method, passing the row.</summary>
+    public class GridActionDto
+    {
+        public string Label { get; set; } = "";
+
+        /// <summary>button | link</summary>
+        public string Type { get; set; } = "button";
+
+        /// <summary>Name of the method in the Angular page component, e.g. "editClient"</summary>
+        public string Method { get; set; } = "";
+
+        /// <summary>default | danger</summary>
+        public string Variant { get; set; } = "default";
+
+        /// <summary>Hide this action on rows where row[Field] == Value</summary>
+        public ActionHideWhenDto? HideWhen { get; set; }
+    }
+
+    public class ActionHideWhenDto
+    {
+        public string Field { get; set; } = "";
+
+        [JsonPropertyName("equals")]   // a C# property named "Equals" would clash with object.Equals
+        public object? Value { get; set; }
     }
 }

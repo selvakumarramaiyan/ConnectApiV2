@@ -12,7 +12,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net;
+using System.Reflection;
 using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Connect.Application.Services
 {
@@ -134,7 +137,7 @@ namespace Connect.Application.Services
                     user.Password = createRequest.Password;
                     user.Photo = photoPath;
                     user.Notification_Email = "1";
-                    user.Active = true;
+                    user.Active = false;
                     user.Createdby = actorUserId.ToString();
                     user.Createddate = DateTime.UtcNow;
                 }
@@ -337,7 +340,15 @@ namespace Connect.Application.Services
                 Items = userDtos,
                 Page = page,
                 PageSize = pageSize,
-                TotalCount = totalCount
+                TotalCount = totalCount,
+                Columns = BuildColumns(userDtos, hiddenFields: new[] { "Id" }),
+
+                // DEMO: buttons for this endpoint only. Remove this block for no buttons.
+                Actions = new List<GridActionDto>
+                    {
+                        new() { Label = "Edit",       Type = "button", Method = "editUser" },
+                        new() { Label = "Deactivate", Type = "button", Method = "deleteUser", Variant = "danger",   HideWhen = new() { Field = "isActive", Value = false } }
+                    }
             };
 
             logger.LogInformation(
@@ -350,6 +361,45 @@ namespace Connect.Application.Services
                     response,
                     HttpStatusCode.OK);
         }
+
+        // ---------- DEMO helpers: build grid columns from the items' properties ----------
+        private static List<GridColumnDto> BuildColumns<T>(IEnumerable<T> items, params string[] hiddenFields)
+        {
+            // Uses the item type, so headers are still returned when the page has no rows.
+            var hidden = new HashSet<string>(hiddenFields, StringComparer.OrdinalIgnoreCase);
+            var columns = new List<GridColumnDto>();
+
+            foreach (var prop in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (!prop.CanRead || hidden.Contains(prop.Name)) continue;
+
+                var type = DetectColumnType(prop.PropertyType);
+                if (type == null) continue;   // nested objects / lists are skipped
+
+                columns.Add(new GridColumnDto
+                {
+                    Field = JsonNamingPolicy.CamelCase.ConvertName(prop.Name),   // "ClientName" -> "clientName"
+                    Header = Regex.Replace(prop.Name.Replace('_', ' '), "(?<=[a-z0-9])(?=[A-Z])", " "),   // "Client Name"
+                    Type = type,
+                    Sortable = true,
+                    SortKey = prop.Name      // value Angular sends as ?sortBy= (repository must accept it)
+                });
+            }
+
+            return columns;
+        }
+
+        private static string? DetectColumnType(Type propertyType)
+        {
+            var t = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
+
+            if (t == typeof(bool)) return "boolean";
+            if (t == typeof(DateTime) || t == typeof(DateTimeOffset) || t == typeof(DateOnly)) return "date";
+            if (t == typeof(string) || t == typeof(char) || t == typeof(Guid) || t.IsEnum) return "text";
+            if (t.IsPrimitive || t == typeof(decimal)) return "number";
+            return null;
+        }
+
         public async Task<ServiceResultInfo<bool>> AssignAsync(AssignProcessRequestDto request, int createdBy)
         {
             logger.LogInformation(
