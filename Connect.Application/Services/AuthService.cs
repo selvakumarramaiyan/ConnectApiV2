@@ -45,9 +45,35 @@ namespace Connect.Application.Services
                     "Invalid username or password.", HttpStatusCode.Unauthorized);
             }
 
+            // 3a. Lockout check. Runs BEFORE password verification so a locked account
+            //     can't be brute-forced, even with the correct password.
+            if (await authRepository.IsLockedAsync(user.User_ID, cancellationToken))
+            {
+                logger.LogWarning("STEP:[3a] | Login | Account is locked. UserId: {UserId}", user.User_ID);
+
+                return ServiceResultInfo<LoginResponseDto>.ErrorResult(
+                    "Your account is locked due to multiple failed login attempts. Please reset your password to unlock it.",
+                    HttpStatusCode.Forbidden);
+            }
+            var o = mfaOptions.Value;
             // 4. Verify the submitted password.
             if (!passwordVerifier.VerifyPassword(user.Password, request.Password))
             {
+                var (attempts, isLocked) = await authRepository.RegisterFailedLoginAsync(
+           user.User_ID, o.MaxFailedAttempts, cancellationToken);
+
+                logger.LogWarning(
+                    "STEP:[4] | Login | Password verification failed. UserId: {UserId}, FailedAttempts: {Attempts}/{Max}, Locked: {Locked}",
+                    user.User_ID, attempts, o.MaxFailedAttempts, isLocked);
+
+                if (isLocked)
+                {
+                    logger.LogWarning("STEP:[4] | Login | Account locked after repeated failures. UserId: {UserId}", user.User_ID);
+
+                    return ServiceResultInfo<LoginResponseDto>.ErrorResult(
+                        "Your account has been locked due to multiple failed login attempts. Please reset your password to unlock it.",
+                        HttpStatusCode.Forbidden);
+                }
                 logger.LogWarning("STEP:[4] | Login | Password verification failed. UserId: {UserId}", user.User_ID);
                 return ServiceResultInfo<LoginResponseDto>.ErrorResult(
                     "Invalid username or password.", HttpStatusCode.Unauthorized);
@@ -375,12 +401,27 @@ namespace Connect.Application.Services
             var user = await userRepository.GetUserByValueAsync(request.UserInput, cancellationToken);
 
             // 3. Validate account.
-            if (user is null || user.Active != true || string.IsNullOrEmpty(user.Password))
+            if (user is null || user.Active != true )
             {
                 logger.LogWarning("STEP:[3] | PasswordSetOrResetAsync | Invalid credentials.");
                 return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
-                    "Invalid username or current password.", HttpStatusCode.Unauthorized);
+                    "Invalid username.", HttpStatusCode.BadRequest);
             }
+
+            // 4. New-login validation: only a user who has never set a password may use this flow.
+            if (request.IsNewLogin && user.PwdModifiedOn is not null)
+            {
+                logger.LogWarning(
+                    "STEP:[4] | PasswordSetOrReset | IsNewLogin rejected, password already set. UserId: {UserId}, PwdModifiedOn: {PwdModifiedOn}",
+                    user.User_ID, user.PwdModifiedOn);
+
+                return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
+                    "This is not a new user. Please use the reset password option.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            if (request.IsNewLogin)
+                logger.LogInformation("STEP:[4] | PasswordSetOrReset | New login verified. UserId: {UserId}", user.User_ID);
 
             if (!request.IsNewLogin)
             {
@@ -451,6 +492,10 @@ namespace Connect.Application.Services
             }
 
             logger.LogInformation("STEP:[6] | ChangePassword | Password changed. UserId: {UserId}", user.User_ID);
+            // 7. Password changed: clear the lockout so the user can log in again.
+            await authRepository.UnlockAsync(user.User_ID, cancellationToken);
+            logger.LogInformation("STEP:[7] | PasswordSetOrReset | Account unlocked, login enabled. UserId: {UserId}", user.User_ID);
+
 
             return ServiceResultInfo<ChangePasswordResponseDto>.SuccessResult(
                 "Password changed successfully. Please log in with your new password.",

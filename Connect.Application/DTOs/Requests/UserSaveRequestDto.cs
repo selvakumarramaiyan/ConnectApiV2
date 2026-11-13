@@ -24,12 +24,8 @@ namespace Connect.Application.DTOs.Requests
         public bool IsManager { get; set; }
         public bool IsMis { get; set; }
         public bool IsSpli { get; set; }
-
         public bool? IsMFA { get; set; }
-
-        public bool? TextNotify { get; set; }
         public bool? EmailNotify { get; set; }
-
 
         [RegularExpression("^(CogNet|Insource)$", ErrorMessage = "Entity must be CogNet or Insource.")]
         public string? Entity { get; set; }                                   // null = neither
@@ -42,9 +38,9 @@ namespace Connect.Application.DTOs.Requests
     public sealed class CreateUserRequestDto : UserSaveRequestDtoBase
     {
         [Required, StringLength(50)] public string Username { get; set; } = string.Empty;
-        [Required, MinLength(8)] public string Password { get; set; } = string.Empty;
-        [Required, Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
-        public string ConfirmPassword { get; set; } = string.Empty;
+        //[Required, MinLength(8)] public string Password { get; set; } = string.Empty;
+        //[Required, Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
+        //public string ConfirmPassword { get; set; } = string.Empty;
     }
 
     public sealed class UpdateUserRequestDto : UserSaveRequestDtoBase { }

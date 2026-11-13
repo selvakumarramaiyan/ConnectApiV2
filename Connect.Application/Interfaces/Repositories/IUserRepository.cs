@@ -1,4 +1,5 @@
 ﻿using Connect.Application.DTOs.Requests;
+using Connect.Application.DTOs.Responses;
 using Connect.Domain.Entities;
 using System.Data;
 
@@ -10,7 +11,7 @@ namespace Connect.Application.Interfaces.Repositories
 
         // New EF Core methods
 
-        Task<(IEnumerable<USERS_MASTERS> Users, int TotalCount)> GetUsersAsync( int page,int pageSize,string? search,string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);
+        Task<PagedResponseDto<UserResponseDto>> GetGridAsync( int page,int pageSize,string? search,string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);
         Task<USERS_MASTERS?> GetUserByValueAsync(string UserInput, CancellationToken cancellationToken = default);
         Task<bool> UsernameExistsAsync(string username, CancellationToken cancellationToken = default);
 

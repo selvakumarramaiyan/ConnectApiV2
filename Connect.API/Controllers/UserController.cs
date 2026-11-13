@@ -17,7 +17,7 @@ namespace Connect.API.Controllers
         [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetAllUsers( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
-            var result = await userService.GetAllAsync(page, pageSize, search,sortBy,sortDirection,cancellationToken);
+            var result = await userService.GetGridAsync(page, pageSize, search,sortBy,sortDirection,cancellationToken);
 
             return result.ToActionResult();
         }

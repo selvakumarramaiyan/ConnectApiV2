@@ -14,7 +14,7 @@ namespace Connect.Infrastructure.Repositories
 {
     public class AuthRepository(DapperContext dapperContext, ConnectDBContext context) : IAuthRepository
     {
-       
+
 
         public async Task SaveRefreshTokenAsync(int userId, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken = default)
         {
@@ -26,7 +26,7 @@ namespace Connect.Infrastructure.Repositories
             parameters.Add("@ExpiresAt", expiresAt, DbType.DateTime);
 
             await dapperContext.ExecuteStoredProcedureNonQueryAsync(
-                StoredProcedureNames.Auth.SP_ManageRefreshToken,
+                StoredProcedureNames.Auth.SP_ManageRefreshToken_Dig,
                 parameters,
                 cancellationToken);
         }
@@ -43,7 +43,7 @@ namespace Connect.Infrastructure.Repositories
 
             return await dapperContext
                 .ExecuteStoredProcedureSingleAsync<RefreshTokenRecord>(
-                    StoredProcedureNames.Auth.SP_GetRefreshTokenByHash,
+                    StoredProcedureNames.Auth.SP_GetRefreshTokenByHash_Dig,
                     parameters,
                     cancellationToken);
         }
@@ -59,7 +59,7 @@ namespace Connect.Infrastructure.Repositories
 
             var result = await dapperContext
                 .ExecuteStoredProcedureSingleAsync<RefreshTokenRotationResult>(
-                    StoredProcedureNames.Auth.SP_ManageRefreshToken,
+                    StoredProcedureNames.Auth.SP_ManageRefreshToken_Dig,
                     parameters,
                     cancellationToken);
 
@@ -133,7 +133,7 @@ namespace Connect.Infrastructure.Repositories
 
             var result = await dapperContext
                 .ExecuteStoredProcedureSingleAsync<RefreshTokenRotationResult>(
-                    StoredProcedureNames.Auth.SP_ManageRefreshToken,
+                    StoredProcedureNames.Auth.SP_ManageRefreshToken_Dig,
                     parameters,
                     cancellationToken);
 
@@ -200,7 +200,7 @@ namespace Connect.Infrastructure.Repositories
                     .SetProperty(x => x.Active, false)
                     .SetProperty(x => x.ModifiedOn, now), ct);
 
-        public async Task<bool> HasActiveLoginFromIpAsync( int userId, string ipAddress, CancellationToken cancellationToken = default)
+        public async Task<bool> HasActiveLoginFromIpAsync(int userId, string ipAddress, CancellationToken cancellationToken = default)
         {
             return await context.LoginHistories
                 .AsNoTracking()
@@ -211,7 +211,7 @@ namespace Connect.Infrastructure.Repositories
                     cancellationToken);
         }
 
-        public async Task<bool> ChangePasswordAsync(int userId,string newPasswordHash,CancellationToken cancellationToken = default)
+        public async Task<bool> ChangePasswordAsync(int userId, string newPasswordHash, CancellationToken cancellationToken = default)
         {
             var affected = await context.Users
                 .Where(u => u.User_ID == userId && u.Active == true)
@@ -223,5 +223,53 @@ namespace Connect.Infrastructure.Repositories
 
             return affected > 0;
         }
+        public Task<bool> IsLockedAsync(int userId, CancellationToken ct) =>
+            context.AccountLockouts.AsNoTracking()
+                .AnyAsync(x => x.UserId == userId && x.IsLocked, ct);
+        public async Task<(int FailedAttempts, bool IsLocked)> RegisterFailedLoginAsync(int userId, int maxAttempts, CancellationToken ct)
+        {
+            var now = DateTime.UtcNow;
+
+            // Atomic increment, so concurrent wrong-password requests can't undercount.
+            var affected = await context.AccountLockouts
+                .Where(x => x.UserId == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.FailedAttempts, x => x.FailedAttempts + 1)
+                    .SetProperty(x => x.LastFailedOn, (DateTime?)now)
+                    .SetProperty(x => x.IsLocked, x => x.FailedAttempts + 1 >= maxAttempts)
+                    .SetProperty(x => x.LockedOn,
+                        x => x.FailedAttempts + 1 >= maxAttempts && !x.IsLocked ? (DateTime?)now : x.LockedOn),
+                    ct);
+
+            if (affected == 0)
+            {
+                context.AccountLockouts.Add(new AccountLockout
+                {
+                    UserId = userId,
+                    FailedAttempts = 1,
+                    IsLocked = 1 >= maxAttempts,
+                    LockedOn = 1 >= maxAttempts ? now : null,
+                    LastFailedOn = now
+                });
+                await context.SaveChangesAsync(ct);
+            }
+
+            var row = await context.AccountLockouts.AsNoTracking()
+                .FirstAsync(x => x.UserId == userId, ct);
+            return (row.FailedAttempts, row.IsLocked);
+        }
+
+        public Task ResetFailedLoginsAsync(int userId, CancellationToken ct) =>
+            context.AccountLockouts
+                .Where(x => x.UserId == userId && x.FailedAttempts > 0 && !x.IsLocked)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.FailedAttempts, 0), ct);
+
+        public Task UnlockAsync(int userId, CancellationToken ct) =>
+            context.AccountLockouts
+                .Where(x => x.UserId == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.FailedAttempts, 0)
+                    .SetProperty(x => x.IsLocked, false)
+                    .SetProperty(x => x.UnlockedOn, (DateTime?)DateTime.UtcNow), ct);
     }
 }

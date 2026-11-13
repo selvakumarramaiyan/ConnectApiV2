@@ -7,8 +7,8 @@ namespace Connect.Application.DTOs.Responses
 {
     public class PagedResponseDto<T>
     {
-       public List<GridColumnDto>? Columns { get; set; }   // NEW
-       public List<GridActionDto>? Actions { get; set; }   // NEW
+        public List<GridColumnDto>? Columns { get; set; }   // NEW
+        public List<GridActionDto>? Actions { get; set; }   // NEW
         public IEnumerable<T> Items { get; set; } = Enumerable.Empty<T>();
 
         public int Page { get; set; }
@@ -70,4 +70,15 @@ namespace Connect.Application.DTOs.Responses
         [JsonPropertyName("equals")]   // a C# property named "Equals" would clash with object.Equals
         public object? Value { get; set; }
     }
+
+    public sealed class GridActionRow
+    {
+        public string Label { get; set; } = string.Empty;
+        public string Type { get; set; } = string.Empty;
+        public string Method { get; set; } = string.Empty;
+        public string? Variant { get; set; }
+        public string? HideWhenField { get; set; }
+        public object? HideWhenEquals { get; set; }
+    }
+
 }

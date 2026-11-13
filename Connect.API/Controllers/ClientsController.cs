@@ -56,7 +56,7 @@ namespace Connect.API.Controllers
                 "STEP:[1] | GetAllAsync | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
                 page, pageSize, search, sortBy, sortDirection);
 
-            var result = await clientService.GetAllAsync(page, pageSize, search, sortBy, sortDirection, cancellationToken);
+            var result = await clientService.GetGridAsync(page, pageSize, search, sortBy, sortDirection, cancellationToken);
 
             return result.ToActionResult();
         }
@@ -514,36 +514,5 @@ namespace Connect.API.Controllers
                     Content = f.OpenReadStream()
                 }).ToList();
 
-
-        [HttpGet("Client")]
-        [AllowAnonymous]
-        public async Task<IActionResult> GetClientGrid(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10,
-        [FromQuery] string? search = null,
-        [FromQuery] string? sortBy = "ClientName",
-        [FromQuery] string? sortDirection = "ASC",
-        CancellationToken cancellationToken = default)
-        {
-            try
-            {
-                var result = await clientService.GetGridAsync(
-                    page,
-                    pageSize,
-                    search,
-                    sortBy,
-                    sortDirection,
-                    cancellationToken);
-
-                return result.ToActionResult();
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to retrieve demo grid.");
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    "Unable to retrieve grid data.");
-            }
-        }
     }
 }

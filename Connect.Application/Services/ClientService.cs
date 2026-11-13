@@ -213,98 +213,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetAllAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
-        {
-            const string operationName = nameof(GetAllAsync);
-
-            if (page < 1)
-            {
-                return ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                    .ErrorResult("Page must be greater than zero.", HttpStatusCode.BadRequest);
-            }
-
-            if (pageSize < 1 || pageSize > 100)
-            {
-                return ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                    .ErrorResult("Page size must be between 1 and 100.", HttpStatusCode.BadRequest);
-            }
-
-            if (!string.IsNullOrWhiteSpace(sortDirection) &&
-                !sortDirection.Equals("asc", StringComparison.OrdinalIgnoreCase) &&
-                !sortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase))
-            {
-                return ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                    .ErrorResult("Sort direction must be 'asc' or 'desc'.", HttpStatusCode.BadRequest);
-            }
-
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: async ct =>
-                {
-                    var (items, totalCount) = await repository.GetAllAsync(page, pageSize, search, sortBy, sortDirection, ct);
-
-                    return new PagedResponseDto<ClientDemographicsResponseDto>
-                    {
-                        Items = items,
-                        Page = page,
-                        PageSize = pageSize,
-                        TotalCount = totalCount,
-                        Columns = BuildColumns(items, hiddenFields: new[] { "Id" }),
-
-                        // DEMO: buttons for this endpoint only. Remove this block for no buttons.
-                        Actions = new List<GridActionDto>
-                    {
-                        new() { Label = "View",       Type = "link",   Method = "viewClient" },
-                        new() { Label = "Edit",       Type = "button", Method = "editClient" },
-                        new() { Label = "Deactivate", Type = "button", Method = "deactivateClient", Variant = "danger",   HideWhen = new() { Field = "isActive", Value = false } }
-                    }
-                    };
-                },
-                    resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                        .SuccessResult("Clients retrieved successfully.", data, HttpStatusCode.OK),
-                    logger: logger,
-                    operationName: operationName,
-                    logContext: new { page, pageSize, search, sortBy, sortDirection },
-                    cancellationToken: cancellationToken);
-        }
-        // ---------- DEMO helpers: build grid columns from the items' properties ----------
-        private static List<GridColumnDto> BuildColumns<T>(IEnumerable<T> items, params string[] hiddenFields)
-        {
-            // Uses the item type, so headers are still returned when the page has no rows.
-            var hidden = new HashSet<string>(hiddenFields, StringComparer.OrdinalIgnoreCase);
-            var columns = new List<GridColumnDto>();
-
-            foreach (var prop in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            {
-                if (!prop.CanRead || hidden.Contains(prop.Name)) continue;
-
-                var type = DetectColumnType(prop.PropertyType);
-                if (type == null) continue;   // nested objects / lists are skipped
-
-                columns.Add(new GridColumnDto
-                {
-                    Field = JsonNamingPolicy.CamelCase.ConvertName(prop.Name),   // "ClientName" -> "clientName"
-                    Header = Regex.Replace(prop.Name.Replace('_', ' '), "(?<=[a-z0-9])(?=[A-Z])", " "),   // "Client Name"
-                    Type = type,
-                    Sortable = true,
-                    SortKey = prop.Name      // value Angular sends as ?sortBy= (repository must accept it)
-                });
-            }
-
-            return columns;
-        }
-
-        private static string? DetectColumnType(Type propertyType)
-        {
-            var t = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
-
-            if (t == typeof(bool)) return "boolean";
-            if (t == typeof(DateTime) || t == typeof(DateTimeOffset) || t == typeof(DateOnly)) return "date";
-            if (t == typeof(string) || t == typeof(char) || t == typeof(Guid) || t.IsEnum) return "text";
-            if (t.IsPrimitive || t == typeof(decimal)) return "number";
-            return null;
-        }
-
-
         public async Task<ServiceResultInfo<ClientContactSaveResponseDto>> ClientContactUpsertAsync(ClientContactRequestDto request, int ActorUserId, string ActorUsername, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientContactUpsertAsync);
@@ -1656,39 +1564,38 @@ namespace Connect.Application.Services
                 logContext: new { OdsId = odsId },
                 cancellationToken: cancellationToken);
         } 
-    public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync( int page,int pageSize,string? search, string? sortBy,string? sortDirection, CancellationToken cancellationToken = default)
-    {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, 100);
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync( int page,int pageSize,string? search, string? sortBy,string? sortDirection, CancellationToken cancellationToken = default)
+        {
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
 
-        sortDirection = string.Equals(
-            sortDirection, "DESC",
-            StringComparison.OrdinalIgnoreCase)
-                ? "DESC"
-                : "ASC";
+            sortDirection = string.Equals(
+                sortDirection, "DESC",
+                StringComparison.OrdinalIgnoreCase)
+                    ? "DESC"
+                    : "ASC";
+                try
+                {
 
-            try
-            {
-
-                return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                     dbCall: async ct =>
-                     {
-                         return await repository.GetGridAsync(page, pageSize, search, sortBy, sortDirection, ct) ;
-                     },
-                         resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                             .SuccessResult("Clients retrieved successfully.", data, HttpStatusCode.OK),
-                         logger: logger,
-                         operationName: "GetGridAsync",
-                         logContext: new { page, pageSize, search, sortBy, sortDirection },
-                         cancellationToken: cancellationToken);
-            }
+                    return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                         dbCall: async ct =>
+                         {
+                             return await repository.GetGridAsync(page, pageSize, search, sortBy, sortDirection, ct) ;
+                         },
+                             resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
+                                 .SuccessResult("Clients retrieved successfully.", data, HttpStatusCode.OK),
+                             logger: logger,
+                             operationName: "GetGridAsync",
+                             logContext: new { page, pageSize, search, sortBy, sortDirection },
+                             cancellationToken: cancellationToken);
+                }
 
 
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Demo grid service failed.");
-                throw;
-            }
-    }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Demo grid service failed.");
+                    throw;
+                }
+        }
     }
 }

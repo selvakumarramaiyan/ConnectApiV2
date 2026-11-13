@@ -19,7 +19,7 @@ using System.Text.RegularExpressions;
 
 namespace Connect.Application.Services
 {
-    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IUnitOfWork unitOfWork, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings ) : IUserService
+    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IUnitOfWork unitOfWork, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings , IPasswordVerifier PasswordVerifier) : IUserService
     {
      
         public async Task<ServiceResultInfo<UserTimeSpendDetailsResponseDto>> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
@@ -134,7 +134,7 @@ namespace Connect.Application.Services
 
                     user = mapper.Map<USERS_MASTERS>(createRequest);
 
-                    user.Password = createRequest.Password;
+                   // user.Password = createRequest.Password;
                     user.Photo = photoPath;
                     user.Notification_Email = "1";
                     user.Active = false;
@@ -274,7 +274,7 @@ namespace Connect.Application.Services
 
             return result;
         }
-        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetAllAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "STEP:[1] | GetAllUsers | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
@@ -321,7 +321,7 @@ namespace Connect.Application.Services
             logger.LogInformation(
                 "STEP:[3] | GetAllUsers | Fetching users from repository.");
 
-            var (users, totalCount) = await userRepository.GetUsersAsync(
+            var response = await userRepository.GetGridAsync(
                 page,
                 pageSize,
                 search,
@@ -331,29 +331,13 @@ namespace Connect.Application.Services
 
             logger.LogInformation(
                 "STEP:[4] | GetAllUsers | Users retrieved. TotalCount: {TotalCount}, Page: {Page}",
-                totalCount, page);
+                response.TotalCount, page);
 
-            var userDtos = mapper.Map<List<UserResponseDto>>(users);
-
-            var response = new PagedResponseDto<UserResponseDto>
-            {
-                Items = userDtos,
-                Page = page,
-                PageSize = pageSize,
-                TotalCount = totalCount,
-                Columns = BuildColumns(userDtos, hiddenFields: new[] { "Id" }),
-
-                // DEMO: buttons for this endpoint only. Remove this block for no buttons.
-                Actions = new List<GridActionDto>
-                    {
-                        new() { Label = "Edit",       Type = "button", Method = "editUser" },
-                        new() { Label = "Deactivate", Type = "button", Method = "deleteUser", Variant = "danger",   HideWhen = new() { Field = "isActive", Value = false } }
-                    }
-            };
+          
 
             logger.LogInformation(
                 "STEP:[5] | GetAllUsers | Response prepared successfully. ReturnedCount: {ReturnedCount}, TotalPages: {TotalPages}",
-                userDtos.Count, response.TotalPages);
+                response.Items.Count(), response.TotalPages);
 
             return ServiceResultInfo<PagedResponseDto<UserResponseDto>>
                 .SuccessResult(
@@ -361,45 +345,6 @@ namespace Connect.Application.Services
                     response,
                     HttpStatusCode.OK);
         }
-
-        // ---------- DEMO helpers: build grid columns from the items' properties ----------
-        private static List<GridColumnDto> BuildColumns<T>(IEnumerable<T> items, params string[] hiddenFields)
-        {
-            // Uses the item type, so headers are still returned when the page has no rows.
-            var hidden = new HashSet<string>(hiddenFields, StringComparer.OrdinalIgnoreCase);
-            var columns = new List<GridColumnDto>();
-
-            foreach (var prop in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            {
-                if (!prop.CanRead || hidden.Contains(prop.Name)) continue;
-
-                var type = DetectColumnType(prop.PropertyType);
-                if (type == null) continue;   // nested objects / lists are skipped
-
-                columns.Add(new GridColumnDto
-                {
-                    Field = JsonNamingPolicy.CamelCase.ConvertName(prop.Name),   // "ClientName" -> "clientName"
-                    Header = Regex.Replace(prop.Name.Replace('_', ' '), "(?<=[a-z0-9])(?=[A-Z])", " "),   // "Client Name"
-                    Type = type,
-                    Sortable = true,
-                    SortKey = prop.Name      // value Angular sends as ?sortBy= (repository must accept it)
-                });
-            }
-
-            return columns;
-        }
-
-        private static string? DetectColumnType(Type propertyType)
-        {
-            var t = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
-
-            if (t == typeof(bool)) return "boolean";
-            if (t == typeof(DateTime) || t == typeof(DateTimeOffset) || t == typeof(DateOnly)) return "date";
-            if (t == typeof(string) || t == typeof(char) || t == typeof(Guid) || t.IsEnum) return "text";
-            if (t.IsPrimitive || t == typeof(decimal)) return "number";
-            return null;
-        }
-
         public async Task<ServiceResultInfo<bool>> AssignAsync(AssignProcessRequestDto request, int createdBy)
         {
             logger.LogInformation(
@@ -476,12 +421,10 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<bool>.SuccessResult("Processes updated successfully!", true, HttpStatusCode.NoContent);
         }
-
-
         //Helper Methods         
         private async Task<bool> SendWelcomeEmailAsync(USERS_MASTERS user, CreateUserRequestDto request, CancellationToken ct)
         {
-            if (user.Active != true || string.IsNullOrWhiteSpace(user.Email))
+            if (string.IsNullOrWhiteSpace(user.Email))
             {
                 logger.LogWarning(
                     "STEP:[1] | WelcomeEmail | Skipped, user not eligible. UserId: {UserId}, Active: {Active}, HasEmail: {HasEmail}",
@@ -516,18 +459,28 @@ namespace Connect.Application.Services
         private async Task<string> BuildWelcomeEmailAsync(USERS_MASTERS user, CancellationToken ct)
         {
             var fullName = $"{user.First_Name} {user.Last_Name}".Trim();
+            // Encrypt User ID
+            var encryptedUserId = PasswordVerifier.EncryptPassword(
+                user.User_ID.ToString()
+            );
+
+            // Build Activation URL
+            var baseUrl = connectSettings.Value.LoginUrl.TrimEnd('/');
+
+            var activationUrl =
+                $"{baseUrl}/Auth/UserActivationAsync" +
+                $"?emailAddress={Uri.EscapeDataString(user.Email ?? string.Empty)}" +
+                $"&userId={Uri.EscapeDataString(encryptedUserId)}";
 
             var values = new Dictionary<string, string?>
             {
                 ["UserName"] = string.IsNullOrWhiteSpace(fullName)
                     ? "User"
                     : fullName,
-
                 ["UserId"] = user.Username ?? string.Empty,
-
                 ["ConnectUrl"] = connectSettings.Value.LoginUrl,
-
-                ["LearnHubUrl"] = connectSettings.Value.LearnHubUrl
+                ["LearnHubUrl"] = connectSettings.Value.LearnHubUrl ,
+                ["ActivationUrl"] = activationUrl
             };
 
             return await templateRenderer.RenderAsync(

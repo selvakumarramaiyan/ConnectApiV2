@@ -35,6 +35,7 @@ namespace Connect.Infrastructure.Data
 
         public DbSet<ProcessMaster> ProcessMasters => Set<ProcessMaster>();
 
+        public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -43,6 +44,11 @@ namespace Connect.Infrastructure.Data
             {
                 entity.ToTable("TBL_USERS_MASTERS", "Conn");
                 entity.HasKey(e => e.User_ID);
+            });
+            modelBuilder.Entity<AccountLockout>(entity =>
+            {
+                entity.ToTable("TBL_ACCOUNT_LOCKOUT", "Conn");
+                entity.HasKey(e => e.LockoutId);
             });
 
             modelBuilder.Entity<ActivityMaster>(entity =>

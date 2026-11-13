@@ -5,6 +5,7 @@ using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Mappings;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
+using Connect.Infrastructure.StoredProcedures;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -81,65 +82,7 @@ namespace Connect.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-        // ---------------------------------------------------------------------
-        public async Task<(List<ClientDemographicsResponseDto> Items, int TotalCount)> GetAllAsync(
-            int page, int pageSize, string? search, string? sortBy, string? sortDirection,
-            CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation(
-                "STEP:[1] | GetAllAsync | Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
-                page, pageSize, search, sortBy, sortDirection);
-
-            var query = context.Clients.AsNoTracking();
-
-            // 1. Search
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var term = search.Trim();
-
-                query = query.Where(c =>
-                    (c.ClientName != null && c.ClientName.Contains(term)) ||
-                    (c.Industry != null && c.Industry.Contains(term)) ||
-                    (c.City != null && c.City.Contains(term)) ||
-                    (c.State != null && c.State.Contains(term)) ||
-                    (c.Zip != null && c.Zip.Contains(term)) ||
-                    (c.PhoneNo != null && c.PhoneNo.Contains(term)) ||
-                    (c.TypeOfClient != null && c.TypeOfClient.Contains(term)));
-            }
-
-            // Count filtered records before paging.
-            var totalCount = await query.CountAsync(cancellationToken);
-
-            // 2. Sorting
-            var descending = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase);
-
-            IOrderedQueryable<Client> ordered = sortBy?.Trim().ToLowerInvariant() switch
-            {
-                "clientname" or "name" => ApplyOrder(query, c => c.ClientName, descending),
-                "industry" => ApplyOrder(query, c => c.Industry, descending),
-                "city" => ApplyOrder(query, c => c.City, descending),
-                "state" => ApplyOrder(query, c => c.State, descending),
-                "typeofclient" => ApplyOrder(query, c => c.TypeOfClient, descending),
-                "startdate" => ApplyOrder(query, c => c.StartDate, descending),
-                "enddate" => ApplyOrder(query, c => c.EndDate, descending),
-                "active" => ApplyOrder(query, c => c.Active, descending),
-                "createddate" => ApplyOrder(query, c => c.Createddate, descending),
-                _ => query.OrderBy(c => c.ClientId)
-            };
-
-            // Stable ordering for pagination.
-            ordered = ordered.ThenBy(c => c.ClientId);
-
-            // 3. Pagination + projection
-            var items = await ordered
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ProjectTo<ClientDemographicsResponseDto>(mapper.ConfigurationProvider)
-                .ToListAsync(cancellationToken);
-
-            return (items, totalCount);
-        }
-
+       
         public async Task AddClientCompiledAsync(ClientCompiled compiled, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | AddClientCompiledAsync | Adding client compiled entity.");
@@ -419,16 +362,7 @@ namespace Connect.Infrastructure.Repositories
                 .ProjectTo<ClientOtherDocResponseDto>(mapper.ConfigurationProvider)
                 .ToListAsync(cancellationToken);
         }
-
-
-
-        public async Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(
-            int page,
-            int pageSize,
-            string? search,
-            string? sortBy,
-            string? sortDirection,
-            CancellationToken cancellationToken = default)
+        public async Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(int page, int pageSize,string? search, string? sortBy,  string? sortDirection, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "Fetching demo grid. Page: {Page}, PageSize: {PageSize}",
@@ -446,8 +380,7 @@ namespace Connect.Infrastructure.Repositories
                 DefaultTypeMap.MatchNamesWithUnderscores = true;
 
                 using var result = await connection.QueryMultipleAsync(
-                    new CommandDefinition(
-                        "[Conn].[SP_GetClientGrid_Dig]",
+                    new CommandDefinition(StoredProcedureNames.Clients.SP_GetClientGrid_Dig,
                         new
                         {
                             Page = page,
@@ -512,22 +445,7 @@ namespace Connect.Infrastructure.Repositories
             }
         }
 
-        private sealed class GridActionRow
-        {
-            public string Label { get; set; } = string.Empty;
-            public string Type { get; set; } = string.Empty;
-            public string Method { get; set; } = string.Empty;
-            public string? Variant { get; set; }
-            public string? HideWhenField { get; set; }
-            public object? HideWhenEquals { get; set; }
-        }
-
-     
-
-
-        private static IOrderedQueryable<Client> ApplyOrder<TKey>(
-            IQueryable<Client> query, Expression<Func<Client, TKey>> keySelector, bool descending)
-            => descending ? query.OrderByDescending(keySelector) : query.OrderBy(keySelector);
+    
 
 
     }
