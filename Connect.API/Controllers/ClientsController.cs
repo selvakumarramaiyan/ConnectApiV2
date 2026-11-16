@@ -9,7 +9,6 @@ using Connect.Application.Common.Models;
 namespace Connect.API.Controllers
 {
     [Route("api/[controller]")]
-    [AllowAnonymous]
     [ApiController]
     public class ClientsController(IClientService clientService, ILogger<ClientsController> logger) : ControllerBase
     {
@@ -17,6 +16,7 @@ namespace Connect.API.Controllers
         private string ActorUsername => User.FindFirst("UniqueName")?.Value ?? string.Empty;
 
         [HttpPost]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> UpsertAsync([FromBody] ClientDemographicsRequestDto request, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | UpsertAsync | Request received. ClientId: {ClientId}", request.ClientId);
@@ -37,6 +37,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("{clientId:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientDeleteAsync( [FromQuery] int clientId, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientDeleteAsync | Request received. ClientId: {ClientId}",  clientId);
@@ -47,13 +48,15 @@ namespace Connect.API.Controllers
         }
 
         [HttpGet]
+        //[AllowAnonymous]
+        [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetAllAsync( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,  [FromQuery] string? sortBy = "ClientName",[FromQuery] string? sortDirection = "asc",  CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "STEP:[1] | GetAllAsync | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
                 page, pageSize, search, sortBy, sortDirection);
 
-            var result = await clientService.GetAllAsync(page, pageSize, search, sortBy, sortDirection, cancellationToken);
+            var result = await clientService.GetGridAsync(page, pageSize, search, sortBy, sortDirection, cancellationToken);
 
             return result.ToActionResult();
         }
@@ -61,6 +64,7 @@ namespace Connect.API.Controllers
         // ---------- Client contacts ----------
 
         [HttpPost("contacts")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientContactUpsertAsync([FromBody] ClientContactRequestDto request, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientContactUpsertAsync | Request received. Ccid: {Ccid}, ClientId: {ClientId}", request.Ccid, request.ClientId);
@@ -91,6 +95,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("contacts/{ccid:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientContactDeleteAsync([FromRoute] int ccid, [FromQuery] int clientId, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientContactDeleteAsync | Request received. Ccid: {Ccid}, ClientId: {ClientId}", ccid, clientId);
@@ -102,6 +107,7 @@ namespace Connect.API.Controllers
 
         // ---------- Client Process Assign ----------
         [HttpPost("processes")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientCompiledUpsertAsync([FromBody] ClientProcessRequestDto request, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientCompiledUpsertAsync | Request received. CompiledId: {CompiledId}, ClientId: {ClientId}", request.CompiledId, request.ClientId);
@@ -122,6 +128,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpGet("{clientId:int}/processes")]
+        [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetClientCompiledByClientIdAsync( [FromRoute, Range(1, int.MaxValue)] int clientId, [FromQuery] bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetClientCompiledByClientIdAsync | Request received. ClientId: {ClientId}, IncludeInactive: {IncludeInactive}", clientId, includeInactive);
@@ -132,6 +139,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("processes/{compiledId:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientCompiledDeleteAsync( [FromRoute, Range(1, int.MaxValue)] int compiledId, [FromQuery, Range(1, int.MaxValue)] int clientId, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientCompiledDeleteAsync | Request received. CompiledId: {CompiledId}, ClientId: {ClientId}", compiledId, clientId);
@@ -143,6 +151,7 @@ namespace Connect.API.Controllers
 
         // ---------- Client SubProcess Assign ----------
         [HttpPost("subprocesses")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientCompiledSubProcessUpsertAsync([FromBody] ClientSubProcessRequestDto request, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientCompiledSubProcessUpsertAsync | Request received. CompiledId: {CompiledId}, ClientId: {ClientId}, ParentId: {ParentId}", request.CompiledId, request.ClientId, request.ParentId);
@@ -173,6 +182,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("subprocesses/{compiledId:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientCompiledSubProcessDeleteAsync( [FromRoute, Range(1, int.MaxValue)] int compiledId, [FromQuery, Range(1, int.MaxValue)] int clientId,CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientCompiledSubProcessDeleteAsync | Request received. CompiledId: {CompiledId}, ClientId: {ClientId}", compiledId, clientId);
@@ -184,6 +194,7 @@ namespace Connect.API.Controllers
 
         // ---------- Client Activities Assign ----------
         [HttpPost("activities")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientActivityUpsertAsync([FromBody] ClientActivityRequestDto request, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientActivityUpsertAsync | Request received. Aid: {Aid}, ClientId: {ClientId}", request.Aid, request.ClientId);
@@ -215,6 +226,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("activities/{aid:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientActivityDeleteAsync([FromRoute, Range(1, int.MaxValue)] int aid,[FromQuery, Range(1, int.MaxValue)] int clientId, [FromQuery, Range(1, int.MaxValue)] int userId, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientActivityDeleteAsync | Request received. Aid: {Aid}, ClientId: {ClientId}", aid, clientId);
@@ -229,6 +241,7 @@ namespace Connect.API.Controllers
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(104_857_600)]
         [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientSowUpsertAsync([FromForm] ClientSowCreateForm form, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientSowUpsertAsync | Request received. ClientId: {ClientId}, Files: {FileCount}", form.ClientId, form.Files.Count);
@@ -250,6 +263,7 @@ namespace Connect.API.Controllers
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(104_857_600)]
         [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientSowUpdateAsync([FromRoute, Range(1, int.MaxValue)] int sowId, [FromForm] ClientSowUpdateForm form, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientSowUpdateAsync | Request received. SowId: {SowId}, ClientId: {ClientId}", sowId, form.ClientId);
@@ -289,6 +303,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("sows/{sowId:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientSowDeleteAsync([FromRoute, Range(1, int.MaxValue)] int sowId,[FromQuery, Range(1, int.MaxValue)] int clientId, [FromQuery, Range(1, int.MaxValue)] int userId, [FromQuery, Required, StringLength(500)] string userName, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientSowDeleteAsync | Request received. SowId: {SowId}, ClientId: {ClientId}", sowId, clientId);
@@ -302,6 +317,7 @@ namespace Connect.API.Controllers
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(104_857_600)]
         [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientMsaUpsertAsync([FromForm] ClientMsaCreateForm form, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientMsaUpsertAsync | Request received. ClientId: {ClientId}, Files: {FileCount}", form.ClientId, form.Files.Count);
@@ -324,6 +340,7 @@ namespace Connect.API.Controllers
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(104_857_600)]
         [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientMsaUpdateAsync([FromRoute, Range(1, int.MaxValue)] int msaId, [FromForm] ClientMsaUpdateForm form, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientMsaUpdateAsync | Request received. MsaId: {MsaId}, ClientId: {ClientId}", msaId, form.ClientId);
@@ -363,6 +380,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("msas/{msaId:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientMsaDeleteAsync([FromRoute, Range(1, int.MaxValue)] int msaId,[FromQuery, Range(1, int.MaxValue)] int clientId,[FromQuery, Range(1, int.MaxValue)] int userId,[FromQuery, Required, StringLength(500)] string userName, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientMsaDeleteAsync | Request received. MsaId: {MsaId}, ClientId: {ClientId}", msaId, clientId);
@@ -376,6 +394,7 @@ namespace Connect.API.Controllers
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(104_857_600)]
         [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientOtherDocUpsertAsync([FromForm] ClientOtherDocCreateForm form, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientOtherDocUpsertAsync | Request received. ClientId: {ClientId}, Files: {FileCount}", form.ClientId, form.Files.Count);
@@ -397,6 +416,7 @@ namespace Connect.API.Controllers
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(104_857_600)]
         [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientOtherDocUpdateAsync([FromRoute, Range(1, int.MaxValue)] int odsId, [FromForm] ClientOtherDocUpdateForm form, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientOtherDocUpdateAsync | Request received. OdsId: {OdsId}, ClientId: {ClientId}", odsId, form.ClientId);
@@ -436,6 +456,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("otherdocs/{odsId:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientOtherDocDeleteAsync( [FromRoute, Range(1, int.MaxValue)] int odsId, [FromQuery, Range(1, int.MaxValue)] int clientId,CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientOtherDocDeleteAsync | Request received. OdsId: {OdsId}, ClientId: {ClientId}", odsId, clientId);
@@ -492,5 +513,6 @@ namespace Connect.API.Controllers
                     FileName = Path.GetFileName(f.FileName),
                     Content = f.OpenReadStream()
                 }).ToList();
+
     }
 }

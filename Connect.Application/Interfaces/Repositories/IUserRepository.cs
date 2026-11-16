@@ -1,4 +1,5 @@
 ﻿using Connect.Application.DTOs.Requests;
+using Connect.Application.DTOs.Responses;
 using Connect.Domain.Entities;
 using System.Data;
 
@@ -6,12 +7,11 @@ namespace Connect.Application.Interfaces.Repositories
 {
     public interface IUserRepository
     {     
-        Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);   
-       
+        Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);     
 
         // New EF Core methods
 
-        Task<(IEnumerable<USERS_MASTERS> Users, int TotalCount)> GetUsersAsync( int page,int pageSize,string? search,string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);
+        Task<PagedResponseDto<UserResponseDto>> GetGridAsync( int page,int pageSize,string? search,string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);
         Task<USERS_MASTERS?> GetUserByValueAsync(string UserInput, CancellationToken cancellationToken = default);
         Task<bool> UsernameExistsAsync(string username, CancellationToken cancellationToken = default);
 
@@ -23,16 +23,12 @@ namespace Connect.Application.Interfaces.Repositories
 
         Task<int> AssignClientAsync(int userId, UserClientAssignRequestDto request, int createdBy,CancellationToken cancellationToken = default);
 
-        Task<int> UpdateClientAsync(
-            int userId,
-            UserClientUpdateRequestDto request,
-            int updatedBy,
-            CancellationToken cancellationToken = default);
-
+        Task<int> UpdateClientAsync(int userId,UserClientUpdateRequestDto request,int updatedBy, CancellationToken cancellationToken = default);
         Task<bool> UserProcessExistsAsync(string userId, int clientId);
         Task UserProcessAddAsync(UserProcessAssignment entity);
         void UserProcessUpdate(UserProcessAssignment entity);
         Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId);
+        Task<bool> UserActivationAsync(int userId, string emailAddress, CancellationToken cancellationToken = default);
 
 
     }

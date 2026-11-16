@@ -9,8 +9,6 @@ namespace Connect.Application.Interfaces.Repositories
         Task AddAsync(Client client, CancellationToken cancellationToken = default);
         Task<Client?> GetTrackedByIdAsync(int clientId, CancellationToken cancellationToken = default);
         Task<ClientDemographicsResponseDto?> GetByIdAsync(int clientId, CancellationToken cancellationToken = default);
-
-
         Task ClientContactAddAsync(ClientContact contact, CancellationToken cancellationToken = default);
 
         // Tracked + Active = 1 (same filter as SP_Update_Client_Contact). Used by update and delete.
@@ -19,8 +17,6 @@ namespace Connect.Application.Interfaces.Repositories
         Task<ClientContactResponseDto?> GetClientContactByIdAsync(int ccid, CancellationToken cancellationToken = default);
 
         Task<List<ClientContactResponseDto>> GetClientContactByClientIdAsync(int clientId, CancellationToken cancellationToken = default);
-
-        Task<(List<ClientDemographicsResponseDto> Items, int TotalCount)> GetAllAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default);
 
         Task AddClientCompiledAsync(ClientCompiled compiled, CancellationToken cancellationToken = default);
 
@@ -86,8 +82,7 @@ namespace Connect.Application.Interfaces.Repositories
 
         Task<List<ClientOtherDocResponseDto>> GetClientOtherDocsAsync(int clientId, bool includeInactive,
             CancellationToken cancellationToken = default);
-
-
+        Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync( int page,  int pageSize, string? search, string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);
 
     }
 }

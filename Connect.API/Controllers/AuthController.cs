@@ -4,6 +4,7 @@ using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Connect.API.Controllers
 {
@@ -54,27 +55,35 @@ namespace Connect.API.Controllers
         public async Task<IActionResult> ResendMfa([FromBody] ResendMfaRequestDto request, CancellationToken ct)
             => (await authService.ResendMfaAsync(request, ct)).ToActionResult();
 
-        // ---------- Password reset (forgot password) ----------
 
-        /// <summary>Request a password .</summary>
-        [AllowAnonymous]
-        [HttpPost("password-request")]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request, CancellationToken ct)
-            => (await authService.ForgotPasswordAsync(request, ct)).ToActionResult();
-
-        /// <summary>Verify the code for a password request.</summary>
-        [AllowAnonymous]
-        [HttpPost("password-request/verifications")]
-        public async Task<IActionResult> VerifyForgotPassword([FromBody] VerifyMfaRequestDto request, CancellationToken ct)
-            => (await authService.VerifyForgotPasswordAsync(request, ct)).ToActionResult();
-
-        // ---------- Password change ----------
+        // ---------- Password reset Or Set  ----------
 
         /// <summary>Change the password (two steps when MFA is enabled).</summary>
         [AllowAnonymous]
-        [HttpPut("password")]
+        [HttpPost("passwordSet")]
         [ProducesResponseType(typeof(ChangePasswordResponseDto), StatusCodes.Status200OK)]
-        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request, CancellationToken ct)
-            => (await authService.ChangePasswordAsync(request, ct)).ToActionResult();
+        public async Task<IActionResult> PasswordSetOrResetAsync([FromBody] PasswordSetOrResetRequestDto request, CancellationToken ct)
+            => (await authService.PasswordSetOrResetAsync(request, ct)).ToActionResult();
+
+        // ---------- Password Change ----------
+
+        [HttpPut("passwordChange")]
+        [ProducesResponseType(typeof(ChangePasswordResponseDto), StatusCodes.Status200OK)]
+        public async Task<IActionResult> PasswordChangeAsync([FromBody] PasswordChangeRequestDto request, CancellationToken ct)
+        {
+            string userIdValue = int.TryParse(User.FindFirst("sub")?.Value, out var id).ToString();
+
+            if (!string.IsNullOrEmpty(userIdValue))
+                return Unauthorized();
+            return (await authService.PasswordChangeAsync(userIdValue, request, ct)).ToActionResult();
+        }
+
+        [AllowAnonymous]
+        [HttpPut("UserActivationAsync")]
+        public async Task<IActionResult> UserActivationAsync( [FromQuery] int userId, [FromQuery] string emailAddress, CancellationToken ct)
+        {
+            return (await authService.UserActivationAsync( userId,emailAddress,ct)).ToActionResult();
+        }
+
     }
 }

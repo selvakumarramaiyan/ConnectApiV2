@@ -1,4 +1,5 @@
-﻿using Connect.Application.DTOs.Requests;
+﻿using AutoMapper;
+using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Data;
 using Connect.Application.Interfaces.Repositories;
@@ -10,10 +11,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Text.RegularExpressions;
+using static Connect.Infrastructure.StoredProcedures.StoredProcedureNames;
 
 namespace Connect.Infrastructure.Repositories
 {
-    public class UserRepository(ConnectDBContext context, DapperContext dapperContext,
+    public class UserRepository(ConnectDBContext context, DapperContext dapperContext, IMapper mapper,
         ILogger<UserRepository> logger) : IUserRepository
     {
        
@@ -55,20 +57,20 @@ namespace Connect.Infrastructure.Repositories
             }
 
             return await dapperContext.ExecuteStoredProcedureSingleAsync<USERS_MASTERS>(
-                StoredProcedureNames.Users.SP_GetActiveUser,
+                StoredProcedureNames.Users.SP_GetActiveUser_Dig,
                 parameters,
                 cancellationToken);
         }        
         public Task<bool> UsernameExistsAsync(string username, CancellationToken cancellationToken = default)
         {
             return context.Users.AnyAsync(
-                u => u.Username == username,
+                u => u.Username == username && u.Active == true ,
                 cancellationToken);
         }
         public Task<bool> EmailExistsAsync( string email, int? excludeUserId = null, CancellationToken cancellationToken = default)
         {
             return context.Users.AnyAsync(
-                u => u.Email == email &&
+                u => u.Email == email &&  u.Active == true &&
                      (!excludeUserId.HasValue ||
                       u.User_ID != excludeUserId.Value),
                 cancellationToken);
@@ -83,7 +85,7 @@ namespace Connect.Infrastructure.Repositories
             {
                 if (isNew)
                 {
-                    user.PwdModifiedOn = DateTime.Now;
+                  
                     await context.Users.AddAsync(
                         user, cancellationToken);
                 }
@@ -280,76 +282,111 @@ namespace Connect.Infrastructure.Repositories
             await context.UserProcessAssignment.AddAsync(entity);
         public void UserProcessUpdate(UserProcessAssignment entity) =>
             context.UserProcessAssignment.Update(entity);
-        public async Task<(IEnumerable<USERS_MASTERS> Users, int TotalCount)>GetUsersAsync( int page, int pageSize,  string? search,   string? sortBy, string? sortDirection, CancellationToken cancellationToken = default)
+        public async Task<PagedResponseDto<UserResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default)
         {
-            var query = context.Users.AsNoTracking().AsQueryable();
+            logger.LogInformation(
+                "Fetching demo grid. Page: {Page}, PageSize: {PageSize}",
+                page, pageSize);
 
-            // 1. Search
-            if (!string.IsNullOrWhiteSpace(search))
+            var connection = context.Database.GetDbConnection();
+            var closeConnection = connection.State != ConnectionState.Open;
+
+            try
             {
-                search = search.Trim();
+                if (closeConnection)
+                    await connection.OpenAsync(cancellationToken);
 
-                query = query.Where(u =>
-                    (u.Username != null && u.Username.Contains(search)) ||
-                    (u.First_Name != null && u.First_Name.Contains(search)) ||
-                    (u.Last_Name != null && u.Last_Name.Contains(search)) ||
-                    (u.Email != null && u.Email.Contains(search)) ||
-                    (u.Phone != null && u.Phone.Contains(search)));
-            }
+                // Map Contact_First_Name to ContactFirstName, if applicable.
+                DefaultTypeMap.MatchNamesWithUnderscores = true;
 
-            // Count filtered records before paging.
-            var totalCount = await query.CountAsync(cancellationToken);
+                using var result = await connection.QueryMultipleAsync(
+                    new CommandDefinition(StoredProcedureNames.Users.SP_GetUserGrid_Dig,
+                        new
+                        {
+                            Page = page,
+                            PageSize = pageSize,
+                            Search = search,
+                            SortBy = sortBy,
+                            SortDirection = sortDirection
+                        },
+                        commandType: CommandType.StoredProcedure,
+                        cancellationToken: cancellationToken));
 
-            // 2. Sorting
-            var descending = string.Equals(
-                sortDirection,
-                "desc",
-                StringComparison.OrdinalIgnoreCase);
+                // Result 1: Client records
+                var items = (await result.ReadAsync<USERS_MASTERS>())
+                    .ToList();
+                var userDtos = mapper.Map<List<UserResponseDto>>(items);
 
-            IOrderedQueryable<USERS_MASTERS> orderedQuery =
-                (sortBy?.Trim().ToLowerInvariant()) switch
+                // Result 2: Total count
+                var totalCount = await result.ReadFirstAsync<int>();
+
+                // Result 3: Grid columns
+                var columns = (await result.ReadAsync<GridColumnDto>())
+                    .ToList();
+
+                // Result 4: Grid actions
+                var actionRows = (await result.ReadAsync<GridActionRow>())
+                    .ToList();
+
+                var actions = actionRows.Select(x => new GridActionDto
                 {
-                    "username" => descending
-                        ? query.OrderByDescending(u => u.Username)
-                        : query.OrderBy(u => u.Username),
+                    Label = x.Label,
+                    Type = x.Type,
+                    Method = x.Method,
+                    Variant = x.Variant,
+                    HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
+                        ? null
+                        : new ActionHideWhenDto
+                        {
+                            Field = x.HideWhenField,
+                            Value = x.HideWhenEquals
+                        }
+                }).ToList();
 
-                    "first_name" or "firstname" => descending
-                        ? query.OrderByDescending(u => u.First_Name)
-                        : query.OrderBy(u => u.First_Name),
+                return new PagedResponseDto<UserResponseDto>
+                {
+                    Items = userDtos,
+                    Columns = columns,
+                    Actions = actions,
+                    Page = page,
+                    PageSize = pageSize,
+                    TotalCount = totalCount
 
-                    "last_name" or "lastname" => descending
-                        ? query.OrderByDescending(u => u.Last_Name)
-                        : query.OrderBy(u => u.Last_Name),
-
-                    "email" => descending
-                        ? query.OrderByDescending(u => u.Email)
-                        : query.OrderBy(u => u.Email),
-
-                    "role_id" or "roleid" => descending
-                        ? query.OrderByDescending(u => u.Role_Id)
-                        : query.OrderBy(u => u.Role_Id),
-
-                    "createddate" => descending
-                        ? query.OrderByDescending(u => u.Createddate)
-                        : query.OrderBy(u => u.Createddate),
-
-                    "active" => descending
-                        ? query.OrderByDescending(u => u.Active)
-                        : query.OrderBy(u => u.Active),
-
-                    _ => query.OrderBy(u => u.User_ID)
                 };
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error fetching demo grid data.");
+                throw;
+            }
+            finally
+            {
+                if (closeConnection && connection.State == ConnectionState.Open)
+                    await connection.CloseAsync();
+            }
+        }
+        public async Task<bool> UserActivationAsync( int userId, string emailAddress, CancellationToken cancellationToken = default)
+        {
+            var user = await context.Users.FirstOrDefaultAsync(
+                u => u.User_ID == userId && u.Email == emailAddress,
+                cancellationToken);
 
-            // Stable ordering for pagination.
-            orderedQuery = orderedQuery.ThenBy(u => u.User_ID);
+            if (user == null)
+                return false;
 
-            // 3. Pagination
-            var users = await orderedQuery
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
+            if (user.Active == true)
+                return true;
 
-            return (users, totalCount);
+            user.Active = true;
+
+            await context.SaveChangesAsync(cancellationToken);
+
+            logger.LogInformation(
+                "User activated successfully. UserId: {UserId}, Email: {Email}",
+                userId,
+                emailAddress);
+
+            return true;
         }
 
     }

@@ -12,11 +12,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net;
+using System.Reflection;
 using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Connect.Application.Services
 {
-    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IUnitOfWork unitOfWork, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings ) : IUserService
+    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IUnitOfWork unitOfWork, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings , IPasswordVerifier PasswordVerifier) : IUserService
     {
      
         public async Task<ServiceResultInfo<UserTimeSpendDetailsResponseDto>> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
@@ -131,10 +134,10 @@ namespace Connect.Application.Services
 
                     user = mapper.Map<USERS_MASTERS>(createRequest);
 
-                    user.Password = createRequest.Password;
+                   // user.Password = createRequest.Password;
                     user.Photo = photoPath;
                     user.Notification_Email = "1";
-                    user.Active = true;
+                    user.Active = false;
                     user.Createdby = actorUserId.ToString();
                     user.Createddate = DateTime.UtcNow;
                 }
@@ -271,7 +274,7 @@ namespace Connect.Application.Services
 
             return result;
         }
-        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetAllAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "STEP:[1] | GetAllUsers | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
@@ -318,7 +321,7 @@ namespace Connect.Application.Services
             logger.LogInformation(
                 "STEP:[3] | GetAllUsers | Fetching users from repository.");
 
-            var (users, totalCount) = await userRepository.GetUsersAsync(
+            var response = await userRepository.GetGridAsync(
                 page,
                 pageSize,
                 search,
@@ -328,21 +331,13 @@ namespace Connect.Application.Services
 
             logger.LogInformation(
                 "STEP:[4] | GetAllUsers | Users retrieved. TotalCount: {TotalCount}, Page: {Page}",
-                totalCount, page);
+                response.TotalCount, page);
 
-            var userDtos = mapper.Map<List<UserResponseDto>>(users);
-
-            var response = new PagedResponseDto<UserResponseDto>
-            {
-                Items = userDtos,
-                Page = page,
-                PageSize = pageSize,
-                TotalCount = totalCount
-            };
+          
 
             logger.LogInformation(
                 "STEP:[5] | GetAllUsers | Response prepared successfully. ReturnedCount: {ReturnedCount}, TotalPages: {TotalPages}",
-                userDtos.Count, response.TotalPages);
+                response.Items.Count(), response.TotalPages);
 
             return ServiceResultInfo<PagedResponseDto<UserResponseDto>>
                 .SuccessResult(
@@ -426,12 +421,10 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<bool>.SuccessResult("Processes updated successfully!", true, HttpStatusCode.NoContent);
         }
-
-
         //Helper Methods         
         private async Task<bool> SendWelcomeEmailAsync(USERS_MASTERS user, CreateUserRequestDto request, CancellationToken ct)
         {
-            if (user.Active != true || string.IsNullOrWhiteSpace(user.Email))
+            if (string.IsNullOrWhiteSpace(user.Email))
             {
                 logger.LogWarning(
                     "STEP:[1] | WelcomeEmail | Skipped, user not eligible. UserId: {UserId}, Active: {Active}, HasEmail: {HasEmail}",
@@ -466,18 +459,28 @@ namespace Connect.Application.Services
         private async Task<string> BuildWelcomeEmailAsync(USERS_MASTERS user, CancellationToken ct)
         {
             var fullName = $"{user.First_Name} {user.Last_Name}".Trim();
+            // Encrypt User ID
+            var encryptedUserId = PasswordVerifier.EncryptPassword(
+                user.User_ID.ToString()
+            );
+
+            // Build Activation URL
+            var baseUrl = connectSettings.Value.LoginUrl.TrimEnd('/');
+
+            var activationUrl =
+                $"{baseUrl}/Auth/UserActivationAsync" +
+                $"?emailAddress={Uri.EscapeDataString(user.Email ?? string.Empty)}" +
+                $"&userId={Uri.EscapeDataString(encryptedUserId)}";
 
             var values = new Dictionary<string, string?>
             {
                 ["UserName"] = string.IsNullOrWhiteSpace(fullName)
                     ? "User"
                     : fullName,
-
                 ["UserId"] = user.Username ?? string.Empty,
-
                 ["ConnectUrl"] = connectSettings.Value.LoginUrl,
-
-                ["LearnHubUrl"] = connectSettings.Value.LearnHubUrl
+                ["LearnHubUrl"] = connectSettings.Value.LearnHubUrl ,
+                ["ActivationUrl"] = activationUrl
             };
 
             return await templateRenderer.RenderAsync(
