@@ -36,6 +36,8 @@ namespace Connect.Infrastructure.Data
         public DbSet<ProcessMaster> ProcessMasters => Set<ProcessMaster>();
 
         public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
+
+        public DbSet<RoleType> RoleTypes => Set<RoleType>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -127,8 +129,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.UpdatedDate).HasColumnType("datetime");
                 entity.Property(x => x.UpdatedBy).HasMaxLength(50).IsUnicode(false);
             });
-
-
 
             // Client Demographics
             modelBuilder.Entity<Client>(entity =>
@@ -275,6 +275,15 @@ namespace Connect.Infrastructure.Data
                 builder.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500).IsRequired();
                 builder.Property(x => x.CreatedOn).HasColumnType("datetime");
                 builder.Property(x => x.ModifiedOn).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<RoleType >(entity =>
+            {
+                entity.ToTable("TBL_ROLETYPES", "Conn");
+                entity.HasKey(x => x.RoleId);
+                entity.Property(x => x.RoleId).HasColumnName("RoleID").ValueGeneratedOnAdd();
+                entity.Property(x => x.RoleName).HasMaxLength(200).IsRequired();
+              
             });
         }
     }

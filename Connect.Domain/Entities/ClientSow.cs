@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Connect.Application.Mappings
+namespace Connect.Domain.Entities
 {
     public class ClientSow
     {

@@ -12,6 +12,7 @@ namespace Connect.Application
             services.AddAutoMapper(cfg =>
             {
                 cfg.AddProfile<UserProfile>();
+                cfg.AddProfile<RoleTypeProfile>();
                 cfg.AddProfile<ActivityProfile>();
                 cfg.AddProfile<ClientProfile>();
                 cfg.AddProfile<ProcessProfile>();
