@@ -35,6 +35,9 @@ namespace Connect.Infrastructure.Data
 
         public DbSet<ProcessMaster> ProcessMasters => Set<ProcessMaster>();
 
+        public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
+
+        public DbSet<RoleType> RoleTypes => Set<RoleType>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -44,10 +47,15 @@ namespace Connect.Infrastructure.Data
                 entity.ToTable("TBL_USERS_MASTERS", "Conn");
                 entity.HasKey(e => e.User_ID);
             });
+            modelBuilder.Entity<AccountLockout>(entity =>
+            {
+                entity.ToTable("TBL_ACCOUNT_LOCKOUT", "Conn");
+                entity.HasKey(e => e.LockoutId);
+            });
 
             modelBuilder.Entity<ActivityMaster>(entity =>
             {
-                entity.ToTable("TBL_Activity_Master");
+                entity.ToTable("TBL_Activity_Master", "Conn");
                 entity.HasKey(x => x.Aid);
                 entity.Property(x => x.Aid).HasColumnName("AId").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
@@ -122,8 +130,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.UpdatedBy).HasMaxLength(50).IsUnicode(false);
             });
 
-
-
             // Client Demographics
             modelBuilder.Entity<Client>(entity =>
             {
@@ -178,7 +184,7 @@ namespace Connect.Infrastructure.Data
             modelBuilder.Entity<ClientCompiled>(entity =>
             {
 
-                entity.ToTable("TBL_CLIENT_COMPILED");
+                entity.ToTable("TBL_CLIENT_COMPILED", "Conn");
                 entity.HasKey(x => x.CompiledId);
                 entity.Property(x => x.CompiledId).HasColumnName("CompiledID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");
@@ -204,7 +210,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ClientSow>(entity =>
             {
-                entity.ToTable("TBL_SOW");
+                entity.ToTable("TBL_SOW", "Conn");
                 entity.HasKey(x => x.SowId);
 
                 entity.Property(x => x.SowId).HasColumnName("SOWID").ValueGeneratedOnAdd();
@@ -227,7 +233,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ClientMsa>(entity =>
             {
-                entity.ToTable("TBL_MSA");
+                entity.ToTable("TBL_MSA", "Conn");
                 entity.HasKey(x => x.MsaId);
                 entity.Property(x => x.MsaId).HasColumnName("MSAID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
@@ -245,7 +251,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ClientOtherDoc>(entity =>
             {
-                entity.ToTable("TBL_Connect_OtherDocs");
+                entity.ToTable("TBL_Connect_OtherDocs", "Conn");
                 entity.HasKey(x => x.OdsId);
                 entity.Property(x => x.OdsId).HasColumnName("ODSID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
@@ -263,12 +269,21 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<ProcessMaster>(builder =>
             {
-                builder.ToTable("TBL_Process_Master_Dig");
+                builder.ToTable("TBL_Process_Master_Dig", "Conn");
                 builder.HasKey(x => x.Id);
                 builder.Property(x => x.Id).ValueGeneratedOnAdd();
                 builder.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500).IsRequired();
                 builder.Property(x => x.CreatedOn).HasColumnType("datetime");
                 builder.Property(x => x.ModifiedOn).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<RoleType >(entity =>
+            {
+                entity.ToTable("TBL_ROLETYPES", "Conn");
+                entity.HasKey(x => x.RoleId);
+                entity.Property(x => x.RoleId).HasColumnName("RoleID").ValueGeneratedOnAdd();
+                entity.Property(x => x.RoleName).HasMaxLength(200).IsRequired();
+              
             });
         }
     }

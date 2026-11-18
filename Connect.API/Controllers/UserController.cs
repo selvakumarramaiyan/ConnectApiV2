@@ -2,14 +2,11 @@
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Services;
-using Connect.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using static Connect.Infrastructure.StoredProcedures.StoredProcedureNames;
 
 namespace Connect.API.Controllers
 {
-    [AllowAnonymous]
     [Route("api/users")]
     [ApiController]
     public class UserController(IUserService userService) : ControllerBase
@@ -17,15 +14,17 @@ namespace Connect.API.Controllers
         private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
 
         [HttpGet]
+        [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetAllUsers( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
-            var result = await userService.GetAllAsync(page, pageSize, search,sortBy,sortDirection,cancellationToken);
+            var result = await userService.GetGridAsync(page, pageSize, search,sortBy,sortDirection,cancellationToken);
 
             return result.ToActionResult();
         }
 
         //if not being used just remove
         [HttpGet("{userId:int}/time-spend")]
+        [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetUserTimeSpend(int userId, CancellationToken cancellationToken)
         {
             var result = await userService.GetUserTimeSpendAsync(
@@ -36,6 +35,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "500")]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(UserSavedDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -47,6 +47,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpPut("{userId:int}")]
+        [Authorize(Roles = "500")]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(UserSavedDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -58,6 +59,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("{userId:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> DeleteUser(int userId, CancellationToken cancellationToken)
         {
             var result = await userService.DeleteUserAsync(userId,  cancellationToken);
@@ -66,6 +68,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpPost("{userId:int}/clients")]
+        [Authorize(Roles = "500 , 505")]
         public async Task<IActionResult> AssignClient(int userId, [FromBody] UserClientAssignRequestDto request, CancellationToken cancellationToken)
         {
             try
@@ -92,6 +95,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpPut("{userId:int}/clients")]
+        [Authorize(Roles = "500 , 505")]
         public async Task<IActionResult> UpdateClient(int userId, [FromBody] UserClientUpdateRequestDto request, CancellationToken cancellationToken)
         {
             try
@@ -119,6 +123,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpPost("process-assignments")]
+        [Authorize(Roles = "500 , 505")]
         public async Task<IActionResult> AssignProcesses([FromBody] AssignProcessRequestDto request)
         {
             var createdBy = ActorUserId;
@@ -129,6 +134,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpPut("process-assignments")]
+        [Authorize(Roles = "500 , 505")]
         public async Task<IActionResult> UpdateProcesses([FromBody] UpdateProcessRequestDto request)
         {
             var updatedBy = ActorUserId;

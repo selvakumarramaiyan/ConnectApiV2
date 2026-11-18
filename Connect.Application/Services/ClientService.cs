@@ -10,6 +10,9 @@ using Connect.Application.Mappings;
 using Connect.Domain.Entities;
 using Microsoft.Extensions.Logging;
 using System.Net;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Connect.Application.Services
 {
@@ -208,50 +211,6 @@ namespace Connect.Application.Services
                 logger: logger,
                 operationName: operationName,
                 logContext: new { ClientId = clientId },
-                cancellationToken: cancellationToken);
-        }
-        public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetAllAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
-        {
-            const string operationName = nameof(GetAllAsync);
-
-            if (page < 1)
-            {
-                return ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                    .ErrorResult("Page must be greater than zero.", HttpStatusCode.BadRequest);
-            }
-
-            if (pageSize < 1 || pageSize > 100)
-            {
-                return ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                    .ErrorResult("Page size must be between 1 and 100.", HttpStatusCode.BadRequest);
-            }
-
-            if (!string.IsNullOrWhiteSpace(sortDirection) &&
-                !sortDirection.Equals("asc", StringComparison.OrdinalIgnoreCase) &&
-                !sortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase))
-            {
-                return ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                    .ErrorResult("Sort direction must be 'asc' or 'desc'.", HttpStatusCode.BadRequest);
-            }
-
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: async ct =>
-                {
-                    var (items, totalCount) = await repository.GetAllAsync(page, pageSize, search, sortBy, sortDirection, ct);
-
-                    return new PagedResponseDto<ClientDemographicsResponseDto>
-                    {
-                        Items = items,
-                        Page = page,
-                        PageSize = pageSize,
-                        TotalCount = totalCount
-                    };
-                },
-                resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                    .SuccessResult("Clients retrieved successfully.", data, HttpStatusCode.OK),
-                logger: logger,
-                operationName: operationName,
-                logContext: new { page, pageSize, search, sortBy, sortDirection },
                 cancellationToken: cancellationToken);
         }
         public async Task<ServiceResultInfo<ClientContactSaveResponseDto>> ClientContactUpsertAsync(ClientContactRequestDto request, int ActorUserId, string ActorUsername, CancellationToken cancellationToken = default)
@@ -1604,6 +1563,39 @@ namespace Connect.Application.Services
                 operationName: nameof(GetClientOtherDocFileAsync),
                 logContext: new { OdsId = odsId },
                 cancellationToken: cancellationToken);
+        } 
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync( int page,int pageSize,string? search, string? sortBy,string? sortDirection, CancellationToken cancellationToken = default)
+        {
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            sortDirection = string.Equals(
+                sortDirection, "DESC",
+                StringComparison.OrdinalIgnoreCase)
+                    ? "DESC"
+                    : "ASC";
+                try
+                {
+
+                    return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                         dbCall: async ct =>
+                         {
+                             return await repository.GetGridAsync(page, pageSize, search, sortBy, sortDirection, ct) ;
+                         },
+                             resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
+                                 .SuccessResult("Clients retrieved successfully.", data, HttpStatusCode.OK),
+                             logger: logger,
+                             operationName: "GetGridAsync",
+                             logContext: new { page, pageSize, search, sortBy, sortDirection },
+                             cancellationToken: cancellationToken);
+                }
+
+
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Demo grid service failed.");
+                    throw;
+                }
         }
     }
 }

@@ -9,15 +9,14 @@ using Connect.API.Extensions;
 namespace Connect.API.Controllers
 {
     [Route("api/[controller]")]
-    [AllowAnonymous]
     
     [ApiController]
     public class ProcessController(IProcessService processService, ILogger<ProcessController> logger) : ControllerBase
     {
-        private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
-        private string ActorUsername => User.FindFirst("UniqueName")?.Value ?? string.Empty;
+        private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;       
 
         [HttpPost]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> UpsertAsync([FromBody] ProcessRequestDto request, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | UpsertAsync | Request received. Id: {Id}", request.Id);
@@ -48,6 +47,7 @@ namespace Connect.API.Controllers
         }
 
         [HttpDelete("{id:int}")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> DeleteAsync(
             [FromRoute, Range(1, int.MaxValue)] int id,
             CancellationToken cancellationToken)

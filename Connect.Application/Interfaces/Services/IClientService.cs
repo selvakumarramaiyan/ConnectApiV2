@@ -25,9 +25,6 @@ namespace Connect.Application.Interfaces.Services
 
         Task<ServiceResultInfo<ClientContactDeleteResponseDto>> ClientContactDeleteAsync(int ccid, int clientId, int userId, string userName,
             CancellationToken cancellationToken = default);
-
-        Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetAllAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default);
-
         Task<ServiceResultInfo<ClientProcessSaveResponseDto>> ClientCompiledUpsertAsync(ClientProcessRequestDto request, int userID,
     CancellationToken cancellationToken = default);
 
@@ -95,5 +92,6 @@ namespace Connect.Application.Interfaces.Services
 
         Task<ServiceResultInfo<ClientOtherDocDeleteResponseDto>> ClientOtherDocDeleteAsync(int odsId, int clientId, int userId, string userName,
             CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync(int page,int pageSize,string? search, string? sortBy,string? sortDirection,  CancellationToken cancellationToken = default);
     }
 }
