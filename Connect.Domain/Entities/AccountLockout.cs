@@ -6,7 +6,7 @@ using System.Text;
 
 namespace Connect.Domain.Entities
 {
-    [Table("TBL_ACCOUNT_LOCKOUT", Schema = "Conn")]
+    [Table("Tbl_Account_Lockout_Dig", Schema = "Conn")]
     public class AccountLockout
     {
         [Key, Column("Lockout_ID")] public int LockoutId { get; set; }

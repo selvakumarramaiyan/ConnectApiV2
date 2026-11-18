@@ -388,6 +388,21 @@ namespace Connect.Infrastructure.Repositories
 
             return true;
         }
+        public Task<List<UserLookupDto>> GetManagersAsync(CancellationToken cancellationToken = default)
+        {
+            return context.Users
+                .AsNoTracking()
+                .Where(u => u.Active == true
+                            && (u.Is_Manager == "Yes" || u.Role_Id == 504 || u.Role_Id == 505))
+                .OrderBy(u => u.First_Name)
+                .ThenBy(u => u.User_ID)
+                .Select(u => new UserLookupDto
+                {
+                    UserId = u.User_ID,
+                    FullName = u.First_Name + " " + u.Last_Name
+                })
+                .ToListAsync(cancellationToken);
+        }
 
     }
 }

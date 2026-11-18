@@ -54,5 +54,10 @@
         public bool WelcomeEmailSent { get; set; }
     }
 
-   
+
+    public sealed class UserLookupDto
+    {
+        public int UserId { get; set; }
+        public string? FullName { get; set; }     // First_Name + ' ' + Last_Name (the SQL alias was "Username")
+    }
 }

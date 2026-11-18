@@ -16,5 +16,7 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<bool>> AssignAsync(AssignProcessRequestDto request, int createdBy);
         Task<ServiceResultInfo<bool>> UpdateAsync(UpdateProcessRequestDto request, int updatedBy);
         Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(CancellationToken cancellationToken = default);
+        
     }
 }

@@ -1,0 +1,65 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Connect.Application.DTOs.Requests
+{
+
+    public class CAPALogRequestDto
+    {
+        public long CAPAID { get; set; }
+        public long? ReferenceID { get; set; }
+
+        public string IssueType { get; set; } = string.Empty;
+        public string ErrorCategory { get; set; } = string.Empty;
+        public string ErrorSubCategory { get; set; } = string.Empty;
+        public int NoOfErrors { get; set; }
+
+        public int ClientId { get; set; }
+        public string ClientName { get; set; } = string.Empty;
+
+        public int? ProcessId { get; set; }
+        public string? ProcessName { get; set; }
+
+        public int? SubProcessId { get; set; }
+        public string? SubProcessName { get; set; }
+
+        public int? ActivityId { get; set; }
+        public string? ActivityName { get; set; }
+        public string? TaskType { get; set; }
+
+        public DateTime IssueDate { get; set; }
+        public string? IssueDescription { get; set; }
+        public string? RootCause { get; set; }
+        public string? CorrectiveAction { get; set; }
+        public string? PreventiveAction { get; set; }
+        public string? Comments { get; set; }
+
+        public string Criticality { get; set; } = string.Empty;
+        public string? FrequencyOfIssue { get; set; }
+
+        public string ReportedBy { get; set; } = string.Empty;
+
+        public int ProcessorId { get; set; }
+        public string? ProcessorName { get; set; }
+
+        public DateTime? IssueCorrectedDate { get; set; }
+        public int? EmployeesAffected { get; set; }
+
+        public string Status { get; set; } = string.Empty;
+    }
+
+    public class CAPAErrorMasterRequestDto
+    {
+        public int ErrorId { get; set; }
+
+        public string ErrorName { get; set; } = string.Empty;
+
+        public int? ParentErrorId { get; set; }
+
+        public int SortOrder { get; set; }
+
+        public bool Active { get; set; } = true;
+    }
+
+}

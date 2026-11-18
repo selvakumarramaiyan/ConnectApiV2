@@ -150,5 +150,13 @@ namespace Connect.API.Controllers
             var result = await userService.GetByIdAsync(id, cancellationToken);
             return result.ToActionResult();
         }
+
+        [HttpGet("managers")]
+        public async Task<IActionResult> GetManagers(CancellationToken cancellationToken)
+        {
+            var result = await userService.GetManagersAsync(cancellationToken);
+
+            return result.ToActionResult();
+        }
     }
 }

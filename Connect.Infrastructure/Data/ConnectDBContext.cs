@@ -36,8 +36,10 @@ namespace Connect.Infrastructure.Data
         public DbSet<ProcessMaster> ProcessMasters => Set<ProcessMaster>();
 
         public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
+        public DbSet<CAPAErrorMaster> CAPAErrorMaster => Set<CAPAErrorMaster>();
 
         public DbSet<RoleType> RoleTypes => Set<RoleType>();
+        public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -49,10 +51,9 @@ namespace Connect.Infrastructure.Data
             });
             modelBuilder.Entity<AccountLockout>(entity =>
             {
-                entity.ToTable("TBL_ACCOUNT_LOCKOUT", "Conn");
+                entity.ToTable("Tbl_Account_Lockout_Dig", "Conn");
                 entity.HasKey(e => e.LockoutId);
             });
-
             modelBuilder.Entity<ActivityMaster>(entity =>
             {
                 entity.ToTable("TBL_Activity_Master", "Conn");
@@ -93,7 +94,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(e => e.ISP).HasMaxLength(30);
                 entity.Property(e => e.TimeZone).HasMaxLength(30);
             });
-
             modelBuilder.Entity<MfaChallenge>(e =>
              {
                  e.ToTable("Tbl_MfaChallenge_Dig", "Conn");
@@ -103,7 +103,6 @@ namespace Connect.Infrastructure.Data
                  e.Property(x => x.Purpose).HasMaxLength(30).IsUnicode(false).IsRequired().HasDefaultValue("LOGIN");
                  e.HasIndex(x => new { x.UserId, x.Purpose, x.Active, x.IsUsed });   // replaces the old index
              });
-
             modelBuilder.Entity<ReportingManagerMaster>(entity =>
             {
                 entity.ToTable("TBL_Reporting_Manager_Master", "Conn");
@@ -112,7 +111,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(e => e.Reporting_manager).IsRequired();
                 entity.Property(e => e.Active).IsRequired();
             });
-
             modelBuilder.Entity<UserProcessAssignment>(entity =>
             {
                 entity.ToTable("TBL_USER_PROCESS_ASSIGN", "Conn");
@@ -129,8 +127,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.UpdatedDate).HasColumnType("datetime");
                 entity.Property(x => x.UpdatedBy).HasMaxLength(50).IsUnicode(false);
             });
-
-            // Client Demographics
             modelBuilder.Entity<Client>(entity =>
             {
                 entity.ToTable("TBL_CLIENT_DETAILS_LIST", "Conn");
@@ -160,9 +156,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(e => e.ContactUpdatedby).HasColumnName("Contact_Updatedby").HasColumnType("int");
                 entity.Property(e => e.ContactUpdateddate).HasColumnName("Contact_Updateddate").HasColumnType("datetime");
             });
-
-
-            // Client Contact
             modelBuilder.Entity<ClientContact>(entity =>
             {
                 entity.ToTable("TBL_Client_Contact", "Conn");
@@ -180,7 +173,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.UpdatedById).HasColumnName("UpdatedByID");
                 entity.Property(x => x.UpdatedByName).HasMaxLength(500);
             });
-
             modelBuilder.Entity<ClientCompiled>(entity =>
             {
 
@@ -206,8 +198,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ContactName).HasMaxLength(500);
                 entity.Property(x => x.Pa).HasColumnName("PA").HasMaxLength(50);
             });
-
-
             modelBuilder.Entity<ClientSow>(entity =>
             {
                 entity.ToTable("TBL_SOW", "Conn");
@@ -230,7 +220,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.UpdatedByName).HasMaxLength(500);
                 entity.Property(x => x.TermDate).HasColumnType("date");
             });
-
             modelBuilder.Entity<ClientMsa>(entity =>
             {
                 entity.ToTable("TBL_MSA", "Conn");
@@ -248,7 +237,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.UpdatedByName).HasMaxLength(500);
                 entity.Property(x => x.TermDate).HasColumnType("date");
             });
-
             modelBuilder.Entity<ClientOtherDoc>(entity =>
             {
                 entity.ToTable("TBL_Connect_OtherDocs", "Conn");
@@ -266,7 +254,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.UpdatedByName).HasMaxLength(500);
                 entity.Property(x => x.TermDate).HasColumnType("date");
             });
-
             modelBuilder.Entity<ProcessMaster>(builder =>
             {
                 builder.ToTable("TBL_Process_Master_Dig", "Conn");
@@ -276,16 +263,50 @@ namespace Connect.Infrastructure.Data
                 builder.Property(x => x.CreatedOn).HasColumnType("datetime");
                 builder.Property(x => x.ModifiedOn).HasColumnType("datetime");
             });
-
-            modelBuilder.Entity<RoleType >(entity =>
+            modelBuilder.Entity<RoleType>(entity =>
             {
                 entity.ToTable("TBL_ROLETYPES", "Conn");
                 entity.HasKey(x => x.RoleId);
                 entity.Property(x => x.RoleId).HasColumnName("RoleID").ValueGeneratedOnAdd();
                 entity.Property(x => x.RoleName).HasMaxLength(200).IsRequired();
-              
+
             });
-        }
+            modelBuilder.Entity<CAPALog>(entity =>
+            {
+                entity.ToTable("TBL_CAPA_LOG", "Conn");
+                entity.HasKey(x => x.CAPAID);
+
+                entity.Property(x => x.CAPAID)
+                      .ValueGeneratedOnAdd();
+            });
+
+            modelBuilder.Entity<CAPAErrorMaster>(entity => {
+
+                entity.ToTable("TBL_CAPA_ERROR_MASTER", "Conn");
+                entity.HasKey(x => x.ErrorId);
+                entity.Property(x => x.ErrorId)
+                    .ValueGeneratedOnAdd();
+                entity.Property(x => x.ErrorName)
+                    .HasMaxLength(200)
+                    .IsRequired();
+                entity.Property(x => x.ParentErrorId)
+                    .IsRequired(false);
+                entity.Property(x => x.SortOrder)
+                    .HasDefaultValue(0)
+                    .IsRequired();
+                entity.Property(x => x.Active)
+                    .HasDefaultValue(true)
+                    .IsRequired();
+                entity.Property(x => x.CreatedDate)
+                    .HasDefaultValueSql("GETDATE()")
+                    .IsRequired();
+                entity.HasOne(x => x.ParentError)
+                    .WithMany(x => x.ChildErrors)
+                    .HasForeignKey(x => x.ParentErrorId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT"); });
+
+    }
     }
 }
  
