@@ -99,7 +99,7 @@ namespace Connect.Infrastructure.Repositories
                 // Get the existing active reporting-manager assignment.
                 var activeAssignment = await context.ReportingManagers
                     .FirstOrDefaultAsync(
-                        rm => rm.UserID == user.User_ID && rm.Active,
+                        rm => rm.UserID == user.User_ID && rm.Active==1,
                         cancellationToken);
 
                 // If the reporting manager is already the same, do nothing.
@@ -108,7 +108,7 @@ namespace Connect.Infrastructure.Repositories
                     // Close the existing active assignment.
                     if (activeAssignment != null)
                     {
-                        activeAssignment.Active = false;
+                        activeAssignment.Active = 0;
                     }
 
                     // 0 means no reporting manager.
@@ -119,7 +119,7 @@ namespace Connect.Infrastructure.Repositories
                             {
                                 UserID = user.User_ID,
                                 Reporting_manager = reportingManagerId,
-                                Active = true
+                                Active = 1
                             },
                             cancellationToken);
                     }
@@ -153,9 +153,9 @@ namespace Connect.Infrastructure.Repositories
 
             // Deactivate reporting-manager mapping
             await context.ReportingManagers
-                .Where(rm => rm.UserID == userId && rm.Active)
+                .Where(rm => rm.UserID == userId && rm.Active==1)
                 .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(rm => rm.Active, false),
+                    setters => setters.SetProperty(rm => rm.Active, 0),
                     cancellationToken);
 
             await context.SaveChangesAsync(cancellationToken);
@@ -313,9 +313,9 @@ namespace Connect.Infrastructure.Repositories
                         cancellationToken: cancellationToken));
 
                 // Result 1: Client records
-                var items = (await result.ReadAsync<USERS_MASTERS>())
+                var userDtos = (await result.ReadAsync<UserResponseDto>())
                     .ToList();
-                var userDtos = mapper.Map<List<UserResponseDto>>(items);
+              
 
                 // Result 2: Total count
                 var totalCount = await result.ReadFirstAsync<int>();
@@ -334,6 +334,7 @@ namespace Connect.Infrastructure.Repositories
                     Type = x.Type,
                     Method = x.Method,
                     Variant = x.Variant ?? string.Empty,
+                    Icon = x.Icon ?? string.Empty,
                     HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
                         ? null
                         : new ActionHideWhenDto

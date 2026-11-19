@@ -8,38 +8,25 @@ namespace Connect.Infrastructure.Data
 {
     public class ConnectDBContext : DbContext
     {
-        public ConnectDBContext(DbContextOptions<ConnectDBContext> options) : base(options)
-        {
-
-        }
-
+        public ConnectDBContext(DbContextOptions<ConnectDBContext> options) : base(options){}
         public DbSet<USERS_MASTERS> Users { get; set; }
         public DbSet<ActivityMaster> Activities { get; set; }
-
         public DbSet<LoginHistory> LoginHistories { get; set; }
-
         public DbSet<MfaChallenge> MfaChallenges => Set<MfaChallenge>();
         public DbSet<Client> Clients => Set<Client>();
         public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
-
         public DbSet<ReportingManagerMaster> ReportingManagers => Set<ReportingManagerMaster>();
         public DbSet<UserProcessAssignment> UserProcessAssignment => Set<UserProcessAssignment>();
-
         public DbSet<ClientCompiled> ClientCompiledRecords => Set<ClientCompiled>();
-
         public DbSet<ClientSow> ClientSows => Set<ClientSow>();
-
         public DbSet<ClientMsa> ClientMsas => Set<ClientMsa>();
-
         public DbSet<ClientOtherDoc> ClientOtherDocs => Set<ClientOtherDoc>();
-
         public DbSet<ProcessMaster> ProcessMasters => Set<ProcessMaster>();
-
         public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
         public DbSet<CAPAErrorMaster> CAPAErrorMaster => Set<CAPAErrorMaster>();
-
         public DbSet<RoleType> RoleTypes => Set<RoleType>();
         public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
+        public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -279,7 +266,17 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.CAPAID)
                       .ValueGeneratedOnAdd();
             });
-
+            modelBuilder.Entity<MiscellaneousMaster>(entity =>
+            {
+                entity.ToTable("Tbl_MiscellaneousMaster_Dig", "Conn");
+                entity.HasKey(x => x.MiscellaneousId);
+                entity.Property(x => x.MiscellaneousId).ValueGeneratedOnAdd();
+                entity.Property(x => x.MasterType).HasMaxLength(100).IsUnicode(false).IsRequired();   
+                entity.Property(x => x.MasterCode).HasMaxLength(50).IsUnicode(false).IsRequired();   
+                entity.Property(x => x.MasterName).HasMaxLength(200).IsRequired();                    
+                entity.Property(x => x.CreatedOn).HasColumnType("datetime");
+                entity.Property(x => x.ModifiedOn).HasColumnType("datetime");
+            });
             modelBuilder.Entity<CAPAErrorMaster>(entity => {
 
                 entity.ToTable("TBL_CAPA_ERROR_MASTER", "Conn");
@@ -306,7 +303,7 @@ namespace Connect.Infrastructure.Data
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT"); });
 
-    }
+         }
     }
 }
  

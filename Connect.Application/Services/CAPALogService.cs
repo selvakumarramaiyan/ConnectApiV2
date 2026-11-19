@@ -19,6 +19,12 @@ namespace Connect.Application.Services
     {
         public async Task<ServiceResultInfo<PagedResponseDto<CAPALogResponseDto>>> GetGridAsync(int loggedInUserId, string roleId, int month, int year, int page, int pageSize, string? search, string? sortBy, string? sortDirection, long? capaId, long? referenceId, string? status, CancellationToken cancellationToken = default)
         {
+            const string operationName = "GetCAPAGridAsync";
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Request received. UserId: {UserId}, RoleId: {RoleId}, Month: {Month}, Year: {Year}, Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}, CAPAID: {CAPAID}, ReferenceId: {ReferenceId}, Status: {Status}",
+                operationName, loggedInUserId, roleId, month, year, page, pageSize, search, sortBy, sortDirection, capaId, referenceId, status);
+
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 100);
 
@@ -29,30 +35,32 @@ namespace Connect.Application.Services
                     : "ASC";
 
             if (month < 1 || month > 12)
+            {
+                logger.LogWarning("STEP:[2] | {Operation} | Invalid month. Month: {Month}", operationName, month);
                 throw new ArgumentException("Invalid month.");
+            }
 
             if (year < 1)
+            {
+                logger.LogWarning("STEP:[2] | {Operation} | Invalid year. Year: {Year}", operationName, year);
                 throw new ArgumentException("Invalid year.");
+            }
+
+            logger.LogInformation(
+                "STEP:[2] | {Operation} | Validation completed. Page: {Page}, PageSize: {PageSize}, SortDirection: {SortDirection}",
+                operationName, page, pageSize, sortDirection);
 
             try
             {
                 return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                     dbCall: async ct =>
                     {
-                        return await repository.GetGridAsync(
-                            loggedInUserId,
-                            roleId,
-                            month,
-                            year,
-                            page,
-                            pageSize,
-                            search,
-                            sortBy,
-                            sortDirection,
-                            capaId,
-                            referenceId,
-                            status,
-                            ct);
+                        logger.LogInformation("STEP:[3] | {Operation} | Fetching CAPA grid from repository.", operationName);
+                        var data = await repository.GetGridAsync(loggedInUserId,roleId,month,year,page,pageSize,search,sortBy,sortDirection,capaId,referenceId,status,ct);
+                        logger.LogInformation(
+                            "STEP:[4] | {Operation} | CAPA grid retrieved. ReturnedCount: {ReturnedCount}, TotalCount: {TotalCount}",
+                            operationName, data.Items.Count(), data.TotalCount);
+                        return data;
                     },
                     resultHandler: data =>
                         ServiceResultInfo<PagedResponseDto<CAPALogResponseDto>>
@@ -61,7 +69,7 @@ namespace Connect.Application.Services
                                 data,
                                 HttpStatusCode.OK),
                     logger: logger,
-                    operationName: "GetCAPAGridAsync",
+                    operationName: operationName,
                     logContext: new
                     {
                         loggedInUserId,
@@ -81,7 +89,7 @@ namespace Connect.Application.Services
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "CAPA grid service failed.");
+                logger.LogError(ex, "{Operation} | CAPA grid service failed.", operationName);
                 throw;
             }
         }
@@ -89,12 +97,6 @@ namespace Connect.Application.Services
         {
             const string operationName = nameof(UpsertAsync);
 
-            if (request is null)
-            {
-                return ServiceResultInfo<CAPASaveResponseDto>.ErrorResult(
-                    "CAPA details are required.",
-                    HttpStatusCode.BadRequest);
-            }
             // Business Validation
             var validationErrors = ValidateBusinessRules(request);
 
@@ -113,13 +115,13 @@ namespace Connect.Application.Services
             bool isCreated = request.CAPAID == 0;
 
             logger.LogInformation(
-                "STEP:[1] | {Operation} | CAPA validation completed. CAPAID: {CAPAID}, IsCreated: {IsCreated}",
-                operationName, request.CAPAID, isCreated);
+                "STEP:[1] | {Operation} | CAPA validation completed. CAPAID: {CAPAID}, IsCreated: {IsCreated}, UserId: {UserId}",
+                operationName, request.CAPAID, isCreated, userId);
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    CAPALog capa;
+                    CAPALog? capa;
 
                     if (isCreated)
                     {
@@ -155,6 +157,10 @@ namespace Connect.Application.Services
 
                         if (capa is null || !capa.Active)
                         {
+                            logger.LogWarning(
+                                "STEP:[2] | {Operation} | CAPA not found or inactive. CAPAID: {CAPAID}",
+                                operationName, request.CAPAID);
+
                             return new CAPASaveResponseDto
                             {
                                 CAPAID = 0,
@@ -209,15 +215,28 @@ namespace Connect.Application.Services
         {
             const string operationName = nameof(GetByIdAsync);
 
+            logger.LogInformation("STEP:[1] | {Operation} | Request received. CAPAID: {CAPAID}", operationName, capaId);
+
             if (capaId <= 0)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Invalid CAPA ID. CAPAID: {CAPAID}", operationName, capaId);
+
                 return ServiceResultInfo<CAPALogResponseDto>.ErrorResult(
                     "Invalid CAPA ID.",
                     HttpStatusCode.BadRequest);
             }
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<CAPALogResponseDto>(
-                dbCall: ct => repository.GetByIdAsync(capaId, ct)!,
+                dbCall: async ct =>
+                {
+                    logger.LogInformation("STEP:[2] | {Operation} | Fetching CAPA from repository. CAPAID: {CAPAID}", operationName, capaId);
+
+                    var data = await repository.GetByIdAsync(capaId, ct);
+
+                    logger.LogInformation("STEP:[3] | {Operation} | CAPA lookup completed. CAPAID: {CAPAID}, Found: {Found}", operationName, capaId, data is not null);
+
+                    return data!;
+                },
                 resultHandler: data =>
                 {
                     if (data is null)
@@ -240,8 +259,12 @@ namespace Connect.Application.Services
         {
             const string operationName = nameof(DeleteAsync);
 
+            logger.LogInformation("STEP:[1] | {Operation} | Request received. CAPAID: {CAPAID}, UserId: {UserId}", operationName, capaId, userId);
+
             if (capaId <= 0)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Invalid CAPA ID. CAPAID: {CAPAID}", operationName, capaId);
+
                 return ServiceResultInfo<bool>.ErrorResult(
                     "Invalid CAPA ID.",
                     HttpStatusCode.BadRequest);
@@ -250,11 +273,25 @@ namespace Connect.Application.Services
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
+                    logger.LogInformation("STEP:[2] | {Operation} | Deactivating CAPA. CAPAID: {CAPAID}", operationName, capaId);
+
                     bool deleted = await repository.DeleteAsync(
                         capaId, userId, Username, ct);
 
                     if (deleted)
-                        await unitOfWork.SaveChangesAsync(ct);
+                    {
+                        int affectedRows = await unitOfWork.SaveChangesAsync(ct);
+
+                        logger.LogInformation(
+                            "STEP:[3] | {Operation} | Delete saved. CAPAID: {CAPAID}, AffectedRows: {AffectedRows}",
+                            operationName, capaId, affectedRows);
+                    }
+                    else
+                    {
+                        logger.LogWarning(
+                            "STEP:[3] | {Operation} | CAPA not found or already inactive. CAPAID: {CAPAID}",
+                            operationName, capaId);
+                    }
 
                     return deleted;
                 },
@@ -276,16 +313,21 @@ namespace Connect.Application.Services
                 logContext: new { CAPAID = capaId, UserId = userId },
                 cancellationToken: cancellationToken);
         }
-
-        //Capa Error master 
+        //Capa Error master
         public async Task<ServiceResultInfo<List<CAPAErrorMasterResponseDto>>> GetCapaErrorAllAsync(CancellationToken ct = default)
         {
             const string operation = nameof(GetCapaErrorAllAsync);
 
+            logger.LogInformation("STEP:[1] | {Operation} | Request received.", operation);
+
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async token =>
                 {
+                    logger.LogInformation("STEP:[2] | {Operation} | Fetching CAPA error master records.", operation);
+
                     var entities = await repository.GetCapaErrorAllAsync(token);
+
+                    logger.LogInformation("STEP:[3] | {Operation} | Records retrieved. Count: {Count}", operation, entities.Count);
 
                     return mapper.Map<List<CAPAErrorMasterResponseDto>>(entities);
                 },
@@ -298,12 +340,16 @@ namespace Connect.Application.Services
                 operationName: operation,
                 cancellationToken: ct);
         }
-        public async Task<ServiceResultInfo<CAPAErrorMasterResponseDto>> GetCapaErrorByIdAsync( int id,CancellationToken ct = default)
+        public async Task<ServiceResultInfo<CAPAErrorMasterResponseDto>> GetCapaErrorByIdAsync(int id, CancellationToken ct = default)
         {
             const string operation = nameof(GetCapaErrorByIdAsync);
 
+            logger.LogInformation("STEP:[1] | {Operation} | Request received. ErrorId: {ErrorId}", operation, id);
+
             if (id <= 0)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Invalid Error ID. ErrorId: {ErrorId}", operation, id);
+
                 return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                     "Valid Error ID is required.",
                     HttpStatusCode.BadRequest);
@@ -312,11 +358,13 @@ namespace Connect.Application.Services
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async token =>
                 {
-                    var entity = await repository.GetCapaErrorByIdAsync(id, token);
+                    logger.LogInformation("STEP:[2] | {Operation} | Fetching CAPA error master. ErrorId: {ErrorId}", operation, id);
 
-                    return entity == null
-                        ? null
-                        : mapper.Map<CAPAErrorMasterResponseDto>(entity);
+                    var entity = (await repository.GetCapaErrorByIdAsync(id, token))!;
+
+                    logger.LogInformation("STEP:[3] | {Operation} | Lookup completed. ErrorId: {ErrorId}, Found: {Found}", operation, id, entity is not null);
+
+                    return mapper.Map<CAPAErrorMasterResponseDto>(entity);
                 },
                 resultHandler: data =>
                     data == null
@@ -332,12 +380,14 @@ namespace Connect.Application.Services
                 logContext: new { id },
                 cancellationToken: ct);
         }
-        public async Task<ServiceResultInfo<CAPAErrorMasterResponseDto>> CapaErrorUpsertAsync(CAPAErrorMasterRequestDto request,int userId,CancellationToken ct = default)
+        public async Task<ServiceResultInfo<CAPAErrorMasterResponseDto>> CapaErrorUpsertAsync(CAPAErrorMasterRequestDto request, int userId, CancellationToken ct = default)
         {
             const string operation = nameof(CapaErrorUpsertAsync);
 
             if (request == null)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | CAPA error details are required.", operation);
+
                 return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                     "CAPA error details are required.",
                     HttpStatusCode.BadRequest);
@@ -345,6 +395,8 @@ namespace Connect.Application.Services
 
             if (string.IsNullOrWhiteSpace(request.ErrorName))
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Error Name is required.", operation);
+
                 return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                     "Error Name is required.",
                     HttpStatusCode.BadRequest);
@@ -352,6 +404,8 @@ namespace Connect.Application.Services
 
             if (request.ErrorName.Trim().Length > 200)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Error Name exceeds 200 characters. Length: {Length}", operation, request.ErrorName.Trim().Length);
+
                 return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                     "Error Name cannot exceed 200 characters.",
                     HttpStatusCode.BadRequest);
@@ -359,6 +413,8 @@ namespace Connect.Application.Services
 
             if (request.SortOrder < 0)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Sort Order cannot be negative. SortOrder: {SortOrder}", operation, request.SortOrder);
+
                 return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                     "Sort Order cannot be negative.",
                     HttpStatusCode.BadRequest);
@@ -368,6 +424,8 @@ namespace Connect.Application.Services
 
             if (request.ErrorId < 0)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Invalid Error ID. ErrorId: {ErrorId}", operation, request.ErrorId);
+
                 return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                     "Invalid Error ID.",
                     HttpStatusCode.BadRequest);
@@ -378,6 +436,10 @@ namespace Connect.Application.Services
                 if (request.ParentErrorId.Value <= 0 ||
                     request.ParentErrorId.Value == request.ErrorId)
                 {
+                    logger.LogWarning(
+                        "STEP:[1] | {Operation} | Invalid Parent Error ID. ErrorId: {ErrorId}, ParentErrorId: {ParentErrorId}",
+                        operation, request.ErrorId, request.ParentErrorId);
+
                     return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                         "Invalid Parent Error ID.",
                         HttpStatusCode.BadRequest);
@@ -388,6 +450,10 @@ namespace Connect.Application.Services
 
                 if (!parentExists)
                 {
+                    logger.LogWarning(
+                        "STEP:[1] | {Operation} | Parent error record not found or inactive. ParentErrorId: {ParentErrorId}",
+                        operation, request.ParentErrorId);
+
                     return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                         "Parent error record not found or inactive.",
                         HttpStatusCode.BadRequest);
@@ -402,18 +468,28 @@ namespace Connect.Application.Services
 
             if (duplicateExists)
             {
+                logger.LogWarning(
+                    "STEP:[1] | {Operation} | Duplicate error name under the selected parent. ErrorName: {ErrorName}, ParentErrorId: {ParentErrorId}",
+                    operation, request.ErrorName.Trim(), request.ParentErrorId);
+
                 return ServiceResultInfo<CAPAErrorMasterResponseDto>.ErrorResult(
                     "Error Name already exists under the selected parent.",
                     HttpStatusCode.Conflict);
             }
 
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Validation completed. ErrorId: {ErrorId}, ParentErrorId: {ParentErrorId}, IsCreated: {IsCreated}, UserId: {UserId}",
+                operation, request.ErrorId, request.ParentErrorId, isCreated, userId);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<CAPAErrorMasterResponseDto>(
                 dbCall: async token =>
                 {
                     CAPAErrorMaster? entity;
 
                     if (isCreated)
                     {
+                        logger.LogInformation("STEP:[2] | {Operation} | Creating new CAPA error master.", operation);
+
                         entity = new CAPAErrorMaster
                         {
                             CreatedDate = DateTime.Now,
@@ -430,21 +506,33 @@ namespace Connect.Application.Services
                     }
                     else
                     {
+                        logger.LogInformation("STEP:[2] | {Operation} | Updating CAPA error master. ErrorId: {ErrorId}", operation, request.ErrorId);
+
                         entity = await repository.GetCapaErrorTrackedByIdAsync(
                             request.ErrorId, token);
 
                         if (entity == null)
-                            return null;
+                        {
+                            logger.LogWarning("STEP:[2] | {Operation} | CAPA error master not found. ErrorId: {ErrorId}", operation, request.ErrorId);
+                            return null!;
+                        }
 
                         if (!entity.Active)
-                            return null;
+                        {
+                            logger.LogWarning("STEP:[2] | {Operation} | CAPA error master is inactive. ErrorId: {ErrorId}", operation, request.ErrorId);
+                            return null!;
+                        }
 
                         mapper.Map(request, entity);
 
                         entity.ErrorId = request.ErrorId;
                     }
 
-                    await unitOfWork.SaveChangesAsync(token);
+                    int affectedRows = await unitOfWork.SaveChangesAsync(token);
+
+                    logger.LogInformation(
+                        "STEP:[3] | {Operation} | Save completed. ErrorId: {ErrorId}, AffectedRows: {AffectedRows}",
+                        operation, entity.ErrorId, affectedRows);
 
                     var response = mapper.Map<CAPAErrorMasterResponseDto>(entity);
 
@@ -454,6 +542,10 @@ namespace Connect.Application.Services
                             entity.ParentErrorId.Value, token);
 
                         response.ParentErrorName = parent?.ErrorName;
+
+                        logger.LogInformation(
+                            "STEP:[4] | {Operation} | Parent name resolved. ParentErrorId: {ParentErrorId}, Found: {Found}",
+                            operation, entity.ParentErrorId, parent is not null);
                     }
 
                     return response;
@@ -485,8 +577,12 @@ namespace Connect.Application.Services
         {
             const string operation = nameof(CapaErrorDeleteAsync);
 
+            logger.LogInformation("STEP:[1] | {Operation} | Request received. ErrorId: {ErrorId}", operation, id);
+
             if (id <= 0)
             {
+                logger.LogWarning("STEP:[1] | {Operation} | Invalid Error ID. ErrorId: {ErrorId}", operation, id);
+
                 return ServiceResultInfo<bool>.ErrorResult(
                     "Valid Error ID is required.",
                     HttpStatusCode.BadRequest);
@@ -498,16 +594,26 @@ namespace Connect.Application.Services
                     var entity = await repository.GetCapaErrorTrackedByIdAsync(id, token);
 
                     if (entity == null || !entity.Active)
+                    {
+                        logger.LogWarning("STEP:[2] | {Operation} | Record not found or inactive. ErrorId: {ErrorId}", operation, id);
                         return false;
+                    }
 
                     bool hasChildren = await repository.HasChildrenAsync(id, token);
 
                     if (hasChildren)
+                    {
+                        logger.LogWarning("STEP:[2] | {Operation} | Record has active child records. ErrorId: {ErrorId}", operation, id);
                         return false;
+                    }
 
                     entity.Active = false;
 
-                    await unitOfWork.SaveChangesAsync(token);
+                    int affectedRows = await unitOfWork.SaveChangesAsync(token);
+
+                    logger.LogInformation(
+                        "STEP:[3] | {Operation} | Record deactivated. ErrorId: {ErrorId}, AffectedRows: {AffectedRows}",
+                        operation, id, affectedRows);
 
                     return true;
                 },

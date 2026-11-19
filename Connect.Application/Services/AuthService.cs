@@ -61,6 +61,7 @@ namespace Connect.Application.Services
             {
                 var (attempts, isLocked) = await authRepository.RegisterFailedLoginAsync(
            user.User_ID, o.MaxFailedAttempts, cancellationToken);
+                var remainingAttempts = Math.Max(0, o.MaxFailedAttempts - attempts);
 
                 logger.LogWarning(
                     "STEP:[4] | Login | Password verification failed. UserId: {UserId}, FailedAttempts: {Attempts}/{Max}, Locked: {Locked}",
@@ -76,7 +77,7 @@ namespace Connect.Application.Services
                 }
                 logger.LogWarning("STEP:[4] | Login | Password verification failed. UserId: {UserId}", user.User_ID);
                 return ServiceResultInfo<LoginResponseDto>.ErrorResult(
-                    "Invalid username or password.", HttpStatusCode.Unauthorized);
+                     $"Invalid username or password. Failed attempts: {attempts}/{o.MaxFailedAttempts}. Remaining attempts: {remainingAttempts}.", HttpStatusCode.Unauthorized);
             }
 
             logger.LogInformation("STEP:[4] | Login | Password verified. UserId: {UserId}", user.User_ID);

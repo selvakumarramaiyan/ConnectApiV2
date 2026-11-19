@@ -17,6 +17,7 @@ namespace Connect.Application
                 cfg.AddProfile<ClientProfile>();
                 cfg.AddProfile<ProcessProfile>();
                 cfg.AddProfile<CAPALogProfile>();
+                cfg.AddProfile<MiscellaneousMasterProfile>();
             });
 
             // Scrutor - Automatic Services Registration
