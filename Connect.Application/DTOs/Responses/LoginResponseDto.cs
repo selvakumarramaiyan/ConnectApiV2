@@ -6,7 +6,7 @@ namespace Connect.Application.DTOs.Responses
     {
 
         public int? UserId { get; set; }
-        public string? UserRole { get; set; }
+        public int? UserRole { get; set; }
         public string AccessToken { get; set; } = string.Empty;
         public string RefreshToken { get; set; } = string.Empty;
 

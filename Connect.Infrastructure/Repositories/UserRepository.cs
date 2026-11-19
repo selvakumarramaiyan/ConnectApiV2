@@ -333,7 +333,7 @@ namespace Connect.Infrastructure.Repositories
                     Label = x.Label,
                     Type = x.Type,
                     Method = x.Method,
-                    Variant = x.Variant,
+                    Variant = x.Variant ?? string.Empty,
                     HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
                         ? null
                         : new ActionHideWhenDto

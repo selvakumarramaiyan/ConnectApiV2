@@ -598,7 +598,7 @@ namespace Connect.Application.Services
             return new LoginResponseDto
             {
                 UserId = user.User_ID,
-                UserRole = user.RoleName,
+                UserRole = user.Role_Id,
                 AccessToken = tokens.AccessToken,
                 RefreshToken = tokens.RefreshToken,
                 TokenType = "Bearer",
