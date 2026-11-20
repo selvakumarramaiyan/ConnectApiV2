@@ -11,7 +11,7 @@ namespace Connect.Application.DTOs.Requests
         [Required, RegularExpression(@"^\+?\d{1,4}$", ErrorMessage = "Country code is not valid.")]
         public string CountryCode { get; set; } = string.Empty;
 
-        [Required, RegularExpression(@"^\d{7,15}$", ErrorMessage = "Phone must be 7 to 15 digits.")]
+        [RegularExpression(@"^\d{7,15}$", ErrorMessage = "Phone must be 7 to 15 digits.")]
         public string Phone { get; set; } = string.Empty;
 
         [StringLength(100)] public string? Designation { get; set; }          // @Title

@@ -14,6 +14,7 @@ namespace Connect.API.Controllers
         private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
 
         [HttpGet]
+        //[AllowAnonymous]
         [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetAllUsers( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", CancellationToken cancellationToken = default)
         {
@@ -148,6 +149,15 @@ namespace Connect.API.Controllers
         public async Task<IActionResult> GetByIdAsync(int id, CancellationToken cancellationToken)
         {
             var result = await userService.GetByIdAsync(id, cancellationToken);
+            return result.ToActionResult();
+        }
+
+        [HttpGet("managers")]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> GetManagers(CancellationToken cancellationToken)
+        {
+            var result = await userService.GetManagersAsync(cancellationToken);
+
             return result.ToActionResult();
         }
     }

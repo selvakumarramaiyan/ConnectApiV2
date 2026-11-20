@@ -421,6 +421,17 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<bool>.SuccessResult("Processes updated successfully!", true, HttpStatusCode.NoContent);
         }
+        public async Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | GetManagers | Fetching managers from repository.");
+
+            var managers = await userRepository.GetManagersAsync(cancellationToken);
+
+            logger.LogInformation("STEP:[2] | GetManagers | Managers retrieved. Count: {Count}", managers.Count);
+
+            return ServiceResultInfo<List<UserLookupDto>>
+                .SuccessResult("Managers retrieved successfully.", managers, HttpStatusCode.OK);
+        }
         //Helper Methods         
         private async Task<bool> SendWelcomeEmailAsync(USERS_MASTERS user, CreateUserRequestDto request, CancellationToken ct)
         {
@@ -460,15 +471,14 @@ namespace Connect.Application.Services
         {
             var fullName = $"{user.First_Name} {user.Last_Name}".Trim();
             // Encrypt User ID
-            var encryptedUserId = PasswordVerifier.EncryptPassword(
-                user.User_ID.ToString()
-            );
+            var encryptedUserId = 
+                user.User_ID.ToString();
 
             // Build Activation URL
             var baseUrl = connectSettings.Value.LoginUrl.TrimEnd('/');
 
             var activationUrl =
-                $"{baseUrl}/Auth/UserActivationAsync" +
+                $"{baseUrl}/set-password" +
                 $"?emailAddress={Uri.EscapeDataString(user.Email ?? string.Empty)}" +
                 $"&userId={Uri.EscapeDataString(encryptedUserId)}";
 

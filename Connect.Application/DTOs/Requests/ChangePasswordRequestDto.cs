@@ -18,7 +18,7 @@ namespace Connect.Application.DTOs.Requests
         public bool IsNewLogin { get; set; } = false;
         // Step 2 only
         public Guid? MfaChallengeId { get; set; }   // match the type of MfaChallengeId in your entity
-        public string? Otp { get; set; }
+        public int? Otp { get; set; }
 
     }
     public class PasswordChangeRequestDto

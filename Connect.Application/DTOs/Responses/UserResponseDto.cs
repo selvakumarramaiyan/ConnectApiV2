@@ -13,6 +13,9 @@
         public string? Phone { get; set; }
         public string? CountryCode { get; set; }
         public string? Reporting_manager { get; set; }
+        public string? superManagerName { get; set; }
+        public string? reportingManagerName { get; set; }
+        public string? superManagerId { get; set; }
         public string? Is_Manager { get; set; }
         public string? Notification_Email { get; set; }
 
@@ -54,5 +57,10 @@
         public bool WelcomeEmailSent { get; set; }
     }
 
-   
+
+    public sealed class UserLookupDto
+    {
+        public int UserId { get; set; }
+        public string? FullName { get; set; }     // First_Name + ' ' + Last_Name (the SQL alias was "Username")
+    }
 }
