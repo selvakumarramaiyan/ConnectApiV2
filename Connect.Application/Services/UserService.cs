@@ -471,9 +471,8 @@ namespace Connect.Application.Services
         {
             var fullName = $"{user.First_Name} {user.Last_Name}".Trim();
             // Encrypt User ID
-            var encryptedUserId = PasswordVerifier.EncryptPassword(
-                user.User_ID.ToString()
-            );
+            var encryptedUserId = 
+                user.User_ID.ToString();
 
             // Build Activation URL
             var baseUrl = connectSettings.Value.LoginUrl.TrimEnd('/');
