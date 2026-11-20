@@ -30,4 +30,8 @@
     <ProjectReference Include="..\Connect.Infrastructure\Connect.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\learn-hub\soft-skills\email-etiquette\" />
+  </ItemGroup>
+
 </Project>

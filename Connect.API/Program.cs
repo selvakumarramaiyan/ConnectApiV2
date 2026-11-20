@@ -182,7 +182,13 @@ try
     
     builder.Services.Configure<MailSettings>(builder.Configuration.GetSection(MailSettings.SectionName));
 
-    var connectSettings = builder.Configuration.GetSection(ConnectSettings.SectionName).Get<ConnectSettings>() ?? new ConnectSettings();
+    builder.Services
+    .AddOptions<ConnectSettings>()
+    .Bind(builder.Configuration.GetSection(ConnectSettings.SectionName))
+    .Validate(
+        settings => !string.IsNullOrWhiteSpace(settings.LoginUrl),
+        "ConnectSettings:LoginUrl is required.")
+    .ValidateOnStart();
 
     // Normalize each entry: "https://connect.cognethro.com/" -> "https://connect.cognethro.com"
     // CORS configuration for Angular frontend
@@ -235,6 +241,9 @@ try
 
     // HTTP Request Pipeline
     app.UseHttpsRedirection();
+
+    // Serve Learn Hub images from Connect.API/wwwroot
+    app.UseStaticFiles();
     app.UseCors("ConnectCorsPolicy");
     app.UseAuthentication();
     app.UseAuthorization();

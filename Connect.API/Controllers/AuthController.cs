@@ -71,9 +71,9 @@ namespace Connect.API.Controllers
         [ProducesResponseType(typeof(ChangePasswordResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> PasswordChangeAsync([FromBody] PasswordChangeRequestDto request, CancellationToken ct)
         {
-            string userIdValue = int.TryParse(User.FindFirst("sub")?.Value, out var id).ToString();
+            string userIdValue = User.FindFirst("sub")?.Value ?? string.Empty;
 
-            if (!string.IsNullOrEmpty(userIdValue))
+            if (string.IsNullOrEmpty(userIdValue))
                 return Unauthorized();
             return (await authService.PasswordChangeAsync(userIdValue, request, ct)).ToActionResult();
         }

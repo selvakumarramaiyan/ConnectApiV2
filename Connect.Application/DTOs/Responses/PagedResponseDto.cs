@@ -58,6 +58,7 @@ namespace Connect.Application.DTOs.Responses
 
         /// <summary>default | danger</summary>
         public string Variant { get; set; } = "default";
+        public string? Icon { get; set; }
 
         /// <summary>Hide this action on rows where row[Field] == Value</summary>
         public ActionHideWhenDto? HideWhen { get; set; }
@@ -79,6 +80,7 @@ namespace Connect.Application.DTOs.Responses
         public string? Variant { get; set; }
         public string? HideWhenField { get; set; }
         public object? HideWhenEquals { get; set; }
+        public string? Icon { get; set; }
     }
 
 }

@@ -29,8 +29,11 @@
         }
         public static class Clients
         {
-
             public const string SP_GetClientGrid_Dig = "[Conn].[SP_GetClientGrid_Dig]";
+        }
+        public static class CAPA
+        {
+            public const string SP_GetCAPALogGrid_Dig = "[Conn].[SP_GetCAPALogGrid_Dig]";
         }
     }
 }

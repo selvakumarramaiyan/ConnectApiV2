@@ -6,7 +6,7 @@ namespace Connect.Application.DTOs.Responses
     {
 
         public int? UserId { get; set; }
-        public string? UserRole { get; set; }
+        public int? UserRole { get; set; }
         public string AccessToken { get; set; } = string.Empty;
         public string RefreshToken { get; set; } = string.Empty;
 
@@ -30,7 +30,7 @@ namespace Connect.Application.DTOs.Responses
         public Guid MfaChallengeId { get; set; }
 
         [Required(ErrorMessage = "Verification Code is required.")]
-        public string Otp { get; set; } = default!;
+        public int Otp { get; set; } = default!;
     }
 
     public class ResendMfaRequestDto
