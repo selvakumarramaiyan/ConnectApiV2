@@ -304,6 +304,21 @@ namespace Connect.Infrastructure.Data
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT");
             });
+            modelBuilder.Entity<TdsMenuListMaster>(entity =>
+            {
+                entity.ToTable("TBL_TDS_MenuLists_Master", "dbo");
+                entity.HasKey(x => x.VId);
+                entity.Property(x => x.VId).HasColumnName("VId").ValueGeneratedOnAdd();
+                entity.Property(x => x.Training).HasMaxLength(200);
+                entity.Property(x => x.ProcessTraining);
+                entity.Property(x => x.Path).HasMaxLength(1000);
+                entity.Property(x => x.VideoId).HasMaxLength(200);
+                entity.Property(x => x.VFlag);
+                entity.Property(x => x.OrderId);
+                entity.Property(x => x.ModuleId);
+                entity.Property(x => x.ParentId);
+                entity.Property(x => x.Active);
+            });
         }
     }
 }
