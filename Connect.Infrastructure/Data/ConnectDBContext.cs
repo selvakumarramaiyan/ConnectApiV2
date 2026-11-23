@@ -1,8 +1,6 @@
-﻿using Connect.Application.Mappings;
-using Connect.Domain.Entities;
+﻿using Connect.Domain.Entities;
+using Connect.Domain.Entities.LearnHub.SoftSkills;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using static Dapper.SqlMapper;
 
 namespace Connect.Infrastructure.Data
 {
@@ -25,6 +23,9 @@ namespace Connect.Infrastructure.Data
         public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
         public DbSet<CAPAErrorMaster> CAPAErrorMaster => Set<CAPAErrorMaster>();
         public DbSet<RoleType> RoleTypes => Set<RoleType>();
+
+        //learn hub
+        public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
         public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
         public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -271,9 +272,9 @@ namespace Connect.Infrastructure.Data
                 entity.ToTable("Tbl_MiscellaneousMaster_Dig", "Conn");
                 entity.HasKey(x => x.MiscellaneousId);
                 entity.Property(x => x.MiscellaneousId).ValueGeneratedOnAdd();
-                entity.Property(x => x.MasterType).HasMaxLength(100).IsUnicode(false).IsRequired();   
-                entity.Property(x => x.MasterCode).HasMaxLength(50).IsUnicode(false).IsRequired();   
-                entity.Property(x => x.MasterName).HasMaxLength(200).IsRequired();                    
+                entity.Property(x => x.MasterType).HasMaxLength(100).IsUnicode(false).IsRequired();
+                entity.Property(x => x.MasterCode).HasMaxLength(50).IsUnicode(false).IsRequired();
+                entity.Property(x => x.MasterName).HasMaxLength(200).IsRequired();
                 entity.Property(x => x.CreatedOn).HasColumnType("datetime");
                 entity.Property(x => x.ModifiedOn).HasColumnType("datetime");
             });
@@ -301,9 +302,9 @@ namespace Connect.Infrastructure.Data
                     .WithMany(x => x.ChildErrors)
                     .HasForeignKey(x => x.ParentErrorId)
                     .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT"); });
-
-         }
+                    .HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT");
+            });
+        }
     }
 }
  

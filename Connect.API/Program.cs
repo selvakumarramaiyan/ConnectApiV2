@@ -241,6 +241,9 @@ try
 
     // HTTP Request Pipeline
     app.UseHttpsRedirection();
+
+    // Serve Learn Hub images from Connect.API/wwwroot
+    app.UseStaticFiles();
     app.UseCors("ConnectCorsPolicy");
     app.UseAuthentication();
     app.UseAuthorization();
