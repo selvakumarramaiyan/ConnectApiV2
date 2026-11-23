@@ -33,17 +33,19 @@ namespace Connect.Application.Services
                 StringComparison.OrdinalIgnoreCase)
                     ? "DESC"
                     : "ASC";
-
+            var currentDate = DateTime.Now;
             if (month < 1 || month > 12)
             {
+                month = currentDate.Month;
                 logger.LogWarning("STEP:[2] | {Operation} | Invalid month. Month: {Month}", operationName, month);
-                throw new ArgumentException("Invalid month.");
+                //throw new ArgumentException("Invalid month.");
             }
 
             if (year < 1)
             {
+                year = currentDate.Year;
                 logger.LogWarning("STEP:[2] | {Operation} | Invalid year. Year: {Year}", operationName, year);
-                throw new ArgumentException("Invalid year.");
+                //throw new ArgumentException("Invalid year.");
             }
 
             logger.LogInformation(

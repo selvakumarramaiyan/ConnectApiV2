@@ -87,6 +87,22 @@ namespace Connect.Infrastructure.Repositories
                         }
                 }).ToList();
 
+                // Result 5: Grid filters
+                var filterRows = (await result.ReadAsync<GridFilterRow>())
+                    .ToList();
+
+                var filters = filterRows.Select(x => new GridFilterDto
+                {
+                    Field = x.Field,
+                    Label = x.Label,
+                    InputType = x.InputType,
+                    Format = x.Format,
+                    DropdownFunction = x.DropdownFunction,
+                    IsRequired = x.IsRequired,
+                    DefaultValue = x.DefaultValue
+                }).ToList();
+
+
                 logger.LogInformation(
                     "STEP:[3] | GetGridAsync | Result sets read. Items: {ItemCount}, TotalCount: {TotalCount}, Columns: {ColumnCount}, Actions: {ActionCount}",
                     items.Count, totalCount, columns.Count, actions.Count);
@@ -96,6 +112,7 @@ namespace Connect.Infrastructure.Repositories
                     Items = items,
                     Columns = columns,
                     Actions = actions,
+                    Filters = filters,
                     Page = page,
                     PageSize = pageSize,
                     TotalCount = totalCount

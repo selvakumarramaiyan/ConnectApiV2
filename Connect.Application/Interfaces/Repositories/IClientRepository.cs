@@ -26,10 +26,10 @@ namespace Connect.Application.Interfaces.Repositories
 
         Task<ClientProcessResponseDto?> GetClientCompiledByIdAsync(int compiledId, CancellationToken cancellationToken = default);
 
-        Task<List<ClientProcessResponseDto>> GetClientCompiledByClientIdAsync(int clientId, bool includeInactive,CancellationToken cancellationToken = default);
+        Task<List<ClientProcessResponseDto>> GetClientCompiledByClientIdAsync(int clientId, bool includeInactive, CancellationToken cancellationToken = default);
 
 
-        Task<ClientSubProcessResponseDto?> GetClientCompiledSubProcessByIdAsync(int compiledId,CancellationToken cancellationToken = default);
+        Task<ClientSubProcessResponseDto?> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default);
 
         Task<List<ClientSubProcessResponseDto>> GetClientCompiledSubProcessesAsync(int clientId, int? parentId, bool includeInactive, CancellationToken cancellationToken = default);
 
@@ -82,7 +82,27 @@ namespace Connect.Application.Interfaces.Repositories
 
         Task<List<ClientOtherDocResponseDto>> GetClientOtherDocsAsync(int clientId, bool includeInactive,
             CancellationToken cancellationToken = default);
-        Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync( int page,  int pageSize, string? search, string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);
+        Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default);
+
+        Task AddClientSopAsync(
+    ClientSop sop,
+    CancellationToken cancellationToken = default);
+
+        Task<ClientSop?> GetTrackedClientSopByIdAsync(
+            int sopId,
+            int clientId,
+            int? activityId,
+            bool activeOnly,
+            CancellationToken cancellationToken = default);
+
+        Task<ClientSopResponseDto?> GetClientSopByIdAsync(
+            int sopId,
+            CancellationToken cancellationToken = default);
+
+        Task<List<ClientSopResponseDto>> GetClientSopsAsync(
+            int clientId,
+            bool includeInactive,
+            CancellationToken cancellationToken = default);
 
     }
 }
