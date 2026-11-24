@@ -16,5 +16,8 @@ namespace Connect.Application.Interfaces.Services.LearnHub.SoftSkills
         Task<ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>> SaveSubprocessAsync(
             SoftSkillsSubprocessRequestDto request,
             CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<SoftSkillsSubprocessDeleteResponseDto>> DeleteSubprocessAsync(
+            int vId, CancellationToken cancellationToken = default);
     }
 }

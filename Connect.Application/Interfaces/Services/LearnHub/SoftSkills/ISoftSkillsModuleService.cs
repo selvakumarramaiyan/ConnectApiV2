@@ -10,5 +10,7 @@ namespace Connect.Application.Interfaces.Services.LearnHub.SoftSkills
 
         Task<ServiceResultInfo<SoftSkillsModuleSaveResponseDto>> SaveModuleAsync(
             SoftSkillsModuleRequestDto request, CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<SoftSkillsModuleDeleteResponseDto>> DeleteModuleAsync(int vId,
+            CancellationToken cancellationToken = default);
     }
 }

@@ -50,5 +50,36 @@ namespace Connect.Infrastructure.Repositories.LearnHub.SoftSkills
         {
             await _context.TdsMenuListsMaster.AddAsync(process, cancellationToken);
         }
+
+        public async Task<bool> DeleteProcessAsync(int vId, CancellationToken cancellationToken = default)
+        {
+            var affectedRows = await _context.TdsMenuListsMaster
+                .Where(x =>
+                    x.VId == vId &&
+                    x.ProcessTraining == null &&
+                    x.ParentId == null &&
+                    x.Path == null &&
+                    x.Active != null &&
+                    x.Active != 0)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(x => x.Active, 0),
+                    cancellationToken);
+
+            return affectedRows > 0;
+        }
+
+        public async Task<bool> ProcessExistsAsync(int vId, CancellationToken cancellationToken = default)
+        {
+            return await _context.TdsMenuListsMaster
+                .AsNoTracking()
+                .AnyAsync(
+                    x =>
+                        x.VId == vId &&
+                        x.ProcessTraining == null &&
+                        x.ParentId == null &&
+                        x.Path == null,
+                    cancellationToken);
+        }
     }
 }

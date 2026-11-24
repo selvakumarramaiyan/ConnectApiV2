@@ -7,5 +7,7 @@ namespace Connect.Application.Interfaces.Services.LearnHub.SoftSkills
     {
         Task<ServiceResultInfo<List<SoftSkillsSlideResponseDto>>> GetEmailEtiquetteSlidesAsync(
                 CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<List<SoftSkillsSlideResponseDto>>> GetUsaIntroductionSlidesAsync(
+                CancellationToken cancellationToken = default);
     }
 }

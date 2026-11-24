@@ -60,5 +60,51 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
                 },
                 cancellationToken: cancellationToken);
         }
+
+
+        public async Task<ServiceResultInfo<List<SoftSkillsSlideResponseDto>>> GetUsaIntroductionSlidesAsync(CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(GetUsaIntroductionSlidesAsync);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<
+                List<SoftSkillsSlideResponseDto>>(
+                dbCall: ct =>
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    var slides = Enumerable.Range(1, 19)
+                        .Select(number => new SoftSkillsSlideResponseDto
+                        {
+                            SlideNumber = number,
+                            ImageUrl =
+                                $"/learn-hub/soft-skills/usa-introduction/Slide%20{number}.JPG"
+                        })
+                        .ToList();
+
+                    _logger.LogInformation(
+                        "STEP:[2] | {Operation} | TotalSlides: {TotalSlides}",
+                        operationName,
+                        slides.Count);
+
+                    return Task.FromResult(slides);
+                },
+
+                resultHandler: data =>
+                    ServiceResultInfo<List<SoftSkillsSlideResponseDto>>
+                        .SuccessResult(
+                            "USA Introduction slides retrieved successfully.",
+                            data,
+                            HttpStatusCode.OK),
+
+                logger: _logger,
+                operationName: operationName,
+                logContext: new
+                {
+                    Module = "SoftSkills",
+                    Training = "USAIntroduction"
+                },
+                cancellationToken: cancellationToken);
+        }
+
     }
 }

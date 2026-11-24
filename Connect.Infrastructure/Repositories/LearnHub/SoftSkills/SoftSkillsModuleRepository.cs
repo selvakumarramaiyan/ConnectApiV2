@@ -1,7 +1,8 @@
 ﻿using Connect.Application.DTOs.Responses.LearnHub.SoftSkills;
-using Connect.Application.Interfaces.Data;
 using Connect.Application.Interfaces.Repositories.LearnHub.SoftSkills;
+using Connect.Domain.Entities.LearnHub.SoftSkills;
 using Connect.Infrastructure.Data;
+using Connect.Infrastructure.StoredProcedures;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
@@ -42,8 +43,7 @@ namespace Connect.Infrastructure.Repositories.LearnHub.SoftSkills
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<int> SaveModuleAsync(int vId, int processId, string training,
-            CancellationToken cancellationToken = default)
+        public async Task<int> SaveModuleAsync(int vId, int processId, string training, CancellationToken cancellationToken = default)
         {
             var parameters = new DynamicParameters();
 
@@ -51,13 +51,27 @@ namespace Connect.Infrastructure.Repositories.LearnHub.SoftSkills
             parameters.Add("@ProcessId", processId);
             parameters.Add("@Training", training);
 
-            parameters.Add("@ResultVId",
-                dbType: DbType.Int32, direction: ParameterDirection.Output);
+            var result = await _dapperContext.ExecuteStoredProcedureSingleAsync<SoftSkillsModuleResponseDto>(
+                StoredProcedureNames.SoftSkills.sp_Save_TDS_Module_Dig,
+                parameters,
+                cancellationToken);
 
-            await _dapperContext.ExecuteStoredProcedureNonQueryAsync("dbo.sp_Save_TDS_Module_Dig",
-                parameters, cancellationToken);
-
-            return parameters.Get<int>("@ResultVId");
+            return result?.VId ?? 0;
         }
+
+        public async Task<TdsMenuListMaster?> GetTrackedModuleByIdAsync(int vId, CancellationToken cancellationToken = default)
+        {
+            return await _context.TdsMenuListsMaster
+                .AsTracking()
+                .FirstOrDefaultAsync(
+                    x =>
+                        x.VId == vId &&
+                        x.ProcessTraining != null &&
+                        x.ParentId == x.ProcessTraining &&
+                        x.Path == null &&
+                        x.VideoId == null,
+                    cancellationToken);
+        }
+
     }
 }
