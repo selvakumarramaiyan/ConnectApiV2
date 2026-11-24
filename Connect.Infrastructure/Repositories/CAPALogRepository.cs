@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Connect.Application.DTOs.Responses;
+using Connect.Application.Interfaces.Data;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
@@ -15,45 +16,43 @@ using System.Text;
 
 namespace Connect.Infrastructure.Repositories
 {
-    public class CAPALogRepository(ConnectDBContext context, ILogger<ClientRepository> logger, IMapper mapper) : ICAPALogRepository
+    public class CAPALogRepository(ConnectDBContext context, ILogger<ClientRepository> logger, IMapper mapper , DapperContext dapperContext) : ICAPALogRepository
     {
-        public async Task<PagedResponseDto<CAPALogResponseDto>> GetGridAsync(int loggedInUserId, string roleId, int month, int year, int page, int pageSize, string? search, string? sortBy, string? sortDirection, long? capaId, long? referenceId, string? status, CancellationToken cancellationToken = default)
+        public async Task<PagedResponseDto<CAPALogResponseDto>> GetGridAsync(int loggedInUserId, string roleId, int month,int year, int page,int pageSize, string? search,  string? sortBy, string? sortDirection,long? capaId,long? referenceId,string? status, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "STEP:[1] | GetGridAsync | Fetching CAPA grid. UserId: {UserId}, RoleId: {RoleId}, Month: {Month}, Year: {Year}, Page: {Page}, PageSize: {PageSize}",
                 loggedInUserId, roleId, month, year, page, pageSize);
 
-            var connection = context.Database.GetDbConnection();
-            var closeConnection = connection.State != ConnectionState.Open;
-
             try
             {
-                if (closeConnection)
-                    await connection.OpenAsync(cancellationToken);
+                var parameters = new DynamicParameters();
+
+                parameters.Add("@LoggedInUserId", loggedInUserId, DbType.Int32);
+                parameters.Add("@RoleId", roleId, DbType.String);
+                parameters.Add("@Month", month, DbType.Int32);
+                parameters.Add("@Year", year, DbType.Int32);
+                parameters.Add("@Page", page, DbType.Int32);
+                parameters.Add("@PageSize", pageSize, DbType.Int32);
+                parameters.Add("@Search", search, DbType.String);
+                parameters.Add("@SortBy", sortBy, DbType.String);
+                parameters.Add("@SortDirection", sortDirection, DbType.String);
+                parameters.Add("@CAPAID", capaId, DbType.Int64);
+                parameters.Add("@ReferenceID", referenceId, DbType.Int64);
+                parameters.Add("@Status", status, DbType.String);
 
                 logger.LogInformation(
                     "STEP:[2] | GetGridAsync | Executing stored procedure. StoredProcedure: {StoredProcedure}",
                     StoredProcedureNames.CAPA.SP_GetCAPALogGrid_Dig);
 
+                using var connection = dapperContext.CreateConnection();
+
                 using var result = await connection.QueryMultipleAsync(
                     new CommandDefinition(
-                        StoredProcedureNames.CAPA.SP_GetCAPALogGrid_Dig,
-                        new
-                        {
-                            LoggedInUserId = loggedInUserId,
-                            RoleId = roleId,
-                            Month = month,
-                            Year = year,
-                            Page = page,
-                            PageSize = pageSize,
-                            Search = search,
-                            SortBy = sortBy,
-                            SortDirection = sortDirection,
-                            CAPAID = capaId,
-                            ReferenceID = referenceId,
-                            Status = status
-                        },
+                        commandText: StoredProcedureNames.CAPA.SP_GetCAPALogGrid_Dig,
+                        parameters: parameters,
                         commandType: CommandType.StoredProcedure,
+                        commandTimeout: 30,
                         cancellationToken: cancellationToken));
 
                 // Result 1: CAPA records
@@ -102,10 +101,9 @@ namespace Connect.Infrastructure.Repositories
                     DefaultValue = x.DefaultValue
                 }).ToList();
 
-
                 logger.LogInformation(
-                    "STEP:[3] | GetGridAsync | Result sets read. Items: {ItemCount}, TotalCount: {TotalCount}, Columns: {ColumnCount}, Actions: {ActionCount}",
-                    items.Count, totalCount, columns.Count, actions.Count);
+                    "STEP:[3] | GetGridAsync | Result sets read. Items: {ItemCount}, TotalCount: {TotalCount}, Columns: {ColumnCount}, Actions: {ActionCount}, Filters: {FilterCount}",
+                    items.Count, totalCount, columns.Count, actions.Count, filters.Count);
 
                 return new PagedResponseDto<CAPALogResponseDto>
                 {
@@ -120,13 +118,11 @@ namespace Connect.Infrastructure.Repositories
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "GetGridAsync | Error fetching CAPA grid data.");
+                logger.LogError(
+                    ex,
+                    "GetGridAsync | Error fetching CAPA grid data.");
+
                 throw;
-            }
-            finally
-            {
-                if (closeConnection && connection.State == ConnectionState.Open)
-                    await connection.CloseAsync();
             }
         }
         public async Task AddAsync(CAPALog entity, CancellationToken cancellationToken = default)

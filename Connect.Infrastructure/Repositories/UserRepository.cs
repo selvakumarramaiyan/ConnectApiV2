@@ -15,10 +15,8 @@ using static Connect.Infrastructure.StoredProcedures.StoredProcedureNames;
 
 namespace Connect.Infrastructure.Repositories
 {
-    public class UserRepository(ConnectDBContext context, DapperContext dapperContext, IMapper mapper,
-        ILogger<UserRepository> logger) : IUserRepository
-    {
-       
+    public class UserRepository(ConnectDBContext context, DapperContext dapperContext, IMapper mapper,ILogger<UserRepository> logger) : IUserRepository
+    {       
         public async Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
         {
             logger.LogDebug("Executing UserTimeSpend stored procedure. UserId: {UserId}", userId);
@@ -289,39 +287,42 @@ namespace Connect.Infrastructure.Repositories
             context.UserProcessAssignment.Update(entity);
         public async Task<PagedResponseDto<UserResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active=true, CancellationToken cancellationToken = default)
         {
-            logger.LogInformation(
-                "Fetching demo grid. Page: {Page}, PageSize: {PageSize}",
-                page, pageSize);
-
-            var connection = context.Database.GetDbConnection();
-            var closeConnection = connection.State != ConnectionState.Open;
+            logger.LogInformation("STEP:[1] | GetGridAsync | Fetching user grid. Page: {Page}, PageSize: {PageSize}, Active: {Active}",page, pageSize, active);
 
             try
             {
-                if (closeConnection)
-                    await connection.OpenAsync(cancellationToken);
+                var parameters = new DynamicParameters();
 
-                // Map Contact_First_Name to ContactFirstName, if applicable.
+                parameters.Add("@Page", page, DbType.Int32);
+                parameters.Add("@PageSize", pageSize, DbType.Int32);
+                parameters.Add("@Search", search, DbType.String);
+                parameters.Add("@SortBy", sortBy, DbType.String);
+                parameters.Add("@SortDirection", sortDirection, DbType.String);
+                parameters.Add(
+                    "@Active",
+                    active == true ? true : (object)DBNull.Value,
+                    DbType.Boolean);
+
+                logger.LogInformation(
+                    "STEP:[2] | GetGridAsync | Executing stored procedure. StoredProcedure: {StoredProcedure}",
+                    StoredProcedureNames.Users.SP_GetUserGrid_Dig);
+
+                using var connection = dapperContext.CreateConnection();
+
+                // Result sets execution
                 DefaultTypeMap.MatchNamesWithUnderscores = true;
 
                 using var result = await connection.QueryMultipleAsync(
-                    new CommandDefinition(StoredProcedureNames.Users.SP_GetUserGrid_Dig,
-                        new
-                        {
-                            Page = page,
-                            PageSize = pageSize,
-                            Search = search,
-                            SortBy = sortBy,
-                            SortDirection = sortDirection,
-                            Active= active == true ? true : (object)DBNull.Value
-                        },
+                    new CommandDefinition(
+                        commandText: StoredProcedureNames.Users.SP_GetUserGrid_Dig,
+                        parameters: parameters,
                         commandType: CommandType.StoredProcedure,
+                        commandTimeout: 30,
                         cancellationToken: cancellationToken));
 
-                // Result 1: Client records
+                // Result 1: User records
                 var userDtos = (await result.ReadAsync<UserResponseDto>())
                     .ToList();
-              
 
                 // Result 2: Total count
                 var totalCount = await result.ReadFirstAsync<int>();
@@ -350,7 +351,6 @@ namespace Connect.Infrastructure.Repositories
                         }
                 }).ToList();
 
-
                 // Result 5: Grid filters
                 var filterRows = (await result.ReadAsync<GridFilterRow>())
                     .ToList();
@@ -366,6 +366,10 @@ namespace Connect.Infrastructure.Repositories
                     DefaultValue = x.DefaultValue
                 }).ToList();
 
+                logger.LogInformation(
+                    "STEP:[3] | GetGridAsync | Result sets read. Users: {UserCount}, TotalCount: {TotalCount}, Columns: {ColumnCount}, Actions: {ActionCount}, Filters: {FilterCount}",
+                    userDtos.Count, totalCount, columns.Count, actions.Count, filters.Count);
+
                 return new PagedResponseDto<UserResponseDto>
                 {
                     Items = userDtos,
@@ -375,18 +379,15 @@ namespace Connect.Infrastructure.Repositories
                     Page = page,
                     PageSize = pageSize,
                     TotalCount = totalCount
-
                 };
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Error fetching demo grid data.");
+                logger.LogError(
+                    ex,
+                    "GetGridAsync | Error fetching user grid data.");
+
                 throw;
-            }
-            finally
-            {
-                if (closeConnection && connection.State == ConnectionState.Open)
-                    await connection.CloseAsync();
             }
         }
         public async Task<bool> UserActivationAsync( int userId, string emailAddress, CancellationToken cancellationToken = default)

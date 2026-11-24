@@ -17,6 +17,7 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<bool>> UpdateAsync(UpdateProcessRequestDto request, int updatedBy);
         Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc",bool? Active=true, CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(CancellationToken cancellationToken = default);
-        
+        Task<UserPhotoDto?> GetUserPhotoAsync(int userId, CancellationToken ct);
+
     }
 }

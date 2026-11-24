@@ -1601,14 +1601,7 @@ namespace Connect.Application.Services
                 throw;
             }
         }
-
-        public async Task<ServiceResultInfo<ClientSopSaveResponseDto>> ClientSopUpsertAsync(
-    ClientSopRequestDto request,
-    IReadOnlyList<ClientFileDto> files,
-    int sopId,
-    int userId,
-    string userName,
-    CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientSopSaveResponseDto>> ClientSopUpsertAsync(ClientSopRequestDto request,IReadOnlyList<ClientFileDto> files,int sopId,int userId,string userName,CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientSopUpsertAsync);
 
@@ -1780,10 +1773,7 @@ namespace Connect.Application.Services
                 logContext: new { SopId = sopId, request.ClientId },
                 cancellationToken: cancellationToken);
         }
-
-        public async Task<ServiceResultInfo<ClientSopResponseDto>> GetClientSopByIdAsync(
-    int sopId,
-    CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientSopResponseDto>> GetClientSopByIdAsync( int sopId, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientSopResponseDto>(
                 dbCall: ct => repository.GetClientSopByIdAsync(sopId, ct)!,
@@ -1807,11 +1797,7 @@ namespace Connect.Application.Services
                 logContext: new { SopId = sopId },
                 cancellationToken: cancellationToken);
         }
-
-        public async Task<ServiceResultInfo<List<ClientSopResponseDto>>> GetClientSopByClientIdAsync(
-    int clientId,
-    bool includeInactive = false,
-    CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<List<ClientSopResponseDto>>> GetClientSopByClientIdAsync(int clientId, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: ct => repository.GetClientSopsAsync(
@@ -1830,13 +1816,7 @@ namespace Connect.Application.Services
                 },
                 cancellationToken: cancellationToken);
         }
-
-        public async Task<ServiceResultInfo<ClientSopDeleteResponseDto>> ClientSopDeleteAsync(
-    int sopId,
-    int clientId,
-    int userId,
-    string userName,
-    CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientSopDeleteResponseDto>> ClientSopDeleteAsync( int sopId,int clientId,int userId,string userName,CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientSopDeleteAsync);
 
@@ -1896,10 +1876,7 @@ namespace Connect.Application.Services
                 logContext: new { SopId = sopId, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-
-        public async Task<ServiceResultInfo<ClientFileStreamDto>> GetClientSopFileAsync(
-    int sopId,
-    CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientFileStreamDto>> GetClientSopFileAsync(int sopId,CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientFileStreamDto>(
                 dbCall: async ct =>
