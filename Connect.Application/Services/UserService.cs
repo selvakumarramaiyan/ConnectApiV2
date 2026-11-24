@@ -96,8 +96,8 @@ namespace Connect.Application.Services
 
             if (!isNew)
             {
-                user = await userRepository.GetUserByValueAsync(
-                    userId.ToString(), ct);
+                user = await userRepository.GetUserByIdAsync(
+                    userId, ct);
 
                 if (user is null)
                     return ServiceResultInfo<UserSavedDto>.ErrorResult(
@@ -274,7 +274,7 @@ namespace Connect.Application.Services
 
             return result;
         }
-        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", bool? Active =true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "STEP:[1] | GetAllUsers | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
@@ -326,7 +326,7 @@ namespace Connect.Application.Services
                 pageSize,
                 search,
                 sortBy,
-                sortDirection,
+                sortDirection, Active,
                 cancellationToken);
 
             logger.LogInformation(

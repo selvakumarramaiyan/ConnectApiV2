@@ -4,6 +4,8 @@ using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace Connect.API.Controllers
 {
@@ -11,14 +13,14 @@ namespace Connect.API.Controllers
     [ApiController]
     public class UserController(IUserService userService) : ControllerBase
     {
-        private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
+        private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
         [HttpGet]
         //[AllowAnonymous]
         [Authorize(Roles = "500 , 504 , 505")]
-        public async Task<IActionResult> GetAllUsers( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetAllUsers( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false  ,CancellationToken cancellationToken = default)
         {
-            var result = await userService.GetGridAsync(page, pageSize, search,sortBy,sortDirection,cancellationToken);
+            var result = await userService.GetGridAsync(page, pageSize, search,sortBy,sortDirection, active, cancellationToken);
 
             return result.ToActionResult();
         }

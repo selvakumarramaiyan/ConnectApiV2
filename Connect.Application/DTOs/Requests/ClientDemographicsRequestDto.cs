@@ -40,5 +40,11 @@ namespace Connect.Application.DTOs.Requests
 
         [Required(ErrorMessage = "Please select the Type of Client.")]
         public string TypeOfClient { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please select the Client Status.")]
+        [Range(0, 1, ErrorMessage = "Invalid Client Status.")]
+        public int Status { get; set; } = 1;
+
+        public DateTime? EndDate { get; set; }
     }
 }

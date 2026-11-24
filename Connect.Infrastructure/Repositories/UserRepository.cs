@@ -60,12 +60,17 @@ namespace Connect.Infrastructure.Repositories
                 StoredProcedureNames.Users.SP_GetActiveUser_Dig,
                 parameters,
                 cancellationToken);
-        }        
+        }
         public Task<bool> UsernameExistsAsync(string username, CancellationToken cancellationToken = default)
         {
             return context.Users.AnyAsync(
-                u => u.Username == username && u.Active == true ,
+                u => u.Username == username && u.Active == true,
                 cancellationToken);
+        }
+        public async Task<USERS_MASTERS?> GetUserByIdAsync( int userId, CancellationToken ct)
+        {
+            return await context.Users
+                .FirstOrDefaultAsync(x => x.User_ID == userId, ct);
         }
         public Task<bool> EmailExistsAsync( string email, int? excludeUserId = null, CancellationToken cancellationToken = default)
         {
@@ -282,7 +287,7 @@ namespace Connect.Infrastructure.Repositories
             await context.UserProcessAssignment.AddAsync(entity);
         public void UserProcessUpdate(UserProcessAssignment entity) =>
             context.UserProcessAssignment.Update(entity);
-        public async Task<PagedResponseDto<UserResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default)
+        public async Task<PagedResponseDto<UserResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active=true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "Fetching demo grid. Page: {Page}, PageSize: {PageSize}",
@@ -307,7 +312,8 @@ namespace Connect.Infrastructure.Repositories
                             PageSize = pageSize,
                             Search = search,
                             SortBy = sortBy,
-                            SortDirection = sortDirection
+                            SortDirection = sortDirection,
+                            Active= active == true ? true : (object)DBNull.Value
                         },
                         commandType: CommandType.StoredProcedure,
                         cancellationToken: cancellationToken));
@@ -344,11 +350,28 @@ namespace Connect.Infrastructure.Repositories
                         }
                 }).ToList();
 
+
+                // Result 5: Grid filters
+                var filterRows = (await result.ReadAsync<GridFilterRow>())
+                    .ToList();
+
+                var filters = filterRows.Select(x => new GridFilterDto
+                {
+                    Field = x.Field,
+                    Label = x.Label,
+                    InputType = x.InputType,
+                    Format = x.Format,
+                    DropdownFunction = x.DropdownFunction,
+                    IsRequired = x.IsRequired,
+                    DefaultValue = x.DefaultValue
+                }).ToList();
+
                 return new PagedResponseDto<UserResponseDto>
                 {
                     Items = userDtos,
                     Columns = columns,
                     Actions = actions,
+                    Filters = filters,
                     Page = page,
                     PageSize = pageSize,
                     TotalCount = totalCount

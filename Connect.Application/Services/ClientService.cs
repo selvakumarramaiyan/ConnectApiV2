@@ -16,7 +16,7 @@ using System.Text.RegularExpressions;
 
 namespace Connect.Application.Services
 {
-    public class ClientService(IClientRepository repository, IFileStorageService fileStorage,IUnitOfWork unitOfWork, ILogger<ClientService> logger, IMapper mapper) : IClientService
+    public class ClientService(IClientRepository repository, IFileStorageService fileStorage, IUnitOfWork unitOfWork, ILogger<ClientService> logger, IMapper mapper) : IClientService
     {
         public async Task<ServiceResultInfo<ClientSaveResponseDto>> UpsertAsync(ClientDemographicsRequestDto request, int userID, CancellationToken cancellationToken = default)
         {
@@ -25,7 +25,7 @@ namespace Connect.Application.Services
             if (request is null)
             {
                 return ServiceResultInfo<ClientSaveResponseDto>.ErrorResult("Client details are required.", HttpStatusCode.BadRequest);
-            }         
+            }
             bool isCreated = request.ClientId == 0;
             logger.LogInformation(
                 "STEP:[1] | {Operation} | Client validation completed. " +
@@ -45,7 +45,7 @@ namespace Connect.Application.Services
                            operationName);
                         client = new Client
                         {
-                            Active=1,
+                            Active = 1,
                             Createdby = userID,
                             Createddate = DateTime.Now
                         };
@@ -64,7 +64,7 @@ namespace Connect.Application.Services
                         logger.LogInformation(
                         "STEP:[2] | {Operation} | Existing client Upadate Requested.",
                         operationName);
-                        client = await repository.GetTrackedByIdAsync(request.ClientId, ct) ;
+                        client = await repository.GetTrackedByIdAsync(request.ClientId, ct);
 
                         if (client is null)
                         {
@@ -79,6 +79,10 @@ namespace Connect.Application.Services
                       operationName);
                         // AutoMapper
                         mapper.Map(request, client);
+                        if (request.Status != 1)
+                        {
+                            client.EndDate = request.EndDate;
+                        }
 
                         client.Updatedby = userID;
                         client.Updateddate = DateTime.Now;
@@ -156,9 +160,9 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<ClientDeleteResponseDto>> ClientDeleteAsync( int clientId, int userId, string userName, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientDeleteResponseDto>> ClientDeleteAsync(int clientId, int userId, string userName, CancellationToken cancellationToken = default)
         {
-            const string operationName = nameof(ClientDeleteAsync);          
+            const string operationName = nameof(ClientDeleteAsync);
 
             if (clientId <= 0)
             {
@@ -172,12 +176,12 @@ namespace Connect.Application.Services
 
             logger.LogInformation(
                 "STEP:[1] | {Operation} | Validation completed.  ClientId: {ClientId}",
-                operationName,  clientId);
+                operationName, clientId);
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    var Client = await repository.GetTrackedByIdAsync( clientId, ct);
+                    var Client = await repository.GetTrackedByIdAsync(clientId, ct);
 
                     if (Client is null)
                     {
@@ -186,7 +190,7 @@ namespace Connect.Application.Services
 
                     // Soft delete
                     Client.Active = 0;
-                    Client.Updatedby = userId;                   
+                    Client.Updatedby = userId;
                     Client.Updateddate = DateTime.Now;
 
                     int affectedRows = await unitOfWork.SaveChangesAsync(ct);
@@ -413,7 +417,7 @@ namespace Connect.Application.Services
                 logContext: new { Ccid = ccid, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<ClientProcessSaveResponseDto>> ClientCompiledUpsertAsync(ClientProcessRequestDto request, int userID,  CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientProcessSaveResponseDto>> ClientCompiledUpsertAsync(ClientProcessRequestDto request, int userID, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientCompiledUpsertAsync);
 
@@ -823,7 +827,7 @@ namespace Connect.Application.Services
                 logContext: new { Aid = aid, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<ClientSowSaveResponseDto>> ClientSowUpsertAsync(ClientSowRequestDto request,IReadOnlyList<ClientFileDto> files, int SowId, int UserID, string Username, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientSowSaveResponseDto>> ClientSowUpsertAsync(ClientSowRequestDto request, IReadOnlyList<ClientFileDto> files, int SowId, int UserID, string Username, CancellationToken cancellationToken = default)
         {
             string SowFolder = "SOW_PDF";
 
@@ -1031,7 +1035,7 @@ namespace Connect.Application.Services
                 logContext: new { SowId = sowId, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<ClientMsaSaveResponseDto>> ClientMsaUpsertAsync(ClientMsaRequestDto request, IReadOnlyList<ClientFileDto> files, int MsaId,  int userId, string userName, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientMsaSaveResponseDto>> ClientMsaUpsertAsync(ClientMsaRequestDto request, IReadOnlyList<ClientFileDto> files, int MsaId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientMsaUpsertAsync);
             string MsaFolder = "MSA_PDF";
@@ -1158,7 +1162,7 @@ namespace Connect.Application.Services
                 },
                 logger: logger,
                 operationName: operationName,
-                logContext: new {MsaId, request.ClientId, IsCreated = isCreated },
+                logContext: new { MsaId, request.ClientId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
         public async Task<ServiceResultInfo<ClientMsaResponseDto>> GetClientMsaByIdAsync(int msaId, CancellationToken cancellationToken = default)
@@ -1236,7 +1240,7 @@ namespace Connect.Application.Services
                 logContext: new { MsaId = msaId, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<ClientOtherDocSaveResponseDto>> ClientOtherDocUpsertAsync(ClientOtherDocRequestDto request, IReadOnlyList<ClientFileDto> files,int OdsId, int userId, string userName, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientOtherDocSaveResponseDto>> ClientOtherDocUpsertAsync(ClientOtherDocRequestDto request, IReadOnlyList<ClientFileDto> files, int OdsId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             string OtherDocsFolder = "OtherDocs_PDF";
 
@@ -1281,7 +1285,7 @@ namespace Connect.Application.Services
                                 doc.OtherDocsPath = storedPath;
                                 doc.Active = 1;
                                 doc.CreatedById = userId;
-                                doc.CreatedByName =userName;
+                                doc.CreatedByName = userName;
                                 doc.CreatedDate = DateTime.Now;
 
                                 await repository.AddClientOtherDocAsync(doc, ct);
@@ -1563,8 +1567,8 @@ namespace Connect.Application.Services
                 operationName: nameof(GetClientOtherDocFileAsync),
                 logContext: new { OdsId = odsId },
                 cancellationToken: cancellationToken);
-        } 
-        public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync( int page,int pageSize,string? search, string? sortBy,string? sortDirection, CancellationToken cancellationToken = default)
+        }
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default)
         {
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 100);
@@ -1574,28 +1578,373 @@ namespace Connect.Application.Services
                 StringComparison.OrdinalIgnoreCase)
                     ? "DESC"
                     : "ASC";
-                try
-                {
+            try
+            {
 
-                    return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                         dbCall: async ct =>
-                         {
-                             return await repository.GetGridAsync(page, pageSize, search, sortBy, sortDirection, ct) ;
-                         },
-                             resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
-                                 .SuccessResult("Clients retrieved successfully.", data, HttpStatusCode.OK),
-                             logger: logger,
-                             operationName: "GetGridAsync",
-                             logContext: new { page, pageSize, search, sortBy, sortDirection },
-                             cancellationToken: cancellationToken);
-                }
+                return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                     dbCall: async ct =>
+                     {
+                         return await repository.GetGridAsync(page, pageSize, search, sortBy, sortDirection, ct);
+                     },
+                         resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>
+                             .SuccessResult("Clients retrieved successfully.", data, HttpStatusCode.OK),
+                         logger: logger,
+                         operationName: "GetGridAsync",
+                         logContext: new { page, pageSize, search, sortBy, sortDirection },
+                         cancellationToken: cancellationToken);
+            }
 
 
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Demo grid service failed.");
-                    throw;
-                }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Demo grid service failed.");
+                throw;
+            }
         }
+
+        public async Task<ServiceResultInfo<ClientSopSaveResponseDto>> ClientSopUpsertAsync(
+    ClientSopRequestDto request,
+    IReadOnlyList<ClientFileDto> files,
+    int sopId,
+    int userId,
+    string userName,
+    CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(ClientSopUpsertAsync);
+
+            string sopFolder = "SOP_PDF";
+
+            bool isCreated = sopId == 0;
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Request received. SopId: {SopId}, ClientId: {ClientId}, Files: {FileCount}, IsCreated: {IsCreated}",
+                operationName, sopId, request.ClientId, files.Count, isCreated);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async ct =>
+                {
+                    var clientName = await repository.GetClientNameAsync(
+                        request.ClientId, ct);
+
+                    if (clientName is null)
+                    {
+                        return new ClientSopSaveResponseDto();
+                    }
+
+                    var savedPaths = new List<string>();
+                    string? oldPath = null;
+
+                    var sopIds = new List<int>();
+
+                    try
+                    {
+                        if (isCreated)
+                        {
+                            if (files.Count == 0)
+                            {
+                                return new ClientSopSaveResponseDto();
+                            }
+
+                            var rows = new List<ClientSop>();
+
+                            foreach (var file in files)
+                            {
+                                var storedPath = await fileStorage.SaveAsync(
+                                    sopFolder,
+                                    $"{Guid.NewGuid():N}.pdf",
+                                    file.Content,
+                                    ct);
+
+                                savedPaths.Add(storedPath);
+
+                                var sop = mapper.Map<ClientSop>(request);
+
+                                sop.ClientName = clientName;
+
+                                sop.SopName = file.FileName;
+                                sop.SopPath = storedPath;
+
+                                sop.Active = 1;
+
+                                sop.CreatedById = userId;
+                                sop.CreatedByName = userName;
+                                sop.CreatedDate = DateTime.Now;
+
+                                await repository.AddClientSopAsync(sop, ct);
+
+                                rows.Add(sop);
+                            }
+
+                            await unitOfWork.SaveChangesAsync(ct);
+
+                            sopIds = rows.Select(x => x.SopId).ToList();
+
+                            logger.LogInformation(
+                                "STEP:[2] | {Operation} | SOP rows created. Count: {Count}",
+                                operationName, sopIds.Count);
+                        }
+                        else
+                        {
+                            var sop = await repository.GetTrackedClientSopByIdAsync(
+                                sopId,
+                                request.ClientId,
+                                request.ActivityId,
+                                activeOnly: false,
+                                ct);
+
+                            if (sop is null)
+                            {
+                                return new ClientSopSaveResponseDto();
+                            }
+
+                            mapper.Map(request, sop);
+
+                            sop.ClientName = clientName;
+
+                            sop.UpdatedById = userId;
+                            sop.UpdatedByName = userName;
+                            sop.UpdatedDate = DateTime.Now;
+
+                            var file = files.FirstOrDefault();
+
+                            if (file is not null)
+                            {
+                                var storedPath = await fileStorage.SaveAsync(
+                                    sopFolder,
+                                    $"{Guid.NewGuid():N}.pdf",
+                                    file.Content,
+                                    ct);
+
+                                savedPaths.Add(storedPath);
+
+                                oldPath = sop.SopPath;
+
+                                sop.SopName = file.FileName;
+                                sop.SopPath = storedPath;
+                            }
+
+                            await unitOfWork.SaveChangesAsync(ct);
+
+                            sopIds.Add(sop.SopId);
+
+                            logger.LogInformation(
+                                "STEP:[2] | {Operation} | SOP updated. SopId: {SopId}",
+                                operationName, sop.SopId);
+                        }
+                    }
+                    catch
+                    {
+                        // Remove newly saved files if database operation fails.
+                        foreach (var path in savedPaths)
+                        {
+                            fileStorage.Delete(path);
+                        }
+
+                        throw;
+                    }
+
+                    // Delete old file only after successful database commit.
+                    if (oldPath is not null)
+                    {
+                        fileStorage.Delete(oldPath);
+                    }
+
+                    return new ClientSopSaveResponseDto
+                    {
+                        SopIds = sopIds,
+                        IsCreated = isCreated
+                    };
+                },
+                resultHandler: data =>
+                {
+                    if (data.SopIds.Count == 0)
+                    {
+                        return ServiceResultInfo<ClientSopSaveResponseDto>
+                            .ErrorResult(
+                                "Client or SOP not found.",
+                                HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientSopSaveResponseDto>
+                        .SuccessResult(
+                            data.IsCreated
+                                ? "SOP added successfully."
+                                : "SOP updated successfully.",
+                            data,
+                            data.IsCreated
+                                ? HttpStatusCode.Created
+                                : HttpStatusCode.OK);
+                },
+                logger: logger,
+                operationName: operationName,
+                logContext: new { SopId = sopId, request.ClientId },
+                cancellationToken: cancellationToken);
+        }
+
+        public async Task<ServiceResultInfo<ClientSopResponseDto>> GetClientSopByIdAsync(
+    int sopId,
+    CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientSopResponseDto>(
+                dbCall: ct => repository.GetClientSopByIdAsync(sopId, ct)!,
+                resultHandler: data =>
+                {
+                    if (data is null)
+                    {
+                        return ServiceResultInfo<ClientSopResponseDto>
+                            .ErrorResult(
+                                "SOP not found.",
+                                HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientSopResponseDto>
+                        .SuccessResult(
+                            "SOP retrieved successfully.",
+                            data);
+                },
+                logger: logger,
+                operationName: nameof(GetClientSopByIdAsync),
+                logContext: new { SopId = sopId },
+                cancellationToken: cancellationToken);
+        }
+
+        public async Task<ServiceResultInfo<List<ClientSopResponseDto>>> GetClientSopByClientIdAsync(
+    int clientId,
+    bool includeInactive = false,
+    CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: ct => repository.GetClientSopsAsync(
+                    clientId, includeInactive, ct),
+                resultHandler: data =>
+                    ServiceResultInfo<List<ClientSopResponseDto>>
+                        .SuccessResult(
+                            "SOPs retrieved successfully.",
+                            data),
+                logger: logger,
+                operationName: nameof(GetClientSopByClientIdAsync),
+                logContext: new
+                {
+                    ClientId = clientId,
+                    IncludeInactive = includeInactive
+                },
+                cancellationToken: cancellationToken);
+        }
+
+        public async Task<ServiceResultInfo<ClientSopDeleteResponseDto>> ClientSopDeleteAsync(
+    int sopId,
+    int clientId,
+    int userId,
+    string userName,
+    CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(ClientSopDeleteAsync);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async ct =>
+                {
+                    var sop = await repository.GetTrackedClientSopByIdAsync(
+                        sopId,
+                        clientId,
+                        activityId: null,
+                        activeOnly: true,
+                        ct);
+
+                    if (sop is null)
+                    {
+                        return new ClientSopDeleteResponseDto
+                        {
+                            SopId = 0
+                        };
+                    }
+
+                    // Soft delete. Keep the physical PDF.
+                    sop.Active = 0;
+
+                    sop.UpdatedById = userId;
+                    sop.UpdatedByName = userName.Trim();
+                    sop.UpdatedDate = DateTime.Now;
+
+                    int affectedRows = await unitOfWork.SaveChangesAsync(ct);
+
+                    logger.LogInformation(
+                        "STEP:[1] | {Operation} | SOP deactivated. SopId: {SopId}, AffectedRows: {AffectedRows}",
+                        operationName, sop.SopId, affectedRows);
+
+                    return new ClientSopDeleteResponseDto
+                    {
+                        SopId = sop.SopId
+                    };
+                },
+                resultHandler: data =>
+                {
+                    if (data.SopId <= 0)
+                    {
+                        return ServiceResultInfo<ClientSopDeleteResponseDto>
+                            .ErrorResult(
+                                "SOP not found.",
+                                HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientSopDeleteResponseDto>
+                        .SuccessResult(
+                            "SOP deleted successfully.",
+                            data);
+                },
+                logger: logger,
+                operationName: operationName,
+                logContext: new { SopId = sopId, ClientId = clientId },
+                cancellationToken: cancellationToken);
+        }
+
+        public async Task<ServiceResultInfo<ClientFileStreamDto>> GetClientSopFileAsync(
+    int sopId,
+    CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientFileStreamDto>(
+                dbCall: async ct =>
+                {
+                    var sop = await repository.GetClientSopByIdAsync(sopId, ct);
+
+                    if (sop?.SopPath is null)
+                    {
+                        return null!;
+                    }
+
+                    var stream = fileStorage.OpenRead(sop.SopPath);
+
+                    if (stream is null)
+                    {
+                        return null!;
+                    }
+
+                    return new ClientFileStreamDto
+                    {
+                        Content = stream,
+                        FileName = sop.SopName ?? $"SOP_{sop.SopId}.pdf"
+                    };
+                },
+                resultHandler: data =>
+                {
+                    if (data is null)
+                    {
+                        return ServiceResultInfo<ClientFileStreamDto>
+                            .ErrorResult(
+                                "SOP file not found.",
+                                HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientFileStreamDto>
+                        .SuccessResult(
+                            "SOP file retrieved successfully.",
+                            data);
+                },
+                logger: logger,
+                operationName: nameof(GetClientSopFileAsync),
+                logContext: new { SopId = sopId },
+                cancellationToken: cancellationToken);
+        }
+
+
     }
 }

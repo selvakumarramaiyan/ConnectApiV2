@@ -19,10 +19,14 @@ namespace Connect.Application.DTOs.Requests
 
         [Required(ErrorMessage = "EffDate is required.")]
         public DateTime? EffDate { get; set; }
-       
+
         [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "FTE must be a positive number.")]
         public decimal? Fte { get; set; }
 
-     
+        public int Active { get; set; } = 1;
+
+        public DateTime? TermDate { get; set; }
+
+
     }
 }

@@ -23,6 +23,7 @@ namespace Connect.Domain.Entities
         public DateTime? SubprocessUpdatedDate { get; set; }
         public string? StdTime { get; set; }
         public DateTime? EffDate { get; set; }
+        public DateTime? TermDate { get; set; }
         public int? IsStdTime { get; set; }
         public int? IsGoverance { get; set; }
         public int? BulkTime { get; set; }

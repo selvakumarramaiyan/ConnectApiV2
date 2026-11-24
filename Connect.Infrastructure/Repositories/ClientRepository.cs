@@ -14,7 +14,7 @@ using System.Linq.Expressions;
 
 namespace Connect.Infrastructure.Repositories
 {
-    public sealed class ClientRepository(ConnectDBContext context, ILogger<ClientRepository> logger , IMapper mapper) : IClientRepository
+    public sealed class ClientRepository(ConnectDBContext context, ILogger<ClientRepository> logger, IMapper mapper) : IClientRepository
     {
         public async Task AddAsync(Client client, CancellationToken cancellationToken = default)
         {
@@ -82,7 +82,7 @@ namespace Connect.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-       
+
         public async Task AddClientCompiledAsync(ClientCompiled compiled, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | AddClientCompiledAsync | Adding client compiled entity.");
@@ -135,7 +135,7 @@ namespace Connect.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-       
+
         public Task<ClientSubProcessResponseDto?> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetClientCompiledSubProcessByIdAsync | CompiledId: {CompiledId}", compiledId);
@@ -362,7 +362,7 @@ namespace Connect.Infrastructure.Repositories
                 .ProjectTo<ClientOtherDocResponseDto>(mapper.ConfigurationProvider)
                 .ToListAsync(cancellationToken);
         }
-        public async Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(int page, int pageSize,string? search, string? sortBy,  string? sortDirection, CancellationToken cancellationToken = default)
+        public async Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "Fetching demo grid. Page: {Page}, PageSize: {PageSize}",
@@ -419,8 +419,22 @@ namespace Connect.Infrastructure.Repositories
                         : new ActionHideWhenDto
                         {
                             Field = x.HideWhenField,
-                            Value =  x.HideWhenEquals
+                            Value = x.HideWhenEquals
                         }
+                }).ToList();
+                // Result 5: Grid filters
+                var filterRows = (await result.ReadAsync<GridFilterRow>())
+                    .ToList();
+
+                var filters = filterRows.Select(x => new GridFilterDto
+                {
+                    Field = x.Field,
+                    Label = x.Label,
+                    InputType = x.InputType,
+                    Format = x.Format,
+                    DropdownFunction = x.DropdownFunction,
+                    IsRequired = x.IsRequired,
+                    DefaultValue = x.DefaultValue
                 }).ToList();
 
                 return new PagedResponseDto<ClientDemographicsResponseDto>
@@ -428,10 +442,11 @@ namespace Connect.Infrastructure.Repositories
                     Items = items,
                     Columns = columns,
                     Actions = actions,
+                    Filters = filters,
                     Page = page,
                     PageSize = pageSize,
                     TotalCount = totalCount
-                 
+
                 };
             }
             catch (Exception ex)
@@ -446,8 +461,75 @@ namespace Connect.Infrastructure.Repositories
             }
         }
 
-    
 
+        public async Task AddClientSopAsync(
+    ClientSop sop,
+    CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | AddClientSopAsync | Adding SOP entity.");
+
+            await context.ClientSops.AddAsync(sop, cancellationToken);
+        }
+        public Task<ClientSop?> GetTrackedClientSopByIdAsync(
+    int sopId,
+    int clientId,
+    int? activityId,
+    bool activeOnly,
+    CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetTrackedClientSopByIdAsync | SopId: {SopId}, ClientId: {ClientId}, ActivityId: {ActivityId}, ActiveOnly: {ActiveOnly}",
+                sopId, clientId, activityId, activeOnly);
+
+            var query = context.ClientSops
+                .Where(x => x.SopId == sopId && x.ClientId == clientId);
+
+            if (activityId.HasValue)
+            {
+                query = query.Where(x => x.ActivityId == activityId);
+            }
+
+            if (activeOnly)
+            {
+                query = query.Where(x => x.Active == 1);
+            }
+
+            return query.FirstOrDefaultAsync(cancellationToken);
+        }
+
+        public Task<ClientSopResponseDto?> GetClientSopByIdAsync(
+    int sopId,
+    CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientSopByIdAsync | SopId: {SopId}", sopId);
+
+            return context.ClientSops
+                .AsNoTracking()
+                .Where(x => x.SopId == sopId && x.Active == 1)
+                .ProjectTo<ClientSopResponseDto>(mapper.ConfigurationProvider)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        public Task<List<ClientSopResponseDto>> GetClientSopsAsync(
+    int clientId,
+    bool includeInactive,
+    CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientSopsAsync | ClientId: {ClientId}, IncludeInactive: {IncludeInactive}",
+                clientId, includeInactive);
+
+            return context.ClientSops
+                .AsNoTracking()
+                .Where(x => x.ClientId == clientId)
+                .Where(x => includeInactive || x.Active == 1)
+                .OrderByDescending(x => x.CreatedDate)
+                .ThenByDescending(x => x.SopId)
+                .ProjectTo<ClientSopResponseDto>(mapper.ConfigurationProvider)
+                .ToListAsync(cancellationToken);
+        }
 
     }
 }
