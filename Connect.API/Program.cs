@@ -236,7 +236,7 @@ try
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi().AllowAnonymous();
-        app.MapScalarApiReference().AllowAnonymous();
+        app.MapScalarApiReference("/scalar").AllowAnonymous();
     }
 
     // HTTP Request Pipeline
