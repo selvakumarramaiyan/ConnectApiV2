@@ -48,9 +48,7 @@ namespace Connect.API.Controllers
 
         [HttpDelete("{id:int}")]
         [Authorize(Roles = "500")]
-        public async Task<IActionResult> DeleteAsync(
-            [FromRoute, Range(1, int.MaxValue)] int id,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> DeleteAsync([FromRoute, Range(1, int.MaxValue)] int id,CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | DeleteAsync | Request received. Id: {Id}", id);
 

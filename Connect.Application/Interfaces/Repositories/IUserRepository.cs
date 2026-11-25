@@ -9,8 +9,10 @@ namespace Connect.Application.Interfaces.Repositories
     {     
         Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default);
         // New EF Core methods
-        Task<PagedResponseDto<UserResponseDto>> GetGridAsync( int page,int pageSize,string? search,string? sortBy,string? sortDirection, CancellationToken cancellationToken = default);        Task<USERS_MASTERS?> GetUserByValueAsync(string UserInput, CancellationToken cancellationToken = default);
+        Task<PagedResponseDto<UserResponseDto>> GetGridAsync( int page,int pageSize,string? search,string? sortBy,string? sortDirection, bool? Active = true, CancellationToken cancellationToken = default); 
+        Task<USERS_MASTERS?> GetUserByValueAsync(string UserInput, CancellationToken cancellationToken = default);
         Task<bool> UsernameExistsAsync(string username, CancellationToken cancellationToken = default);
+        Task<USERS_MASTERS?> GetUserByIdAsync(int userId, CancellationToken ct);
         Task<bool> EmailExistsAsync( string email,int? excludeUserId = null, CancellationToken cancellationToken = default);
         Task SaveUserWithReportingManagerAsync(USERS_MASTERS user,int reportingManagerId,bool isNew, CancellationToken cancellationToken = default);
         Task<bool> DeleteUserAsync(int userId, CancellationToken cancellationToken = default);

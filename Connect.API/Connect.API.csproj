@@ -32,6 +32,7 @@
 
   <ItemGroup>
     <Folder Include="wwwroot\learn-hub\soft-skills\email-etiquette\" />
+    <Folder Include="wwwroot\learn-hub\soft-skills\usa-introduction\" />
   </ItemGroup>
 
 </Project>

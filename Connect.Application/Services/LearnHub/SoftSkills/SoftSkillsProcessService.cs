@@ -163,5 +163,110 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
                 },
                 cancellationToken: cancellationToken);
         }
+
+
+
+        public async Task<ServiceResultInfo<SoftSkillsProcessDeleteResultDto>>
+            DeleteProcessAsync(
+                int vId,
+                CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(DeleteProcessAsync);
+
+            // STEP 1: Validate Process ID
+            if (vId <= 0)
+            {
+                _logger.LogWarning(
+                    "VALIDATION FAILED | {Operation} | Invalid VId: {VId}",
+                    operationName,
+                    vId);
+
+                return ServiceResultInfo<SoftSkillsProcessDeleteResultDto>
+                    .ErrorResult(
+                        "Invalid Process ID.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            _logger.LogInformation(
+                "STEP:[1] | {Operation} | Validation completed. VId: {VId}",
+                operationName,
+                vId);
+
+            // STEP 2: Execute repository operation
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async ct =>
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    // Soft delete using EF Core
+                    bool isDeleted = await _repository.DeleteProcessAsync(
+                        vId,
+                        ct);
+
+                    if (isDeleted)
+                    {
+                        _logger.LogInformation(
+                            "STEP:[2] | {Operation} | Process deactivated. VId: {VId}",
+                            operationName,
+                            vId);
+
+                        return new SoftSkillsProcessDeleteResultDto
+                        {
+                            VId = vId,
+                            IsDeleted = true
+                        };
+                    }
+
+                    // Check whether the Process exists
+                    bool exists = await _repository.ProcessExistsAsync(
+                        vId,
+                        ct);
+
+                    _logger.LogWarning(
+                        "STEP:[2] | {Operation} | Delete unsuccessful. VId: {VId}, Exists: {Exists}",
+                        operationName,
+                        vId,
+                        exists);
+
+                    return new SoftSkillsProcessDeleteResultDto
+                    {
+                        VId = vId,
+                        IsDeleted = false,
+                        ProcessExists = exists
+                    };
+                },
+
+                // STEP 3: Prepare API response
+                resultHandler: data =>
+                {
+                    if (!data.IsDeleted)
+                    {
+                        return ServiceResultInfo<SoftSkillsProcessDeleteResultDto>
+                            .ErrorResult(
+                                data.ProcessExists
+                                    ? "Process is already inactive."
+                                    : "Process not found.",
+                                data.ProcessExists
+                                    ? HttpStatusCode.Conflict
+                                    : HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<SoftSkillsProcessDeleteResultDto>
+                        .SuccessResult(
+                            "Process deleted successfully.",
+                            data,
+                            HttpStatusCode.OK);
+                },
+
+                logger: _logger,
+                operationName: operationName,
+                logContext: new
+                {
+                    VId = vId
+                },
+                cancellationToken: cancellationToken);
+        }
+
+
     }
 }

@@ -27,7 +27,8 @@ namespace Connect.Infrastructure.Data
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
         public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
-        public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();
+        public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();            
+        public DbSet<ClientSop> ClientSops => Set<ClientSop>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -182,6 +183,7 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.SubprocessUpdatedDate).HasColumnName("Subprocess_Updateddate").HasColumnType("datetime");
                 entity.Property(x => x.StdTime).HasColumnName("Std_Time").HasColumnType("varchar(max)");
                 entity.Property(x => x.EffDate).HasColumnName("Eff_Date").HasColumnType("datetime");
+                entity.Property(x => x.TermDate).HasColumnName("TermDate").HasColumnType("datetime");
                 entity.Property(x => x.Fte).HasColumnName("FTE").HasPrecision(18, 2);
                 entity.Property(x => x.ContactName).HasMaxLength(500);
                 entity.Property(x => x.Pa).HasColumnName("PA").HasMaxLength(50);
@@ -282,27 +284,53 @@ namespace Connect.Infrastructure.Data
 
                 entity.ToTable("TBL_CAPA_ERROR_MASTER", "Conn");
                 entity.HasKey(x => x.ErrorId);
-                entity.Property(x => x.ErrorId)
-                    .ValueGeneratedOnAdd();
-                entity.Property(x => x.ErrorName)
-                    .HasMaxLength(200)
-                    .IsRequired();
-                entity.Property(x => x.ParentErrorId)
-                    .IsRequired(false);
-                entity.Property(x => x.SortOrder)
-                    .HasDefaultValue(0)
-                    .IsRequired();
-                entity.Property(x => x.Active)
-                    .HasDefaultValue(true)
-                    .IsRequired();
-                entity.Property(x => x.CreatedDate)
-                    .HasDefaultValueSql("GETDATE()")
-                    .IsRequired();
-                entity.HasOne(x => x.ParentError)
-                    .WithMany(x => x.ChildErrors)
-                    .HasForeignKey(x => x.ParentErrorId)
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT");
+                entity.Property(x => x.ErrorId).ValueGeneratedOnAdd();
+                entity.Property(x => x.ErrorName).HasMaxLength(200).IsRequired();
+                entity.Property(x => x.ParentErrorId).IsRequired(false);
+                entity.Property(x => x.SortOrder).HasDefaultValue(0).IsRequired();
+                entity.Property(x => x.Active).HasDefaultValue(true).IsRequired();
+                entity.Property(x => x.CreatedDate).HasDefaultValueSql("GETDATE()").IsRequired();
+                entity.HasOne(x => x.ParentError).WithMany(x => x.ChildErrors).HasForeignKey(x => x.ParentErrorId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT");
+            });
+            modelBuilder.Entity<TdsMenuListMaster>(entity =>
+            {
+                entity.ToTable("TBL_TDS_MenuLists_Master", "dbo");
+                entity.HasKey(x => x.VId);
+                entity.Property(x => x.VId).HasColumnName("VId").ValueGeneratedOnAdd();
+                entity.Property(x => x.Training).HasMaxLength(200);
+                entity.Property(x => x.ProcessTraining);
+                entity.Property(x => x.Path).HasMaxLength(1000);
+                entity.Property(x => x.VideoId).HasMaxLength(200);
+                entity.Property(x => x.VFlag);
+                entity.Property(x => x.OrderId);
+                entity.Property(x => x.ModuleId);
+                entity.Property(x => x.ParentId);
+                entity.Property(x => x.Active);
+            });
+            modelBuilder.Entity<ClientSop>(entity =>
+            {
+                entity.ToTable("TBL_SOP", "Conn");
+                entity.HasKey(x => x.SopId);
+                entity.Property(x => x.SopId).HasColumnName("SOPID").ValueGeneratedOnAdd();
+                entity.Property(x => x.ClientId).HasColumnName("CID");
+                entity.Property(x => x.ClientName).HasColumnName("Client");
+                entity.Property(x => x.ProcessId).HasColumnName("PSID");
+                entity.Property(x => x.ProcessName).HasColumnName("Process");
+                entity.Property(x => x.SubProcessId).HasColumnName("SPID");
+                entity.Property(x => x.SubProcessName).HasColumnName("SubProcess");
+                entity.Property(x => x.ActivityId).HasColumnName("ActivityId");
+                entity.Property(x => x.ActivityName).HasColumnName("ActivityName");
+                entity.Property(x => x.SopName).HasColumnName("SOPName");
+                entity.Property(x => x.SopPath).HasColumnName("SOPPath");
+                entity.Property(x => x.CreatedDate).HasColumnName("CreatedDate");
+                entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
+                entity.Property(x => x.CreatedByName).HasColumnName("CreatedByName");
+                entity.Property(x => x.UpdatedDate).HasColumnName("UpdatedDate");
+                entity.Property(x => x.UpdatedById).HasColumnName("UpdatedByID");
+                entity.Property(x => x.UpdatedByName).HasColumnName("UpdatedByName");
+                entity.Property(x => x.TermDate).HasColumnName("TermDate");
+                entity.Property(x => x.Active).HasColumnName("Active");
+
             });
         }
     }

@@ -1,10 +1,12 @@
 ﻿using Connect.API.Extensions;
+using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
-using Connect.Application.Common.Models;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace Connect.API.Controllers
 {
@@ -12,8 +14,8 @@ namespace Connect.API.Controllers
     [ApiController]
     public class ClientsController(IClientService clientService, ILogger<ClientsController> logger) : ControllerBase
     {
-        private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
-        private string ActorUsername => User.FindFirst("UniqueName")?.Value ?? string.Empty;
+        private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
+        private string ActorUsername => User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
 
         [HttpPost]
         [Authorize(Roles = "500")]
@@ -38,7 +40,7 @@ namespace Connect.API.Controllers
 
         [HttpDelete("{clientId:int}")]
         [Authorize(Roles = "500")]
-        public async Task<IActionResult> ClientDeleteAsync( [FromQuery] int clientId, CancellationToken cancellationToken)
+        public async Task<IActionResult> ClientDeleteAsync( [FromRoute] int clientId, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientDeleteAsync | Request received. ClientId: {ClientId}",  clientId);
 
@@ -47,8 +49,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet]
-        //[AllowAnonymous]
+        [HttpGet]       
         [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetAllAsync( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,  [FromQuery] string? sortBy = "ClientName",[FromQuery] string? sortDirection = "asc",  CancellationToken cancellationToken = default)
         {
@@ -491,6 +492,144 @@ namespace Connect.API.Controllers
         }
 
 
+        [HttpPost("sops")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(104_857_600)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> ClientSopUpsertAsync(
+    [FromForm] ClientSopCreateForm form,
+    CancellationToken cancellationToken)
+        {
+            logger.LogInformation(
+                "STEP:[1] | ClientSopUpsertAsync | Request received. ClientId: {ClientId}, Files: {FileCount}",
+                form.ClientId, form.Files.Count);
+
+            var files = ToFiles(form.Files);
+
+            try
+            {
+                var result = await clientService.ClientSopUpsertAsync(
+                    form,
+                    files,
+                    0,
+                    ActorUserId,
+                    ActorUsername,
+                    cancellationToken);
+
+                return result.ToActionResult();
+            }
+            finally
+            {
+                foreach (var file in files)
+                    await file.Content.DisposeAsync();
+            }
+        }
+
+        [HttpPut("sops/{sopId:int}")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(104_857_600)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 104_857_600)]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> ClientSopUpdateAsync(
+    [FromRoute, Range(1, int.MaxValue)] int sopId,
+    [FromForm] ClientSopUpdateForm form,
+    CancellationToken cancellationToken)
+        {
+            logger.LogInformation(
+                "STEP:[1] | ClientSopUpdateAsync | Request received. SopId: {SopId}, ClientId: {ClientId}",
+                sopId, form.ClientId);
+
+            var files = form.File is null
+                ? []
+                : ToFiles([form.File]);
+
+            try
+            {
+                var result = await clientService.ClientSopUpsertAsync(
+                    form,
+                    files,
+                    sopId,
+                    ActorUserId,
+                    ActorUsername,
+                    cancellationToken);
+
+                return result.ToActionResult();
+            }
+            finally
+            {
+                foreach (var file in files)
+                    await file.Content.DisposeAsync();
+            }
+        }
+
+        [HttpGet("sops/{sopId:int}")]
+        public async Task<IActionResult> GetClientSopByIdAsync(
+    [FromRoute, Range(1, int.MaxValue)] int sopId,
+    CancellationToken cancellationToken)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientSopByIdAsync | Request received. SopId: {SopId}",
+                sopId);
+
+            var result = await clientService.GetClientSopByIdAsync(
+                sopId,
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+        [HttpGet("{clientId:int}/sops")]
+        public async Task<IActionResult> GetClientSopByClientIdAsync(
+    [FromRoute, Range(1, int.MaxValue)] int clientId,
+    [FromQuery] bool includeInactive = false,
+    CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientSopByClientIdAsync | Request received. ClientId: {ClientId}, IncludeInactive: {IncludeInactive}",
+                clientId, includeInactive);
+
+            var result = await clientService.GetClientSopByClientIdAsync(
+                clientId,
+                includeInactive,
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpDelete("sops/{sopId:int}")]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> ClientSopDeleteAsync(
+    [FromRoute, Range(1, int.MaxValue)] int sopId,
+    [FromQuery, Range(1, int.MaxValue)] int clientId,
+    CancellationToken cancellationToken)
+        {
+            logger.LogInformation(
+                "STEP:[1] | ClientSopDeleteAsync | Request received. SopId: {SopId}, ClientId: {ClientId}",
+                sopId, clientId);
+
+            var result = await clientService.ClientSopDeleteAsync(
+                sopId,
+                clientId,
+                ActorUserId,
+                ActorUsername,
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+
+        [HttpGet("sops/{sopId:int}/file")]
+        public async Task<IActionResult> GetClientSopFileAsync([FromRoute, Range(1, int.MaxValue)] int sopId, CancellationToken cancellationToken)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientSopFileAsync | Request received. SopId: {SopId}",
+                sopId);
+
+            return InlinePdf(
+                await clientService.GetClientSopFileAsync(
+                    sopId,
+                    cancellationToken));
+        }
         //Helper Method -----------------------------------------------------------
 
         private IActionResult InlinePdf(ServiceResultInfo<ClientFileStreamDto> result)

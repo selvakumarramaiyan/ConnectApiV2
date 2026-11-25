@@ -11,7 +11,7 @@ namespace Connect.Application.Interfaces.Services
             CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<ClientDemographicsResponseDto>> GetByIdAsync(int clientId,
             CancellationToken cancellationToken = default);
-        Task<ServiceResultInfo<ClientDeleteResponseDto>> ClientDeleteAsync( int clientId, int userId, string userName,
+        Task<ServiceResultInfo<ClientDeleteResponseDto>> ClientDeleteAsync(int clientId, int userId, string userName,
            CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<ClientContactSaveResponseDto>> ClientContactUpsertAsync(ClientContactRequestDto request, int ActorUserId, string ActorUsername
@@ -54,7 +54,7 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<ClientActivityDeleteResponseDto>> ClientActivityDeleteAsync(int aid, int clientId, int userId,
             CancellationToken cancellationToken = default);
 
-        Task<ServiceResultInfo<ClientSowSaveResponseDto>> ClientSowUpsertAsync(ClientSowRequestDto request, IReadOnlyList<ClientFileDto> files, int SowID , int userID, string Username, CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<ClientSowSaveResponseDto>> ClientSowUpsertAsync(ClientSowRequestDto request, IReadOnlyList<ClientFileDto> files, int SowID, int userID, string Username, CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<ClientSowResponseDto>> GetClientSowByIdAsync(int sowId, CancellationToken cancellationToken = default);
 
@@ -70,7 +70,7 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<ClientFileStreamDto>> GetClientOtherDocFileAsync(int odsId, CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<ClientMsaSaveResponseDto>> ClientMsaUpsertAsync(ClientMsaRequestDto request,
-    IReadOnlyList<ClientFileDto> files, int msaId, int  userId, string userName, CancellationToken cancellationToken = default);
+    IReadOnlyList<ClientFileDto> files, int msaId, int userId, string userName, CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<ClientMsaResponseDto>> GetClientMsaByIdAsync(int msaId,
             CancellationToken cancellationToken = default);
@@ -82,7 +82,7 @@ namespace Connect.Application.Interfaces.Services
             CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<ClientOtherDocSaveResponseDto>> ClientOtherDocUpsertAsync(ClientOtherDocRequestDto request,
-    IReadOnlyList<ClientFileDto> files,int odsId, int userId, string userName, CancellationToken cancellationToken = default);
+    IReadOnlyList<ClientFileDto> files, int odsId, int userId, string userName, CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<ClientOtherDocResponseDto>> GetClientOtherDocByIdAsync(int odsId,
             CancellationToken cancellationToken = default);
@@ -92,6 +92,34 @@ namespace Connect.Application.Interfaces.Services
 
         Task<ServiceResultInfo<ClientOtherDocDeleteResponseDto>> ClientOtherDocDeleteAsync(int odsId, int clientId, int userId, string userName,
             CancellationToken cancellationToken = default);
-        Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync(int page,int pageSize,string? search, string? sortBy,string? sortDirection,  CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ClientSopSaveResponseDto>> ClientSopUpsertAsync(
+    ClientSopRequestDto request,
+    IReadOnlyList<ClientFileDto> files,
+    int sopId,
+    int userId,
+    string userName,
+    CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ClientSopResponseDto>> GetClientSopByIdAsync(
+            int sopId,
+            CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<List<ClientSopResponseDto>>> GetClientSopByClientIdAsync(
+            int clientId,
+            bool includeInactive = false,
+            CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ClientSopDeleteResponseDto>> ClientSopDeleteAsync(
+            int sopId,
+            int clientId,
+            int userId,
+            string userName,
+            CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ClientFileStreamDto>> GetClientSopFileAsync(
+    int sopId,
+    CancellationToken cancellationToken = default);
     }
 }

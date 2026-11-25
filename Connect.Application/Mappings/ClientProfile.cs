@@ -93,6 +93,20 @@ namespace Connect.Application.Mappings
 
             CreateMap<ClientOtherDocRequestDto, ClientOtherDoc>(MemberList.Source)
                 .ForMember(d => d.OdsId, o => o.Ignore());
+
+
+            CreateMap<ClientSopRequestDto, ClientSop>()
+                .ForMember(dest => dest.SopId, opt => opt.Ignore())
+                .ForMember(dest => dest.ClientName, opt => opt.Ignore())
+                .ForMember(dest => dest.SopName, opt => opt.Ignore())
+                .ForMember(dest => dest.SopPath, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedDate, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedById, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedByName, opt => opt.Ignore())
+                .ForMember(dest => dest.UpdatedDate, opt => opt.Ignore())
+                .ForMember(dest => dest.UpdatedById, opt => opt.Ignore())
+                .ForMember(dest => dest.UpdatedByName, opt => opt.Ignore());
+            CreateMap<ClientSop, ClientSopResponseDto>();
         }
 
         private static string? TrimOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -2,6 +2,7 @@
 using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Requests.LearnHub.SoftSkills;
 using Connect.Application.DTOs.Responses.LearnHub.SoftSkills;
+using Connect.Application.Interfaces;
 using Connect.Application.Interfaces.Repositories.LearnHub.SoftSkills;
 using Connect.Application.Interfaces.Services.LearnHub.SoftSkills;
 using Microsoft.Extensions.Logging;
@@ -12,13 +13,15 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
     public class SoftSkillsModuleService : ISoftSkillsModuleService
     {
         private readonly ISoftSkillsModuleRepository _repository;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<SoftSkillsModuleService> _logger;
 
-        public SoftSkillsModuleService(ISoftSkillsModuleRepository repository,
+        public SoftSkillsModuleService(ISoftSkillsModuleRepository repository, IUnitOfWork unitOfWork,
             ILogger<SoftSkillsModuleService> logger)
         {
             _repository = repository;
             _logger = logger;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<ServiceResultInfo<List<SoftSkillsModuleResponseDto>>> GetModulesAsync(
@@ -41,8 +44,9 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
         }
 
 
-        public async Task<ServiceResultInfo<SoftSkillsModuleSaveResponseDto>> SaveModuleAsync(
-            SoftSkillsModuleRequestDto request, CancellationToken cancellationToken = default)
+
+        public async Task<ServiceResultInfo<SoftSkillsModuleSaveResponseDto>> SaveModuleAsync(SoftSkillsModuleRequestDto request,
+            CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(SaveModuleAsync);
 
@@ -67,9 +71,13 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
             if (string.IsNullOrWhiteSpace(training))
             {
                 return ServiceResultInfo<SoftSkillsModuleSaveResponseDto>
-                    .ErrorResult(
-                        "Module name is required.",
-                        HttpStatusCode.BadRequest);
+                    .ErrorResult("Module name is required.", HttpStatusCode.BadRequest);
+            }
+
+            if (training.Length > 200)
+            {
+                return ServiceResultInfo<SoftSkillsModuleSaveResponseDto>
+                    .ErrorResult("Module name cannot exceed 200 characters.", HttpStatusCode.BadRequest);
             }
 
             bool isCreated = request.VId == 0;
@@ -85,7 +93,7 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
                 SoftSkillsModuleSaveResponseDto>(
                 dbCall: async ct =>
                 {
-                    int vId = await _repository.SaveModuleAsync(
+                    int savedVId = await _repository.SaveModuleAsync(
                         request.VId,
                         request.ProcessId,
                         training,
@@ -94,11 +102,11 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
                     _logger.LogInformation(
                         "STEP:[2] | {Operation} | Saved VId: {VId}",
                         operationName,
-                        vId);
+                        savedVId);
 
                     return new SoftSkillsModuleSaveResponseDto
                     {
-                        VId = vId,
+                        VId = savedVId,
                         IsCreated = isCreated
                     };
                 },
@@ -110,13 +118,13 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
                         _logger.LogWarning(
                             "STEP:[3] | {Operation} | Save failed. VId: {VId}, ProcessId: {ProcessId}",
                             operationName,
-                            data.VId,
+                            request.VId,
                             request.ProcessId);
 
                         return ServiceResultInfo<SoftSkillsModuleSaveResponseDto>
                             .ErrorResult(
-                                "Process or module not found.",
-                                HttpStatusCode.NotFound);
+                                "Unable to save module. Verify the process and module details.",
+                                HttpStatusCode.BadRequest);
                     }
 
                     _logger.LogInformation(
@@ -146,6 +154,128 @@ namespace Connect.Application.Services.LearnHub.SoftSkills
                 },
                 cancellationToken: cancellationToken);
         }
+
+
+
+        public async Task<ServiceResultInfo<SoftSkillsModuleDeleteResponseDto>>
+            DeleteModuleAsync(
+                int vId,
+                CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(DeleteModuleAsync);
+
+            // STEP 1: Validate Module ID
+            if (vId <= 0)
+            {
+                _logger.LogWarning(
+                    "VALIDATION FAILED | {Operation} | Invalid VId: {VId}",
+                    operationName,
+                    vId);
+
+                return ServiceResultInfo<SoftSkillsModuleDeleteResponseDto>
+                    .ErrorResult(
+                        "Invalid Module ID.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            _logger.LogInformation(
+                "STEP:[1] | {Operation} | Validation completed. VId: {VId}",
+                operationName,
+                vId);
+
+            // STEP 2: Retrieve and soft-delete the Module
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<
+                SoftSkillsModuleDeleteResponseDto>(
+                dbCall: async ct =>
+                {
+                    var module = await _repository.GetTrackedModuleByIdAsync(
+                        vId,
+                        ct);
+
+                    if (module is null)
+                    {
+                        _logger.LogWarning(
+                            "STEP:[2] | {Operation} | Module not found. VId: {VId}",
+                            operationName,
+                            vId);
+
+                        return new SoftSkillsModuleDeleteResponseDto
+                        {
+                            VId = vId,
+                            IsDeleted = false,
+                            ModuleExists = false
+                        };
+                    }
+
+                    if (module.Active == 0)
+                    {
+                        _logger.LogWarning(
+                            "STEP:[2] | {Operation} | Module already inactive. VId: {VId}",
+                            operationName,
+                            vId);
+
+                        return new SoftSkillsModuleDeleteResponseDto
+                        {
+                            VId = vId,
+                            IsDeleted = false,
+                            ModuleExists = true
+                        };
+                    }
+
+                    // STEP 3: Soft delete through EF Core tracking
+                    module.Active = 0;
+
+                    int affectedRows = await _unitOfWork.SaveChangesAsync(ct);
+
+                    _logger.LogInformation(
+                        "STEP:[3] | {Operation} | Module deactivated. VId: {VId}, AffectedRows: {AffectedRows}",
+                        operationName,
+                        vId,
+                        affectedRows);
+
+                    return new SoftSkillsModuleDeleteResponseDto
+                    {
+                        VId = vId,
+                        IsDeleted = affectedRows > 0,
+                        ModuleExists = true
+                    };
+                },
+
+                // STEP 4: Prepare ServiceResultInfo response
+                resultHandler: data =>
+                {
+                    if (!data.ModuleExists)
+                    {
+                        return ServiceResultInfo<SoftSkillsModuleDeleteResponseDto>
+                            .ErrorResult(
+                                "Module not found.",
+                                HttpStatusCode.NotFound);
+                    }
+
+                    if (!data.IsDeleted)
+                    {
+                        return ServiceResultInfo<SoftSkillsModuleDeleteResponseDto>
+                            .ErrorResult(
+                                "Module is already inactive or could not be updated.",
+                                HttpStatusCode.Conflict);
+                    }
+
+                    return ServiceResultInfo<SoftSkillsModuleDeleteResponseDto>
+                        .SuccessResult(
+                            "Module deleted successfully.",
+                            data,
+                            HttpStatusCode.OK);
+                },
+
+                logger: _logger,
+                operationName: operationName,
+                logContext: new
+                {
+                    VId = vId
+                },
+                cancellationToken: cancellationToken);
+        }
+
 
     }
 }

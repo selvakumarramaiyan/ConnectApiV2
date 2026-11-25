@@ -43,7 +43,9 @@ namespace Connect.Application.DTOs.Requests
         //public string ConfirmPassword { get; set; } = string.Empty;
     }
 
-    public sealed class UpdateUserRequestDto : UserSaveRequestDtoBase { }
+    public sealed class UpdateUserRequestDto : UserSaveRequestDtoBase {
+        public bool? Active { get; set; }
+    }
 
 
 }

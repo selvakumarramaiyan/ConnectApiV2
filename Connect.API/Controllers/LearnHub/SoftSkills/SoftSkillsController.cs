@@ -77,7 +77,6 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
             return response;
         }
 
-
         [HttpGet("modules")]
         public async Task<IActionResult> GetModules(CancellationToken cancellationToken)
         {
@@ -180,8 +179,6 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
             return response;
         }
 
-
-
         [HttpGet("sidebar")]
         public async Task<IActionResult> GetSidebar(CancellationToken cancellationToken)
         {
@@ -201,27 +198,95 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
             return response;
         }
 
+        [HttpDelete("processes/{vId:int}")]
+        public async Task<IActionResult> DeleteProcess([FromRoute] int vId, CancellationToken cancellationToken)
+        {
+            const string operationName = nameof(DeleteProcess);
+
+            _logger.LogInformation(
+                "START | {Operation} | VId: {VId}",
+                operationName,
+                vId);
+
+            var result = await _processService.DeleteProcessAsync(vId, cancellationToken);
+
+            var response = result.ToActionResult();
+
+            _logger.LogInformation(
+                "END | {Operation} | VId: {VId} | StatusCode: {StatusCode}",
+                operationName,
+                vId,
+                (response as ObjectResult)?.StatusCode);
+
+            return response;
+        }
+
+        [HttpDelete("modules/{vId:int}")]
+        public async Task<IActionResult> DeleteModule([FromRoute] int vId, CancellationToken cancellationToken)
+        {
+            const string operationName = nameof(DeleteModule);
+
+            _logger.LogInformation("START | {Operation} | VId: {VId}", operationName, vId);
+
+            var result = await _moduleService.DeleteModuleAsync(vId, cancellationToken);
+
+            var response = result.ToActionResult();
+
+            _logger.LogInformation("END | {Operation} | VId: {VId} | StatusCode: {StatusCode}",
+                operationName, vId, (response as ObjectResult)?.StatusCode);
+
+            return response;
+        }
+
+        [HttpDelete("subprocesses/{vId:int}")]
+        public async Task<IActionResult> DeleteSubprocess([FromRoute] int vId, CancellationToken cancellationToken)
+        {
+            const string operationName = nameof(DeleteSubprocess);
+
+            _logger.LogInformation("START | {Operation} | VId: {VId}", operationName, vId);
+
+            var result = await _subprocessService.DeleteSubprocessAsync(vId, cancellationToken);
+
+            var response = result.ToActionResult();
+
+            _logger.LogInformation("END | {Operation} | VId: {VId} | StatusCode: {StatusCode}",
+                operationName, vId, (response as ObjectResult)?.StatusCode);
+
+            return response;
+        }
 
         [HttpGet("email-etiquette/slides")]
         public async Task<IActionResult> GetEmailEtiquetteSlides(CancellationToken cancellationToken)
         {
             const string operationName = nameof(GetEmailEtiquetteSlides);
 
-            _logger.LogInformation(
-                "START | {Operation} | Fetching Email Etiquette slides.",
-                operationName);
+            _logger.LogInformation("START | {Operation} | Fetching Email Etiquette slides.", operationName);
 
             var result = await _slideService.GetEmailEtiquetteSlidesAsync(cancellationToken);
 
             var response = result.ToActionResult();
 
-            _logger.LogInformation(
-                "END | {Operation} | StatusCode: {StatusCode}",
-                operationName,
+            _logger.LogInformation("END | {Operation} | StatusCode: {StatusCode}", operationName,
                 (response as ObjectResult)?.StatusCode);
 
             return response;
         }
 
+        [HttpGet("usa-introduction/slides")]
+        public async Task<IActionResult> GetUsaIntroductionSlides(CancellationToken cancellationToken)
+        {
+            const string operationName = nameof(GetUsaIntroductionSlides);
+
+            _logger.LogInformation("START | {Operation} | Fetching USA Introduction slides.", operationName);
+
+            var result = await _slideService.GetUsaIntroductionSlidesAsync(cancellationToken);
+
+            var response = result.ToActionResult();
+
+            _logger.LogInformation("END | {Operation} | StatusCode: {StatusCode}", operationName,
+                (response as ObjectResult)?.StatusCode);
+
+            return response;
+        }
     }
 }

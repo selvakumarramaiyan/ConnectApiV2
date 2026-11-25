@@ -63,4 +63,10 @@
         public int UserId { get; set; }
         public string? FullName { get; set; }     // First_Name + ' ' + Last_Name (the SQL alias was "Username")
     }
+
+    public class UserPhotoDto
+    {
+        public byte[] Content { get; set; } = [];
+        public string ContentType { get; set; } = "application/octet-stream";
+    }
 }

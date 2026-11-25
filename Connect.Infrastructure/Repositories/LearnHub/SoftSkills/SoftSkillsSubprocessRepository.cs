@@ -1,6 +1,8 @@
 ﻿using Connect.Application.DTOs.Responses.LearnHub.SoftSkills;
 using Connect.Application.Interfaces.Repositories.LearnHub.SoftSkills;
+using Connect.Domain.Entities.LearnHub.SoftSkills;
 using Connect.Infrastructure.Data;
+using Connect.Infrastructure.StoredProcedures;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
@@ -69,7 +71,6 @@ namespace Connect.Infrastructure.Repositories.LearnHub.SoftSkills
                 .ToListAsync(cancellationToken);
         }
 
-
         public async Task<SoftSkillsSubprocessResultDto> SaveSubprocessAsync(int vId, int processId, int? moduleId, string training,
             bool isVideo, string? videoId, CancellationToken cancellationToken = default)
         {
@@ -81,18 +82,32 @@ namespace Connect.Infrastructure.Repositories.LearnHub.SoftSkills
             parameters.Add("@Training", training);
             parameters.Add("@IsVideo", isVideo);
             parameters.Add("@VideoId", videoId);
-            parameters.Add("@ResultVId", dbType: DbType.Int32, direction: ParameterDirection.Output);
-            parameters.Add("@ResultCode", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-            await _dapperContext.ExecuteStoredProcedureNonQueryAsync("dbo.sp_Save_TDS_Subprocess_Dig",
-                parameters, cancellationToken);
+            var result = await _dapperContext
+                .ExecuteStoredProcedureSingleAsync<SoftSkillsSubprocessResponseDto>(
+                    StoredProcedureNames.SoftSkills.sp_Save_TDS_Subprocess_Dig,
+                    parameters,
+                    cancellationToken);
 
             return new SoftSkillsSubprocessResultDto
             {
-                VId = parameters.Get<int>("@ResultVId"),
-                ResultCode = parameters.Get<int>("@ResultCode")
+                VId = result?.VId ?? 0,
+                ResultCode = result is not null ? 1 : 0
             };
         }
 
+        public async Task<TdsMenuListMaster?> GetTrackedSubprocessByIdAsync(int vId, CancellationToken cancellationToken = default)
+        {
+            return await _context.TdsMenuListsMaster
+                .AsTracking()
+                .FirstOrDefaultAsync(
+                    x =>
+                        x.VId == vId &&
+                        x.ProcessTraining != null &&
+                        x.ParentId != null &&
+                        x.Path != null &&
+                        x.VFlag != null,
+                    cancellationToken);
+        }
     }
 }
