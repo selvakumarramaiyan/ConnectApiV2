@@ -154,9 +154,9 @@ namespace Connect.Application.Mappings
                 .ForMember(dest => dest.Login_Status,
                     opt => opt.Ignore())
                 .ForMember(src => src.IsMFA,
-                    opt => opt.Ignore())
-                .ForMember(src => src.EmailNotify,
-                    opt => opt.Ignore())
+               opt => opt.MapFrom(src => src.IsMFA))
+           .ForMember(dest => dest.EmailNotify,
+               opt => opt.MapFrom(src => src.EmailNotify))
                 .ForMember(dest => dest.PwdModifiedOn,
                     opt => opt.Ignore())
                 .ForMember(dest => dest.PerUnit,

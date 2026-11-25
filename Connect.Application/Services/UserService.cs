@@ -96,8 +96,8 @@ namespace Connect.Application.Services
 
             if (!isNew)
             {
-                user = await userRepository.GetUserByValueAsync(
-                    userId.ToString(), ct);
+                user = await userRepository.GetUserByIdAsync(
+                    userId, ct);
 
                 if (user is null)
                     return ServiceResultInfo<UserSavedDto>.ErrorResult(
@@ -143,7 +143,10 @@ namespace Connect.Application.Services
                 }
                 else
                 {
-                    mapper.Map(request, user!);
+                    var updateRequest = (UpdateUserRequestDto)request;
+
+                    //user = mapper.Map<USERS_MASTERS>(updateRequest);
+                    mapper.Map(updateRequest, user!);
 
                     if (photoPath is not null)
                         user!.Photo = photoPath;
@@ -274,7 +277,7 @@ namespace Connect.Application.Services
 
             return result;
         }
-        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", bool? Active =true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "STEP:[1] | GetAllUsers | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
@@ -326,7 +329,7 @@ namespace Connect.Application.Services
                 pageSize,
                 search,
                 sortBy,
-                sortDirection,
+                sortDirection, Active,
                 cancellationToken);
 
             logger.LogInformation(
@@ -421,6 +424,43 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<bool>.SuccessResult("Processes updated successfully!", true, HttpStatusCode.NoContent);
         }
+        public async Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | GetManagers | Fetching managers from repository.");
+
+            var managers = await userRepository.GetManagersAsync(cancellationToken);
+
+            logger.LogInformation("STEP:[2] | GetManagers | Managers retrieved. Count: {Count}", managers.Count);
+
+            return ServiceResultInfo<List<UserLookupDto>>
+                .SuccessResult("Managers retrieved successfully.", managers, HttpStatusCode.OK);
+        }
+
+        public async Task<UserPhotoDto?> GetUserPhotoAsync( int userId, CancellationToken ct)
+        {
+            logger.LogInformation(
+                "GetUserPhoto | Request received. UserId: {UserId}",
+                userId);
+
+            if (userId <= 0)
+                return null;
+
+            var user = await userRepository.GetUserByIdAsync(userId, ct);
+
+            if (user is null || string.IsNullOrWhiteSpace(user.Photo))
+                return null;
+
+            var (content, contentType) = await photoStorage.GetAsync(user.Photo, ct);
+
+            if (content is null)
+                return null;
+
+            return new UserPhotoDto
+            {
+                Content = content,
+                ContentType = contentType
+            };
+        }
         //Helper Methods         
         private async Task<bool> SendWelcomeEmailAsync(USERS_MASTERS user, CreateUserRequestDto request, CancellationToken ct)
         {
@@ -460,15 +500,14 @@ namespace Connect.Application.Services
         {
             var fullName = $"{user.First_Name} {user.Last_Name}".Trim();
             // Encrypt User ID
-            var encryptedUserId = PasswordVerifier.EncryptPassword(
-                user.User_ID.ToString()
-            );
+            var encryptedUserId = 
+                user.User_ID.ToString();
 
             // Build Activation URL
             var baseUrl = connectSettings.Value.LoginUrl.TrimEnd('/');
 
             var activationUrl =
-                $"{baseUrl}/Auth/UserActivationAsync" +
+                $"{baseUrl}/set-password" +
                 $"?emailAddress={Uri.EscapeDataString(user.Email ?? string.Empty)}" +
                 $"&userId={Uri.EscapeDataString(encryptedUserId)}";
 

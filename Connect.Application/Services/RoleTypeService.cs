@@ -95,7 +95,6 @@ namespace Connect.Application.Services
                 logContext: new { request.RoleId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<RoleTypeResponseDto>> GetByIdAsync(int roleId, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<RoleTypeResponseDto>(
@@ -116,7 +115,6 @@ namespace Connect.Application.Services
                 logContext: new { RoleId = roleId },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<List<RoleTypeResponseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
@@ -128,7 +126,6 @@ namespace Connect.Application.Services
                 logContext: new { IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-
         public async Task<ServiceResultInfo<RoleTypeDeleteResponseDto>> DeleteAsync(int roleId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(DeleteAsync);

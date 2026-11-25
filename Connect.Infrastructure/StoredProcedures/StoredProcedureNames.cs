@@ -29,8 +29,17 @@
         }
         public static class Clients
         {
-
             public const string SP_GetClientGrid_Dig = "[Conn].[SP_GetClientGrid_Dig]";
+        }
+        public static class CAPA
+        {
+            public const string SP_GetCAPALogGrid_Dig = "[Conn].[SP_GetCAPALogGrid_Dig]";
+        }
+
+        public static class SoftSkills
+        {
+            public const string sp_Save_TDS_Module_Dig = "dbo.sp_Save_TDS_Module_Dig";
+            public const string sp_Save_TDS_Subprocess_Dig = "dbo.sp_Save_TDS_Subprocess_Dig";
         }
     }
 }

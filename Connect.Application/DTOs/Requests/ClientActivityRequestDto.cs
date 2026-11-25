@@ -56,7 +56,13 @@ namespace Connect.Application.DTOs.Requests
         [StringLength(500)] public string? ClientSpocTwo { get; set; }
         [StringLength(500)] public string? ClientSpocThree { get; set; }
 
-       
+        [Required(ErrorMessage = "Active is required.")]
+        [Range(0, 1, ErrorMessage = "Active must be 0 or 1.")]
+        public int Active { get; set; }
+
+        public DateTime? TermDate { get; set; }
+
+
     }
 
   

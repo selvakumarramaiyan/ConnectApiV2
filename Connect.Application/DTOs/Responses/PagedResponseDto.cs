@@ -9,6 +9,7 @@ namespace Connect.Application.DTOs.Responses
     {
         public List<GridColumnDto>? Columns { get; set; }   // NEW
         public List<GridActionDto>? Actions { get; set; }   // NEW
+        public List<GridFilterDto>? Filters { get; set; }
         public IEnumerable<T> Items { get; set; } = Enumerable.Empty<T>();
 
         public int Page { get; set; }
@@ -58,6 +59,7 @@ namespace Connect.Application.DTOs.Responses
 
         /// <summary>default | danger</summary>
         public string Variant { get; set; } = "default";
+        public string? Icon { get; set; }
 
         /// <summary>Hide this action on rows where row[Field] == Value</summary>
         public ActionHideWhenDto? HideWhen { get; set; }
@@ -79,6 +81,29 @@ namespace Connect.Application.DTOs.Responses
         public string? Variant { get; set; }
         public string? HideWhenField { get; set; }
         public object? HideWhenEquals { get; set; }
+        public string? Icon { get; set; }
     }
 
+
+    public class GridFilterRow
+    {
+        public string Field { get; set; } = string.Empty;
+        public string Label { get; set; } = string.Empty;
+        public string InputType { get; set; } = string.Empty;
+        public string? Format { get; set; }
+        public string? DropdownFunction { get; set; }
+        public bool IsRequired { get; set; }
+        public string? DefaultValue { get; set; }
+    }
+
+    public class GridFilterDto
+    {
+        public string Field { get; set; } = string.Empty;
+        public string Label { get; set; } = string.Empty;
+        public string InputType { get; set; } = string.Empty;
+        public string? Format { get; set; }
+        public string? DropdownFunction { get; set; }
+        public bool IsRequired { get; set; }
+        public string? DefaultValue { get; set; }
+    }
 }

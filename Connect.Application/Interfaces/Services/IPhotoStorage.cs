@@ -9,5 +9,6 @@ namespace Connect.Application.Interfaces.Services
     {
         Task<(string? Path, string? Error)> SaveAsync(IFormFile file, CancellationToken ct);
         void Delete(string path);
+        Task<(byte[]? Content, string ContentType)> GetAsync( string path, CancellationToken ct);
     }
 }

@@ -7,11 +7,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Connect.API.Controllers
 {
-        [AllowAnonymous]    
-        [Route("api/roles")]
-        [ApiController]
-        public class RoleTypeController(IRoleTypeService roleTypeService, ILogger<RoleTypeController> logger) : ControllerBase
-        {
+    
+    [Route("api/roles")]
+    [ApiController]
+    [Authorize(Roles = "500")]
+    public class RoleTypeController(IRoleTypeService roleTypeService, ILogger<RoleTypeController> logger) : ControllerBase
+     {
             [HttpPost]
             public async Task<IActionResult> UpsertAsync([FromBody] RoleTypeRequestDto request, CancellationToken cancellationToken)
             {
@@ -21,7 +22,6 @@ namespace Connect.API.Controllers
 
                 return result.ToActionResult();
             }
-
             [HttpGet]
             public async Task<IActionResult> GetAllAsync([FromQuery] bool includeInactive = false, CancellationToken cancellationToken = default)
             {
@@ -31,7 +31,6 @@ namespace Connect.API.Controllers
 
                 return result.ToActionResult();
             }
-
             [HttpGet("{roleId:int}")]
             public async Task<IActionResult> GetByIdAsync([FromRoute, Range(1, int.MaxValue)] int roleId, CancellationToken cancellationToken)
             {
@@ -41,7 +40,6 @@ namespace Connect.API.Controllers
 
                 return result.ToActionResult();
             }
-
             [HttpDelete("{roleId:int}")]
             public async Task<IActionResult> DeleteAsync([FromRoute, Range(1, int.MaxValue)] int roleId, CancellationToken cancellationToken)
             {

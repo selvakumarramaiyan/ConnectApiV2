@@ -61,6 +61,7 @@ namespace Connect.Application.Services
             {
                 var (attempts, isLocked) = await authRepository.RegisterFailedLoginAsync(
            user.User_ID, o.MaxFailedAttempts, cancellationToken);
+                var remainingAttempts = Math.Max(0, o.MaxFailedAttempts - attempts);
 
                 logger.LogWarning(
                     "STEP:[4] | Login | Password verification failed. UserId: {UserId}, FailedAttempts: {Attempts}/{Max}, Locked: {Locked}",
@@ -76,7 +77,7 @@ namespace Connect.Application.Services
                 }
                 logger.LogWarning("STEP:[4] | Login | Password verification failed. UserId: {UserId}", user.User_ID);
                 return ServiceResultInfo<LoginResponseDto>.ErrorResult(
-                    "Invalid username or password.", HttpStatusCode.Unauthorized);
+                     $"Invalid username or password. Failed attempts: {attempts}/{o.MaxFailedAttempts}. Remaining attempts: {remainingAttempts}.", HttpStatusCode.Unauthorized);
             }
 
             logger.LogInformation("STEP:[4] | Login | Password verified. UserId: {UserId}", user.User_ID);
@@ -90,7 +91,7 @@ namespace Connect.Application.Services
 
                 return ServiceResultInfo<LoginResponseDto>.ErrorResult(
                     "Your password has expired. Please reset your password to continue.",
-                    HttpStatusCode.Forbidden);
+                    HttpStatusCode.Unauthorized);
             }
 
             // 5. Apply the security protocol / POSH assessment check.
@@ -285,7 +286,7 @@ namespace Connect.Application.Services
                 request.MfaChallengeId);
 
             var (c, error, code) = await ConsumeOtpAsync(
-                request.MfaChallengeId, request.Otp, MfaPurposes.Login, ct);
+                request.MfaChallengeId, request.Otp.ToString(), MfaPurposes.Login, ct);
 
             if (c is null)
             {
@@ -438,7 +439,7 @@ namespace Connect.Application.Services
 
                
                     // 5a. No OTP yet: create and send the challenge, then stop.
-                    if (request.MfaChallengeId is null || string.IsNullOrWhiteSpace(request.Otp))
+                    if (request.MfaChallengeId is null || request.Otp <=0)
                     {
                         var (challenge, error, code) = await CreateAndSendChallengeAsync(user, MfaPurposes.ChangePassword, cancellationToken);
 
@@ -468,7 +469,7 @@ namespace Connect.Application.Services
 
                     // 5b. OTP supplied: verify it.
                     var (consumed, otpError, otpCode) = await ConsumeOtpAsync(
-                        request.MfaChallengeId.Value, request.Otp, MfaPurposes.ChangePassword, cancellationToken);
+                        request.MfaChallengeId.Value, request.Otp.ToString(), MfaPurposes.ChangePassword, cancellationToken);
 
                     if (consumed is null)
                     {

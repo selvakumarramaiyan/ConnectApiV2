@@ -25,6 +25,8 @@ namespace Connect.Application.DTOs.Requests
         [Range(0, 1, ErrorMessage = "Active must be 0 or 1.")]
         public int Active { get; set; }
 
+        public DateTime? TermDate { get; set; }
+
         [Required(ErrorMessage = "Effective date is required.")]
         public DateTime? EffDate { get; set; }
 

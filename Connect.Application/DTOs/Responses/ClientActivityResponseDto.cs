@@ -20,8 +20,12 @@ namespace Connect.Application.DTOs.Responses
     {
         public int Aid { get; set; }
         public int? ClientId { get; set; }
+        public string? ClientName { get; set; }
         public int? ProcessId { get; set; }
+        public string? ProcessName { get; set; }
+
         public int? SubProcessId { get; set; }
+        public string? SubProcessName { get; set; }
         public int? ActivityId { get; set; }
         public string? ActivityName { get; set; }
         public int? Active { get; set; }
