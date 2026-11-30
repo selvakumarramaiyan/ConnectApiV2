@@ -284,27 +284,13 @@ namespace Connect.Infrastructure.Data
 
                 entity.ToTable("TBL_CAPA_ERROR_MASTER", "Conn");
                 entity.HasKey(x => x.ErrorId);
-                entity.Property(x => x.ErrorId)
-                    .ValueGeneratedOnAdd();
-                entity.Property(x => x.ErrorName)
-                    .HasMaxLength(200)
-                    .IsRequired();
-                entity.Property(x => x.ParentErrorId)
-                    .IsRequired(false);
-                entity.Property(x => x.SortOrder)
-                    .HasDefaultValue(0)
-                    .IsRequired();
-                entity.Property(x => x.Active)
-                    .HasDefaultValue(true)
-                    .IsRequired();
-                entity.Property(x => x.CreatedDate)
-                    .HasDefaultValueSql("GETDATE()")
-                    .IsRequired();
-                entity.HasOne(x => x.ParentError)
-                    .WithMany(x => x.ChildErrors)
-                    .HasForeignKey(x => x.ParentErrorId)
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT");
+                entity.Property(x => x.ErrorId).ValueGeneratedOnAdd();
+                entity.Property(x => x.ErrorName).HasMaxLength(200).IsRequired();
+                entity.Property(x => x.ParentErrorId).IsRequired(false);
+                entity.Property(x => x.SortOrder).HasDefaultValue(0).IsRequired();
+                entity.Property(x => x.Active).HasDefaultValue(true).IsRequired();
+                entity.Property(x => x.CreatedDate).HasDefaultValueSql("GETDATE()").IsRequired();
+                entity.HasOne(x => x.ParentError).WithMany(x => x.ChildErrors).HasForeignKey(x => x.ParentErrorId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CAPA_ERROR_MASTER_PARENT");
             });
             modelBuilder.Entity<TdsMenuListMaster>(entity =>
             {
@@ -323,34 +309,25 @@ namespace Connect.Infrastructure.Data
             });
             modelBuilder.Entity<ClientSop>(entity =>
             {
-                entity.ToTable("TBL_SOP", "dbo");
+                entity.ToTable("TBL_SOP", "Conn");
                 entity.HasKey(x => x.SopId);
-                entity.Property(x => x.SopId)
-            .HasColumnName("SOPID")
-            .ValueGeneratedOnAdd();
-
+                entity.Property(x => x.SopId).HasColumnName("SOPID").ValueGeneratedOnAdd();
                 entity.Property(x => x.ClientId).HasColumnName("CID");
                 entity.Property(x => x.ClientName).HasColumnName("Client");
-
                 entity.Property(x => x.ProcessId).HasColumnName("PSID");
                 entity.Property(x => x.ProcessName).HasColumnName("Process");
-
                 entity.Property(x => x.SubProcessId).HasColumnName("SPID");
                 entity.Property(x => x.SubProcessName).HasColumnName("SubProcess");
-
                 entity.Property(x => x.ActivityId).HasColumnName("ActivityId");
                 entity.Property(x => x.ActivityName).HasColumnName("ActivityName");
-
                 entity.Property(x => x.SopName).HasColumnName("SOPName");
                 entity.Property(x => x.SopPath).HasColumnName("SOPPath");
-
                 entity.Property(x => x.CreatedDate).HasColumnName("CreatedDate");
                 entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
                 entity.Property(x => x.CreatedByName).HasColumnName("CreatedByName");
                 entity.Property(x => x.UpdatedDate).HasColumnName("UpdatedDate");
                 entity.Property(x => x.UpdatedById).HasColumnName("UpdatedByID");
                 entity.Property(x => x.UpdatedByName).HasColumnName("UpdatedByName");
-
                 entity.Property(x => x.TermDate).HasColumnName("TermDate");
                 entity.Property(x => x.Active).HasColumnName("Active");
 

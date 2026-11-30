@@ -143,7 +143,10 @@ namespace Connect.Application.Services
                 }
                 else
                 {
-                    mapper.Map(request, user!);
+                    var updateRequest = (UpdateUserRequestDto)request;
+
+                    //user = mapper.Map<USERS_MASTERS>(updateRequest);
+                    mapper.Map(updateRequest, user!);
 
                     if (photoPath is not null)
                         user!.Photo = photoPath;
@@ -431,6 +434,32 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<List<UserLookupDto>>
                 .SuccessResult("Managers retrieved successfully.", managers, HttpStatusCode.OK);
+        }
+
+        public async Task<UserPhotoDto?> GetUserPhotoAsync( int userId, CancellationToken ct)
+        {
+            logger.LogInformation(
+                "GetUserPhoto | Request received. UserId: {UserId}",
+                userId);
+
+            if (userId <= 0)
+                return null;
+
+            var user = await userRepository.GetUserByIdAsync(userId, ct);
+
+            if (user is null || string.IsNullOrWhiteSpace(user.Photo))
+                return null;
+
+            var (content, contentType) = await photoStorage.GetAsync(user.Photo, ct);
+
+            if (content is null)
+                return null;
+
+            return new UserPhotoDto
+            {
+                Content = content,
+                ContentType = contentType
+            };
         }
         //Helper Methods         
         private async Task<bool> SendWelcomeEmailAsync(USERS_MASTERS user, CreateUserRequestDto request, CancellationToken ct)

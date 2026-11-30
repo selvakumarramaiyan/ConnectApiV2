@@ -19,7 +19,9 @@ namespace Connect.Application.DTOs.Responses
     {
         public int CompiledId { get; set; }
         public int? ClientId { get; set; }
+        public string? ClientName { get; set; }
         public int? ParentId { get; set; }
+        public string? Process { get; set; }
         public string? SubProcess { get; set; }
         public int? Active { get; set; }
         public DateTime? EffDate { get; set; }

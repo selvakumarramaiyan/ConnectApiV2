@@ -8,7 +8,7 @@ using System.Text;
 
 namespace Connect.Infrastructure.Services
 {
-    public sealed class PhotoStorage(IWebHostEnvironment env , IConfiguration configuration) : IPhotoStorage
+    public sealed class PhotoStorage(IWebHostEnvironment env, IConfiguration configuration) : IPhotoStorage
     {
         private const long MaxBytes = 2 * 1024 * 1024;
         private static readonly Dictionary<string, byte[]> Signatures = new()
@@ -49,6 +49,39 @@ namespace Connect.Infrastructure.Services
         {
             var full = Path.Combine(Folder, Path.GetFileName(path));
             if (File.Exists(full)) File.Delete(full);
+        }
+
+        public async Task<(byte[]? Content, string ContentType)> GetAsync( string path, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return (null, "application/octet-stream");
+
+            var relativePath = path.Replace("~/Upload/Emp_Gallery/", "");
+            var fullPath = Path.GetFullPath(Path.Combine(Folder, relativePath));
+
+            // Prevent access outside the employee gallery folder.
+            var folderPath = Path.GetFullPath(Folder)
+                .TrimEnd(Path.DirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+            if (!fullPath.StartsWith(folderPath, StringComparison.OrdinalIgnoreCase))
+                return (null, "application/octet-stream");
+
+            if (!File.Exists(fullPath))
+                return (null, "application/octet-stream");
+
+            var content = await File.ReadAllBytesAsync(fullPath, ct);
+
+            var contentType = Path.GetExtension(fullPath).ToLowerInvariant() switch
+            {
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".gif" => "image/gif",
+                ".webp" => "image/webp",
+                _ => "application/octet-stream"
+            };
+
+            return (content, contentType);
         }
     }
 }

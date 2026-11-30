@@ -18,9 +18,9 @@ namespace Connect.API.Controllers
         [HttpGet]
         //[AllowAnonymous]
         [Authorize(Roles = "500 , 504 , 505")]
-        public async Task<IActionResult> GetAllUsers( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false  ,CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetAllUsers([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false, CancellationToken cancellationToken = default)
         {
-            var result = await userService.GetGridAsync(page, pageSize, search,sortBy,sortDirection, active, cancellationToken);
+            var result = await userService.GetGridAsync(page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
 
             return result.ToActionResult();
         }
@@ -65,7 +65,7 @@ namespace Connect.API.Controllers
         [Authorize(Roles = "500")]
         public async Task<IActionResult> DeleteUser(int userId, CancellationToken cancellationToken)
         {
-            var result = await userService.DeleteUserAsync(userId,  cancellationToken);
+            var result = await userService.DeleteUserAsync(userId, cancellationToken);
 
             return result.ToActionResult();
         }
@@ -161,6 +161,20 @@ namespace Connect.API.Controllers
             var result = await userService.GetManagersAsync(cancellationToken);
 
             return result.ToActionResult();
+        }
+
+        [HttpGet("{userId:int}/photo")]
+        [AllowAnonymous]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetUserPhoto(int userId, CancellationToken ct)
+        {
+            var result = await userService.GetUserPhotoAsync(userId, ct);
+
+            if (result is null)
+                return NotFound("User photo not found.");
+
+            return File(result.Content, result.ContentType);
         }
     }
 }

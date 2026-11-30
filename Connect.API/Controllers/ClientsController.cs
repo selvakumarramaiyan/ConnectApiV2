@@ -49,8 +49,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet]
-        //[AllowAnonymous]
+        [HttpGet]       
         [Authorize(Roles = "500 , 504 , 505")]
         public async Task<IActionResult> GetAllAsync( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,  [FromQuery] string? sortBy = "ClientName",[FromQuery] string? sortDirection = "asc",  CancellationToken cancellationToken = default)
         {
