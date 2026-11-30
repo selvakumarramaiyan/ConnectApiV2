@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using PdfSharp.Fonts;
 using Scalar.AspNetCore;
 using Serilog;
@@ -102,7 +103,56 @@ try
 
     // Controllers and OpenAPI
     builder.Services.AddControllers();
-    builder.Services.AddOpenApi();
+
+    // OPENAPI - JWT BEARER AUTHORIZATION
+    builder.Services.AddOpenApi(options =>
+    {
+        // Add the Bearer security scheme to OpenAPI.
+        options.AddDocumentTransformer(
+            (document, context, cancellationToken) =>
+            {
+                document.Components ??= new OpenApiComponents();
+                document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                document.Components.SecuritySchemes["Bearer"] =
+                    new OpenApiSecurityScheme
+                    {
+                        Type = SecuritySchemeType.Http,
+                        Scheme = "bearer",
+                        BearerFormat = "JWT",
+                        Description =
+                            "Enter your JWT access token."
+                    };
+
+                return Task.CompletedTask;
+            });
+
+        // Apply Bearer authorization to protected endpoints.
+        options.AddOperationTransformer(
+            (operation, context, cancellationToken) =>
+            {
+                var metadata = context.Description.ActionDescriptor.EndpointMetadata;
+
+                // Login and other anonymous endpoints
+                // should not require a JWT.
+                bool allowAnonymous = metadata.OfType<IAllowAnonymous>().Any();
+
+                if (allowAnonymous)
+                {
+                    return Task.CompletedTask;
+                }
+
+                // CONNECT uses an authorization fallback policy,
+                // so all non-anonymous endpoints are protected.
+                operation.Security ??= [];
+                operation.Security.Add(
+                    new OpenApiSecurityRequirement
+                    {
+                        [new OpenApiSecuritySchemeReference("Bearer", context.Document!)] = []
+                    });
+
+                return Task.CompletedTask;
+            });
+    });
 
     // Global Exception Handler
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -168,7 +218,7 @@ try
 
                     ValidAlgorithms = new[]
                     {
-                    SecurityAlgorithms.HmacSha256
+                        SecurityAlgorithms.HmacSha256
                     },
 
                     ClockSkew = TimeSpan.FromSeconds(30),
@@ -178,6 +228,7 @@ try
                 };
         });
 
+    // GLOBAL AUTHORIZATION POLICY
     builder.Services.AddAuthorization(options =>
     {
         options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -244,7 +295,12 @@ try
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi().AllowAnonymous();
-        app.MapScalarApiReference("/scalar").AllowAnonymous();
+
+        app.MapScalarApiReference("/scalar", options =>
+        {
+            options.WithTitle("CONNECT API").WithClassicLayout()
+            .AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication();
+        }).AllowAnonymous();
     }
 
     // HTTP Request Pipeline
