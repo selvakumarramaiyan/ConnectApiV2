@@ -40,6 +40,9 @@
         {
             public const string sp_Save_TDS_Module_Dig = "dbo.sp_Save_TDS_Module_Dig";
             public const string sp_Save_TDS_Subprocess_Dig = "dbo.sp_Save_TDS_Subprocess_Dig";
+            public const string sp_Update_TDS_VideoPlayback_Dig = "dbo.sp_Update_TDS_VideoPlayback_Dig";
+            public const string sp_Complete_TDS_VideoPlayback_Dig = "dbo.sp_Complete_TDS_VideoPlayback_Dig";
+            public const string sp_Get_TDS_VideoCertificateProgress_Dig = "dbo.sp_Get_TDS_VideoCertificateProgress_Dig";
         }
     }
 }

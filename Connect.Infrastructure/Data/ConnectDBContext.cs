@@ -26,6 +26,7 @@ namespace Connect.Infrastructure.Data
 
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
+        public DbSet<TdsVideoPlaybackDig> TdsVideoPlaybacks => Set<TdsVideoPlaybackDig>();
         public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
         public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();            
         public DbSet<ClientSop> ClientSops => Set<ClientSop>();
@@ -332,6 +333,20 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.Active).HasColumnName("Active");
 
             });
+
+
+            modelBuilder.Entity<TdsVideoPlaybackDig>(entity =>
+            {
+                entity.ToTable("TBL_TDS_Video_Playback_Dig", "dbo");
+                entity.HasKey(x => x.PlaybackId);
+                entity.Property(x => x.PlaybackId).ValueGeneratedNever();
+                entity.Property(x => x.DurationSeconds).HasColumnType("float");
+                entity.Property(x => x.LastPosition).HasColumnType("float");
+                entity.Property(x => x.MaxValidatedPosition).HasColumnType("float");
+                entity.Property(x => x.LastHeartbeatUtc).HasColumnType("datetime2(3)");
+                entity.Property(x => x.CreatedOnUtc).HasColumnType("datetime2(3)");
+            });
+
         }
     }
 }

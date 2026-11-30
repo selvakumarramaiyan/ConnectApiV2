@@ -2,10 +2,12 @@ using Connect.API.Middleware;
 using Connect.Application;
 using Connect.Application.Common.Settings;
 using Connect.Infrastructure;
+using Connect.Infrastructure.Services.LearnHub.SoftSkills;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using PdfSharp.Fonts;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -88,6 +90,12 @@ try
     Log.Information("Starting Connect API");
 
     var builder = WebApplication.CreateBuilder(args);
+
+    // PDFSHARP CERTIFICATE FONT CONFIGURATION
+    var certificateFontsPath = Path.Combine(builder.Environment.ContentRootPath,
+            "Assets", "Certificates", "Fonts");
+    GlobalFontSettings.FontResolver = new CertificateFontResolver(certificateFontsPath);
+    Log.Information("PDFsharp certificate fonts initialized successfully."); 
 
     // Serilog Integration with ASP.NET Core ILogger<T>
     builder.Host.UseSerilog();

@@ -8,8 +8,7 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
 {
     [Route("api/[controller]")]
     [ApiController]
-    //[Authorize(Roles = "500")]
-    [AllowAnonymous]
+    [Authorize(Roles = "500, 502")]
     public class SoftSkillsController : ControllerBase
     {
         private readonly ISoftSkillsProcessService _processService;

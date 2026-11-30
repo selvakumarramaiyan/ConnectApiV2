@@ -7,6 +7,20 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Assets\Certificates\Fonts\Certificate-Bold.ttf" />
+    <None Remove="Assets\Certificates\Fonts\Certificate-Regular.ttf" />
+    <None Remove="Assets\Certificates\Fonts\LiberationFonts-LICENSE" />
+    <None Remove="Assets\Certificates\StatesPronunciationCertificateTemplate.pdf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\Certificates\Fonts\Certificate-Bold.ttf" />
+    <Content Include="Assets\Certificates\Fonts\Certificate-Regular.ttf" />
+    <Content Include="Assets\Certificates\Fonts\LiberationFonts-LICENSE" />
+    <Content Include="Assets\Certificates\StatesPronunciationCertificateTemplate.pdf" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
@@ -29,6 +43,14 @@
     <ProjectReference Include="..\Connect.Application\Connect.Application.csproj" />
     <ProjectReference Include="..\Connect.Infrastructure\Connect.Infrastructure.csproj" />
   </ItemGroup>
+
+	<!-- Certificate PDF and font files -->
+	<ItemGroup>
+		<Content Update="Assets\Certificates\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		</Content>
+	</ItemGroup>
 
   <ItemGroup>
     <Folder Include="wwwroot\learn-hub\soft-skills\email-etiquette\" />
