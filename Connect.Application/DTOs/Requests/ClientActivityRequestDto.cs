@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
+﻿using System.ComponentModel.DataAnnotations;
+
 
 namespace Connect.Application.DTOs.Requests
 {
@@ -9,10 +7,6 @@ namespace Connect.Application.DTOs.Requests
     {
         [Range(0, int.MaxValue, ErrorMessage = "Invalid Activity ID.")]
         public int Aid { get; set; }                // 0 = create, > 0 = update
-
-        [Required(ErrorMessage = "Client ID is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "Valid Client ID is required.")]
-        public int ClientId { get; set; }
 
         [Required(ErrorMessage = "Process ID is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Valid Process is required.")]

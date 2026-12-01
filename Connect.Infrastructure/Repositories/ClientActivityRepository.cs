@@ -1,0 +1,117 @@
+﻿using AutoMapper;
+using AutoMapper.QueryableExtensions;
+using Connect.Application.DTOs.Responses;
+using Connect.Application.Interfaces.Repositories;
+using Connect.Domain.Entities;
+using Connect.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+
+namespace Connect.Infrastructure.Repositories
+{
+    public class ClientActivityRepository(ConnectDBContext context, ILogger<ClientActivityRepository> logger, IMapper mapper) : IClientActivityRepository
+    {
+        public async Task AddClientActivityAsync(ActivityMaster activity, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | AddClientActivityAsync | Adding activity entity.");
+
+            await context.Activities.AddAsync(activity, cancellationToken);
+        }
+        public Task<ActivityMaster?> GetTrackedClientActivityByIdAsync(int aid, int clientId, bool activeOnly, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | GetTrackedClientActivityByIdAsync | Aid: {Aid}, ClientId: {ClientId}, ActiveOnly: {ActiveOnly}",
+                aid, clientId, activeOnly);
+
+            return context.Activities
+                .Where(x => x.Aid == aid && x.ClientId == clientId)
+                .Where(x => !activeOnly || x.Active == 1)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+        public Task<ClientActivityResponseDto?> GetClientActivityByIdAsync(int aid, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | GetClientActivityByIdAsync | Aid: {Aid}", aid);
+
+            return context.Activities
+                .AsNoTracking()
+                .Where(x => x.Aid == aid)
+                .ProjectTo<ClientActivityResponseDto>(mapper.ConfigurationProvider)
+                .FirstOrDefaultAsync(cancellationToken);
+        }      
+        public async Task<List<ClientActivityResponseDto>> GetClientActivitiesAsync(int clientId, int? processId, int? subProcessId, bool includeInactive, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientActivitiesAsync | ClientId: {ClientId}, ProcessId: {ProcessId}, SubProcessId: {SubProcessId}, IncludeInactive: {IncludeInactive}",
+                clientId, processId, subProcessId, includeInactive);
+
+            var query =
+                from activity in context.Activities.AsNoTracking()
+
+                // Client join
+                join client in context.Clients.AsNoTracking()
+                    on activity.ClientId equals client.ClientId into clientJoin
+                from client in clientJoin.DefaultIfEmpty()
+
+                    // Process join
+                join process in context.ClientCompiledRecords.AsNoTracking()
+                    on activity.ProcessId equals (int?)process.CompiledId into processJoin
+                from process in processJoin.DefaultIfEmpty()
+
+                    // SubProcess join
+                join subProcess in context.ClientCompiledRecords.AsNoTracking()
+                    on activity.SubProcessId equals (int?)subProcess.CompiledId into subProcessJoin
+                from subProcess in subProcessJoin.DefaultIfEmpty()
+
+                where activity.ClientId == clientId
+                      && (processId == null || activity.ProcessId == processId)
+                      && (subProcessId == null || activity.SubProcessId == subProcessId)
+                      && (includeInactive || activity.Active == 1)
+
+                orderby activity.ProcessId,
+                        activity.SubProcessId,
+                        activity.ActivityName,
+                        activity.Aid
+
+                select new ClientActivityResponseDto
+                {
+                    Aid = activity.Aid,
+
+                    ClientId = activity.ClientId,
+                    ClientName = client != null ? client.ClientName : null,
+
+                    ProcessId = activity.ProcessId,
+                    ProcessName = process != null ? process.Process : null,
+
+                    SubProcessId = activity.SubProcessId,
+                    SubProcessName = subProcess != null
+                        ? subProcess.SubProcess
+                        : null,
+
+                    ActivityId = activity.ActivityId,
+                    ActivityName = activity.ActivityName,
+
+                    Active = activity.Active,
+                    Frequency = activity.Frequency,
+                    Description = activity.Description,
+                    EffDate = activity.EffDate,
+                    SlaTat = activity.SlaTat,
+                    SlaAccuracy = activity.SlaAccuracy,
+                    IsStdTime = activity.IsStdTime,
+                    StdTime = activity.StdTime,
+                    Fte = activity.Fte,
+                    BulkTime = activity.BulkTime,
+                    AuditBilling = activity.AuditBilling,
+                    ClientSpocOne = activity.ClientSpocOne,
+                    ClientSpocTwo = activity.ClientSpocTwo,
+                    ClientSpocThree = activity.ClientSpocThree,
+                    TermDate = activity.TermDate,
+                    AddedById = activity.AddedById,
+                    AddedDate = activity.AddedDate,
+                    UpdatedById = activity.UpdatedById,
+                    UpdatedDate = activity.UpdatedDate
+                };
+
+            return await query.ToListAsync(cancellationToken);
+        }
+    }
+}

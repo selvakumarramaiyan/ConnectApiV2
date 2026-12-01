@@ -9,9 +9,6 @@ namespace Connect.Application.DTOs.Requests
     {
         [Range(0, int.MaxValue, ErrorMessage = "Invalid Sub Process ID.")]
         public int CompiledId { get; set; }        // 0 = create, > 0 = update
-        [Required(ErrorMessage = "Client ID is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "Valid Client ID is required.")]
-        public int ClientId { get; set; }
 
         [Required(ErrorMessage = "Process ID is required.")]
         [Range(1, int.MaxValue, ErrorMessage = "Valid Parent Process is required.")]

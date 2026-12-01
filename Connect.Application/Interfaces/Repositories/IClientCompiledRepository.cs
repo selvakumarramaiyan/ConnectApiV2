@@ -1,0 +1,20 @@
+﻿using Connect.Application.DTOs.Responses;
+using Connect.Domain.Entities;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Connect.Application.Interfaces.Repositories
+{
+    public interface IClientCompiledRepository
+    {
+        Task AddClientCompiledAsync(ClientCompiled compiled, CancellationToken cancellationToken = default);
+        Task<int> GetNextClientCompiledPsidAsync(CancellationToken cancellationToken = default);
+        Task<ClientCompiled?> GetTrackedClientCompiledByIdAsync(int compiledId, int clientId, bool activeOnly, CancellationToken cancellationToken = default);
+        Task<ClientProcessResponseDto?> GetClientCompiledByIdAsync(int compiledId, CancellationToken cancellationToken = default);
+        Task<List<ClientProcessResponseDto>> GetClientCompiledByClientIdAsync(int clientId, bool includeInactive, CancellationToken cancellationToken = default);
+        Task<ClientSubProcessResponseDto?> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default);
+        Task<List<ClientSubProcessResponseDto>> GetClientCompiledSubProcessesAsync(int clientId, int? parentId, bool includeInactive, CancellationToken cancellationToken = default);
+        Task<string?> GetClientCompiledProcessNameAsync(int compiledId, int clientId, CancellationToken cancellationToken = default);
+    }
+}

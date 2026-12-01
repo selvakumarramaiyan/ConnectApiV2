@@ -10,9 +10,6 @@ namespace Connect.Application.DTOs.Requests
         [Range(0, int.MaxValue, ErrorMessage = "Invalid Contact ID.")]
         public int Ccid { get; set; }              // 0 = create, > 0 = update
 
-        [Range(1, int.MaxValue, ErrorMessage = "Valid Client ID is required.")]
-        public int ClientId { get; set; }
-
         [Required(ErrorMessage = "Contact Name is required.")]
         [StringLength(500, ErrorMessage = "Contact Name cannot exceed 500 characters.")]
         public string ContactName { get; set; } = string.Empty;

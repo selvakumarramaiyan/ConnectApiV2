@@ -12,10 +12,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net;
-using System.Reflection;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Connect.Application.Services
 {
@@ -86,10 +82,10 @@ namespace Connect.Application.Services
                         "Username already exists.", HttpStatusCode.Conflict);
             }
 
-            // 4. Self-deactivation guard.
-            if (!isNew && userId == actorUserId)
-                return ServiceResultInfo<UserSavedDto>.ErrorResult(
-                    "You cannot deactivate your own account.", HttpStatusCode.BadRequest);
+            //// 4. Self-deactivation guard.
+            //if (!isNew && userId == actorUserId)
+            //    return ServiceResultInfo<UserSavedDto>.ErrorResult(
+            //        "You cannot deactivate your own account.", HttpStatusCode.BadRequest);
 
             // 5. Load existing user.
             USERS_MASTERS? user = null;
@@ -435,7 +431,6 @@ namespace Connect.Application.Services
             return ServiceResultInfo<List<UserLookupDto>>
                 .SuccessResult("Managers retrieved successfully.", managers, HttpStatusCode.OK);
         }
-
         public async Task<UserPhotoDto?> GetUserPhotoAsync( int userId, CancellationToken ct)
         {
             logger.LogInformation(
