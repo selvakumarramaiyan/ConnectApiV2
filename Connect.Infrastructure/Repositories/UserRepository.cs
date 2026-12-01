@@ -305,20 +305,11 @@ namespace Connect.Infrastructure.Repositories
 
                 logger.LogInformation(
                     "STEP:[2] | GetGridAsync | Executing stored procedure. StoredProcedure: {StoredProcedure}",
-                    StoredProcedureNames.Users.SP_GetUserGrid_Dig);
+                    StoredProcedureNames.Users.SP_GetUserGrid_Dig);      
 
-                using var connection = dapperContext.CreateConnection();
 
-                // Result sets execution
-                DefaultTypeMap.MatchNamesWithUnderscores = true;
+                using var result = await dapperContext.ExecuteStoredProcedureMultipleAsync(StoredProcedureNames.Users.SP_GetUserGrid_Dig, parameters, cancellationToken);
 
-                using var result = await connection.QueryMultipleAsync(
-                    new CommandDefinition(
-                        commandText: StoredProcedureNames.Users.SP_GetUserGrid_Dig,
-                        parameters: parameters,
-                        commandType: CommandType.StoredProcedure,
-                        commandTimeout: 30,
-                        cancellationToken: cancellationToken));
 
                 // Result 1: User records
                 var userDtos = (await result.ReadAsync<UserResponseDto>())

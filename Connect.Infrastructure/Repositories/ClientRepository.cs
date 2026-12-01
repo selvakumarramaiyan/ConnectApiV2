@@ -71,15 +71,9 @@ namespace Connect.Infrastructure.Repositories
                     "STEP:[2] | GetGridAsync | Executing stored procedure. StoredProcedure: {StoredProcedure}",
                     StoredProcedureNames.Clients.SP_GetClientGrid_Dig);
 
-                using var connection = dapperContext.CreateConnection();
+               
+                using var result = await dapperContext.ExecuteStoredProcedureMultipleAsync(StoredProcedureNames.Clients.SP_GetClientGrid_Dig, parameters, cancellationToken);
 
-                using var result = await connection.QueryMultipleAsync(
-                    new CommandDefinition(
-                        commandText: StoredProcedureNames.Clients.SP_GetClientGrid_Dig,
-                        parameters: parameters,
-                        commandType: CommandType.StoredProcedure,
-                        commandTimeout: 30,
-                        cancellationToken: cancellationToken));
 
                 // Result 1: Client records
                 var items = (await result.ReadAsync<ClientDemographicsResponseDto>())
