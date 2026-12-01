@@ -34,6 +34,16 @@ namespace Connect.Infrastructure
                 .AsMatchingInterface()
                 .WithScopedLifetime());
 
+            // Scrutor - Automatic Infrastructure Service Registration
+            services.Scan(scan => scan
+                .FromAssemblyOf<UserRepository>()
+                .AddClasses(classes => classes
+                    .Where(type =>
+                        type.Name.EndsWith("Service") &&
+                        !type.IsAbstract))
+                .AsMatchingInterface()
+                .WithScopedLifetime());
+
             // Security Registration
             services.AddScoped<IPasswordVerifier, PasswordVerifier>();
 

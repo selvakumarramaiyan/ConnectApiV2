@@ -22,6 +22,11 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
+
+	<ItemGroup>
+	  <Compile Remove="Services\LearnHub\SoftSkills\ISoftSkillsCertificateService.cs" />
+	  <Compile Remove="Services\LearnHub\SoftSkills\SoftSkillsCertificateService.cs" />
+	</ItemGroup>
 	
   <ItemGroup>
     <ProjectReference Include="..\Connect.Domain\Connect.Domain.csproj" />
