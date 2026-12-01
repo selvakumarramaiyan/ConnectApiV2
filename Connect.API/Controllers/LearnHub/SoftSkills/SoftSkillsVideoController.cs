@@ -1,5 +1,4 @@
-﻿
-using Connect.API.Extensions;
+﻿using Connect.API.Extensions;
 using Connect.Application.DTOs.Requests.LearnHub.SoftSkills.Video;
 using Connect.Application.Interfaces.Services.LearnHub.SoftSkills;
 using Microsoft.AspNetCore.Authorization;
@@ -26,17 +25,6 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
             _logger = logger;
         }
 
-        private int? GetCurrentUserId()
-        {
-            var value = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                ?? User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? User.FindFirstValue("UserId");
-
-            return int.TryParse(value, out var userId) && userId > 0
-                ? userId
-                : null;
-        }
-
         // GET VIDEO
         [HttpGet("{vId:int}")]
         public async Task<IActionResult> GetVideo(int vId, CancellationToken cancellationToken)
@@ -60,8 +48,9 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
         public async Task<IActionResult> StartPlayback([FromBody] StartPlaybackRequestDto request, CancellationToken cancellationToken)
         {
             const string operationName = nameof(StartPlayback);
+            int? CurrentUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
-            if (GetCurrentUserId() is not int userId)
+            if (CurrentUserId is not int userId)
             {
                 _logger.LogWarning("UNAUTHORIZED | {Operation} | Invalid UserId claim.", operationName);
                 return Unauthorized();
@@ -84,8 +73,9 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
         public async Task<IActionResult> UpdatePlayback([FromBody] PlaybackHeartbeatRequestDto request, CancellationToken cancellationToken)
         {
             const string operationName = nameof(UpdatePlayback);
+            int? CurrentUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
-            if (GetCurrentUserId() is not int userId)
+            if (CurrentUserId is not int userId)
             {
                 _logger.LogWarning("UNAUTHORIZED | {Operation} | Invalid UserId claim.", operationName);
                 return Unauthorized();
@@ -108,8 +98,9 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
         public async Task<IActionResult> CompletePlayback([FromBody] PlaybackTokenRequestDto request, CancellationToken cancellationToken)
         {
             const string operationName = nameof(CompletePlayback);
+            int? CurrentUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
-            if (GetCurrentUserId() is not int userId)
+            if (CurrentUserId is not int userId)
             {
                 _logger.LogWarning("UNAUTHORIZED | {Operation} | Invalid UserId claim.", operationName);
                 return Unauthorized();
@@ -132,8 +123,9 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
         public async Task<IActionResult> RegisterViolation([FromBody] PlaybackTokenRequestDto request, CancellationToken cancellationToken)
         {
             const string operationName = nameof(RegisterViolation);
+            int? CurrentUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
-            if (GetCurrentUserId() is not int userId)
+            if (CurrentUserId is not int userId)
             {
                 _logger.LogWarning("UNAUTHORIZED | {Operation} | Invalid UserId claim.", operationName);
                 return Unauthorized();
@@ -156,8 +148,9 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
         public async Task<IActionResult> GetCertificateProgress(CancellationToken cancellationToken)
         {
             const string operationName = nameof(GetCertificateProgress);
+            int? CurrentUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
-            if (GetCurrentUserId() is not int userId)
+            if (CurrentUserId is not int userId)
             {
                 _logger.LogWarning("UNAUTHORIZED | {Operation} | Invalid UserId claim.", operationName);
                 return Unauthorized();
@@ -180,8 +173,9 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
         public async Task<IActionResult> DownloadCertificate(CancellationToken cancellationToken)
         {
             const string operationName = nameof(DownloadCertificate);
+            int? CurrentUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
-            if (GetCurrentUserId() is not int userId)
+            if (CurrentUserId is not int userId)
             {
                 _logger.LogWarning("UNAUTHORIZED | {Operation} | Invalid UserId claim.", operationName);
 
