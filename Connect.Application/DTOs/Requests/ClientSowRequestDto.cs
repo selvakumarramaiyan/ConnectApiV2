@@ -1,21 +1,14 @@
 ﻿using Connect.Application.Common.Models;
 using Microsoft.AspNetCore.Http;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Text;
+
 
 namespace Connect.Application.DTOs.Requests
 {
     public class ClientSowRequestDto
     {
-
-        [Range(1, int.MaxValue, ErrorMessage = "Valid Client ID is required.")]
-        public int ClientId { get; set; }
-
         [Range(1, int.MaxValue, ErrorMessage = "Valid Process is required.")]
         public int ProcessId { get; set; }          // CompiledID of the process
-
         [StringLength(100)] public string? Fte { get; set; }
         [StringLength(100)] public string? Hrly { get; set; }
         [StringLength(100)] public string? FlatFee { get; set; }

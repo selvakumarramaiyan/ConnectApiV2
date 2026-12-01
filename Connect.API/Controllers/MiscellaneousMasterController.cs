@@ -7,14 +7,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Connect.API.Controllers
 {
-    [AllowAnonymous]
+  
     [Route("api/miscellaneous")]
     [ApiController]
     public class MiscellaneousMasterController(IMiscellaneousMasterService miscellaneousMasterService, ILogger<MiscellaneousMasterController> logger) : ControllerBase
     {
         private int ActorUserId => int.TryParse(User.FindFirst("sub")?.Value, out var id) ? id : 0;
         [HttpPost]
-        //[Authorize(Roles = "500")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> UpsertAsync([FromBody] MiscellaneousMasterRequestDto request, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | UpsertAsync | Request received. MiscellaneousId: {MiscellaneousId}", request.MiscellaneousId);
@@ -33,7 +33,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
         [HttpGet("{id:int}")]
-       // [Authorize(Roles = "500")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> GetByIdAsync([FromRoute, Range(1, int.MaxValue)] int id, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | GetByIdAsync | Request received. Id: {Id}", id);
@@ -43,7 +43,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
         [HttpDelete("{id:int}")]
-        //[Authorize(Roles = "500")]
+        [Authorize(Roles = "500")]
         public async Task<IActionResult> DeleteAsync([FromRoute, Range(1, int.MaxValue)] int id ,CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | DeleteAsync | Request received. Id: {Id}", id);
