@@ -1,0 +1,58 @@
+﻿using Connect.API.Extensions;
+using Connect.Application.DTOs.Requests;
+using Connect.Application.Interfaces.Services;
+using Connect.Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+
+namespace Connect.API.Controllers
+{
+    [Route("api/clients/{clientId:int}/contacts")]
+    [ApiController]
+    public class ClientContactController(IClientContactService clientContactService, ILogger<ClientContact> logger) : ControllerBase
+    {
+        private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
+        private string ActorUsername => User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
+        [HttpPost]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> ClientContactUpsertAsync([FromBody] ClientContactRequestDto request, [FromRoute, Range(1, int.MaxValue)] int clientId, CancellationToken cancellationToken)
+        {
+            logger.LogInformation("STEP:[1] | ClientContactUpsertAsync | Request received. Ccid: {Ccid}, ClientId: {ClientId}", request.Ccid, clientId);
+
+            var result = await clientContactService.ClientContactUpsertAsync(request,clientId ,ActorUserId, ActorUsername, cancellationToken);
+
+            return result.ToActionResult();
+        }
+        [HttpGet("{ccid:int}")]
+        public async Task<IActionResult> GetClientContactByIdAsync([FromRoute] int ccid, CancellationToken cancellationToken)
+        {
+            logger.LogInformation("STEP:[1] | GetClientContactByIdAsync | Request received. Ccid: {Ccid}", ccid);
+
+            var result = await clientContactService.GetClientContactByIdAsync(ccid, cancellationToken);
+
+            return result.ToActionResult();
+        }
+        [HttpGet]
+        public async Task<IActionResult> GetClientContactByClientIdAsync([FromRoute, Range(1, int.MaxValue)] int clientId, CancellationToken cancellationToken)
+        {
+            logger.LogInformation("STEP:[1] | GetClientContactByClientIdAsync | Request received. ClientId: {ClientId}", clientId);
+
+            var result = await clientContactService.GetClientContactByClientIdAsync(clientId, cancellationToken);
+
+            return result.ToActionResult();
+        }
+        [HttpDelete("{ccid:int}")]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> ClientContactDeleteAsync([FromRoute] int ccid, [FromRoute, Range(1, int.MaxValue)] int clientId, CancellationToken cancellationToken)
+        {
+            logger.LogInformation("STEP:[1] | ClientContactDeleteAsync | Request received. Ccid: {Ccid}, ClientId: {ClientId}", ccid, clientId);
+
+            var result = await clientContactService.ClientContactDeleteAsync(ccid, clientId, ActorUserId, ActorUsername, cancellationToken);
+
+            return result.ToActionResult();
+        }
+    }
+}
