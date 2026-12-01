@@ -184,6 +184,7 @@ namespace Connect.Application.Services
                     if (isCreated)
                     {
                         compiled = mapper.Map<ClientCompiled>(request);
+                        compiled.ClientId= ClientId;
 
                         compiled.SubprocessCreatedBy = ActorUserId;
                         compiled.SubprocessCreatedDate = DateTime.Now;
@@ -202,7 +203,7 @@ namespace Connect.Application.Services
                         }
 
                         mapper.Map(request, compiled);
-
+                        compiled.ClientId = ClientId;
                         compiled.SubprocessUpdatedBy = ActorUserId;
                         compiled.SubprocessUpdatedDate = DateTime.Now;
 
