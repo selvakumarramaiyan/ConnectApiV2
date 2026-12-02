@@ -24,6 +24,7 @@ namespace Connect.Application.Interfaces.Repositories
         Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId);
         Task<bool> UserActivationAsync(int userId, string emailAddress, CancellationToken cancellationToken = default);
         Task<List<UserLookupDto>> GetManagersAsync(CancellationToken cancellationToken = default);
+        Task<List<UserLookupDto>> GetUserLookupAsync(CancellationToken cancellationToken = default);
         Task<List<UserDropdownResponseDto>> GetAllAsync( CancellationToken cancellationToken = default);
 
 

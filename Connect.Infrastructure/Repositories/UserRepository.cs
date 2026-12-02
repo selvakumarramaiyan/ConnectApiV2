@@ -439,5 +439,29 @@ namespace Connect.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<UserLookupDto>> GetUserLookupAsync(CancellationToken cancellationToken = default)
+        {
+            logger.LogDebug("STEP:[1] | GetUserLookup | Fetching active users.");
+
+            var users = await context.Users
+                .AsNoTracking()
+                .Where(u => u.Active == true)
+                .OrderBy(u => u.First_Name)
+                .ThenBy(u => u.Last_Name)
+                .Select(u => new UserLookupDto
+                {
+                    UserId = u.User_ID,
+                    FullName = (
+                        (u.First_Name ?? "") + " " +
+                        (u.Last_Name ?? "")
+                    ).Trim()
+                })
+                .ToListAsync(cancellationToken);
+
+            logger.LogInformation("STEP:[2] | GetUserLookup | Active users retrieved. Count: {Count}", users.Count);
+
+            return users;
+        }
+
     }
 }

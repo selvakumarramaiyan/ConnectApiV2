@@ -43,6 +43,7 @@
             public const string sp_Update_TDS_VideoPlayback_Dig = "LHub.sp_Update_TDS_VideoPlayback_Dig";
             public const string sp_Complete_TDS_VideoPlayback_Dig = "LHub.sp_Complete_TDS_VideoPlayback_Dig";
             public const string sp_Get_TDS_VideoCertificateProgress_Dig = "LHub.sp_Get_TDS_VideoCertificateProgress_Dig";
+            public const string sp_Get_TDS_Dashboard_Dig = "LHub.sp_Get_TDS_Dashboard_Dig";
         }
     }
 }

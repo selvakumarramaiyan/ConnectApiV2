@@ -27,10 +27,7 @@ namespace Connect.Infrastructure.Repositories.LearnHub.SoftSkills
                 .AsNoTracking()
                 .Where(x =>
                     x.ProcessTraining != null &&
-                    x.Path != null &&
-                    x.VFlag != null &&
-                    x.Active != null &&
-                    x.Active != 0)
+                    x.Active == 1)
                 .OrderBy(x => x.Training)
                 .Select(x => new SoftSkillsSubprocessResponseDto
                 {
