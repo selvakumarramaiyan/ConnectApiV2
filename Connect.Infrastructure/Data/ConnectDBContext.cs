@@ -30,6 +30,7 @@ namespace Connect.Infrastructure.Data
         public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
         public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();            
         public DbSet<ClientSop> ClientSops => Set<ClientSop>();
+        public DbSet<SoftSkillsArchive> SoftSkillsArchives => Set<SoftSkillsArchive>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -333,8 +334,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.Active).HasColumnName("Active");
 
             });
-
-
             modelBuilder.Entity<TdsVideoPlaybackDig>(entity =>
             {
                 entity.ToTable("TBL_TDS_Video_Playback_Dig", "LHub");
@@ -347,6 +346,21 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.CreatedOnUtc).HasColumnType("datetime2(3)");
             });
 
+            modelBuilder.Entity<SoftSkillsArchive>(entity =>
+            {
+                entity.ToTable("Tbl_SoftSkills_Download_Info", "LHub");
+                entity.HasKey(x => x.DownID);
+                entity.Property(x => x.DownID).HasColumnName("DownID").ValueGeneratedOnAdd();
+                entity.Property(x => x.MeetingName).HasMaxLength(500).IsUnicode();
+                entity.Property(x => x.SubjectName).HasMaxLength(500).IsUnicode();
+                entity.Property(x => x.Filename).HasMaxLength(100).IsUnicode();
+                entity.Property(x => x.FilePath).HasColumnType("nvarchar(max)");
+                entity.Property(x => x.OrderNo);
+                entity.Property(x => x.CreatedDate).HasColumnType("datetime");
+                entity.Property(x => x.Notes).HasColumnType("nvarchar(max)");
+                entity.Property(x => x.CreatedBy).HasMaxLength(100).IsUnicode();
+                entity.Property(x => x.Active);
+            });
         }
     }
 }
