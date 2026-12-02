@@ -8,7 +8,7 @@ using System.Text;
 
 namespace Connect.Infrastructure.Services
 {
-    public sealed class PhotoStorage(IWebHostEnvironment env, IConfiguration configuration) : IPhotoStorage
+    public sealed class PhotoStorage(IConfiguration configuration) : IPhotoStorage
     {
         private const long MaxBytes = 2 * 1024 * 1024;
         private static readonly Dictionary<string, byte[]> Signatures = new()
@@ -17,8 +17,7 @@ namespace Connect.Infrastructure.Services
             [".jpeg"] = [0xFF, 0xD8, 0xFF],
             [".png"] = [0x89, 0x50, 0x4E, 0x47]
         };
-        private string Folder => Path.Combine(env.ContentRootPath, configuration["FileStorage:EmployeeGalleryPath"]!);
-
+        private string Folder => Path.Combine(configuration["FileStorage:RootPath"]!, configuration["FileStorage:EmployeeGalleryPath"]!.Replace("/", "\\"));
         public async Task<(string? Path, string? Error)> SaveAsync(IFormFile file, CancellationToken ct)
         {
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
@@ -42,7 +41,7 @@ namespace Connect.Infrastructure.Services
             await using (var fs = File.Create(Path.Combine(Folder, name)))
                 await input.CopyToAsync(fs, ct);
 
-            return ($"~/Upload/Emp_Gallery/{name}", null);    // same format the old app stored
+            return ($"~/{configuration["FileStorage:EmployeeGalleryPath"]!}/{name}", null);    // same format the old app stored
         }
 
         public void Delete(string path)

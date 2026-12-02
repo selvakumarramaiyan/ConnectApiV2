@@ -29,7 +29,6 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
-
         [HttpPost]
         [Authorize(Roles = "500,505")]
         public async Task<IActionResult> UpsertAsync([FromBody] CAPALogRequestDto request,CancellationToken cancellationToken)
@@ -75,9 +74,11 @@ namespace Connect.API.Controllers
         }
         //Capa error      
         [HttpGet("CapaError")]
-        public async Task<IActionResult> GetCapaErrorAllAsync(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetCapaErrorAllAsync([FromQuery] string type = "All", [FromQuery] int? errorId = null, CancellationToken cancellationToken = default)
         {
             var result = await capaService.GetCapaErrorAllAsync(
+                type,
+                errorId,
                 cancellationToken);
 
             return result.ToActionResult();

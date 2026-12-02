@@ -19,5 +19,7 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(CancellationToken cancellationToken = default);
         Task<UserPhotoDto?> GetUserPhotoAsync(int userId, CancellationToken ct);
         Task<ServiceResultInfo<List<UserLookupDto>>> GetUserLookupAsync(CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<List<UserDropdownResponseDto>>> GetAllAsync(CancellationToken cancellationToken = default);
+
     }
 }

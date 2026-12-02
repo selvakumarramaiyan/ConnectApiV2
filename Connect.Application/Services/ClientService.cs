@@ -246,6 +246,39 @@ namespace Connect.Application.Services
                 throw;
             }
         }
-       
+        public async Task<ServiceResultInfo<List<ClientDropdownResponseDto>>> GetAllAsync( CancellationToken ct = default)
+        {
+            const string operation = nameof(GetAllAsync);
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Request received.",
+                operation);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async token =>
+                {
+                    logger.LogInformation(
+                        "STEP:[2] | {Operation} | Fetching client lookup records.",
+                        operation);
+
+                    var clients = await repository.GetAllAsync(token);
+
+                    logger.LogInformation(
+                        "STEP:[3] | {Operation} | Records retrieved. Count: {Count}",
+                        operation,
+                        clients.Count);
+
+                    return clients;
+                },
+                resultHandler: data =>
+                    ServiceResultInfo<List<ClientDropdownResponseDto>>.SuccessResult(
+                        "Client records retrieved successfully.",
+                        data,
+                        HttpStatusCode.OK),
+                logger: logger,
+                operationName: operation,
+                cancellationToken: ct);
+        }
+
     }
 }

@@ -68,5 +68,9 @@
     {
         public byte[] Content { get; set; } = [];
         public string ContentType { get; set; } = "application/octet-stream";
+        public string? First_Name { get; set; }
+        public string? Last_Name { get; set; }
+        public string? Title { get; set; }
+        public string? Email { get; set; }
     }
 }

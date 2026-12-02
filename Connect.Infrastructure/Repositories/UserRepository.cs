@@ -11,11 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Text.RegularExpressions;
-using static Connect.Infrastructure.StoredProcedures.StoredProcedureNames;
 
 namespace Connect.Infrastructure.Repositories
 {
-    public class UserRepository(ConnectDBContext context, DapperContext dapperContext, IMapper mapper,ILogger<UserRepository> logger) : IUserRepository
+    public class UserRepository(ConnectDBContext context, DapperContext dapperContext,ILogger<UserRepository> logger) : IUserRepository
     {       
         public async Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
         {
@@ -416,6 +415,26 @@ namespace Connect.Infrastructure.Repositories
                 {
                     UserId = u.User_ID,
                     FullName = u.First_Name + " " + u.Last_Name
+                })
+                .ToListAsync(cancellationToken);
+        }
+        public async Task<List<UserDropdownResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            return await context.Set<USERS_MASTERS>()
+                .AsNoTracking()
+                .Where(x => x.Active == true)
+                .OrderBy(x => x.First_Name)
+                .ThenBy(x => x.Last_Name)
+                .Select(x => new UserDropdownResponseDto
+                {
+                    User_ID = x.User_ID,
+                    Username = x.Username,
+                    First_Name = x.First_Name,
+                    Last_Name = x.Last_Name,
+                    FullName = (
+                        (x.First_Name ?? string.Empty) + " " +
+                        (x.Last_Name ?? string.Empty)
+                    ).Trim()
                 })
                 .ToListAsync(cancellationToken);
         }

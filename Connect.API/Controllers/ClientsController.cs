@@ -43,18 +43,26 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
-        [HttpGet]       
+        [HttpGet("grid")]       
         [Authorize(Roles = "500 , 504 , 505")]
-        public async Task<IActionResult> GetAllAsync( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,  [FromQuery] string? sortBy = "ClientName",[FromQuery] string? sortDirection = "asc",  CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetGridAsync( [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,  [FromQuery] string? sortBy = "ClientName",[FromQuery] string? sortDirection = "asc",  CancellationToken cancellationToken = default)
         {
-            logger.LogInformation(
-                "STEP:[1] | GetAllAsync | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
-                page, pageSize, search, sortBy, sortDirection);
+            logger.LogInformation("STEP:[1] | GetGridAsync | Request received. Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}", page, pageSize, search, sortBy, sortDirection);
 
             var result = await clientService.GetGridAsync(page, pageSize, search, sortBy, sortDirection, cancellationToken);
 
             return result.ToActionResult();
         }
-      
+        [HttpGet]
+        public async Task<IActionResult> GetAllAsync(CancellationToken cancellationToken)
+        {
+            logger.LogInformation("STEP:[1] | GetAllAsync | Request received ");
+
+            var result = await clientService.GetAllAsync(cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+
     }
 }

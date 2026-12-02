@@ -23,6 +23,9 @@ namespace Connect.Infrastructure.Data
         public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
         public DbSet<CAPAErrorMaster> CAPAErrorMaster => Set<CAPAErrorMaster>();
         public DbSet<RoleType> RoleTypes => Set<RoleType>();
+        public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
+        public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();
+        public DbSet<ClientSop> ClientSops => Set<ClientSop>();
 
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
@@ -31,6 +34,7 @@ namespace Connect.Infrastructure.Data
         public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();            
         public DbSet<ClientSop> ClientSops => Set<ClientSop>();
         public DbSet<SoftSkillsArchive> SoftSkillsArchives => Set<SoftSkillsArchive>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -248,12 +252,15 @@ namespace Connect.Infrastructure.Data
             });
             modelBuilder.Entity<ProcessMaster>(builder =>
             {
-                builder.ToTable("TBL_Process_Master_Dig", "Conn");
-                builder.HasKey(x => x.Id);
-                builder.Property(x => x.Id).ValueGeneratedOnAdd();
-                builder.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500).IsRequired();
-                builder.Property(x => x.CreatedOn).HasColumnType("datetime");
+                builder.ToTable("TBL_PRACTICE_AREA_MASTER", "Conn");
+                builder.HasKey(x => x.Id).HasName("PK_TBL_PRACTICE_AREA_MASTER");
+                builder.Property(x => x.Id).HasColumnName("PrId").ValueGeneratedOnAdd();
+                builder.Property(x => x.ProcessName).HasColumnName("Practice").HasMaxLength(500).IsRequired(false);
+                builder.Property(x => x.Active).HasColumnType("int");
+                builder.Property(x => x.CreatedOn).HasColumnType("datetime").HasDefaultValueSql("(getdate())");
+                builder.Property(x => x.CreatedBy).HasColumnName("CreatedById");
                 builder.Property(x => x.ModifiedOn).HasColumnType("datetime");
+                builder.Property(x => x.ModifiedBy).HasColumnName("ModifiedById");
             });
             modelBuilder.Entity<RoleType>(entity =>
             {
@@ -267,9 +274,7 @@ namespace Connect.Infrastructure.Data
             {
                 entity.ToTable("TBL_CAPA_LOG", "Conn");
                 entity.HasKey(x => x.CAPAID);
-
-                entity.Property(x => x.CAPAID)
-                      .ValueGeneratedOnAdd();
+                entity.Property(x => x.CAPAID).ValueGeneratedOnAdd();
             });
             modelBuilder.Entity<MiscellaneousMaster>(entity =>
             {
