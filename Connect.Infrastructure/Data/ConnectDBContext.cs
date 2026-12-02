@@ -295,7 +295,7 @@ namespace Connect.Infrastructure.Data
             });
             modelBuilder.Entity<TdsMenuListMaster>(entity =>
             {
-                entity.ToTable("TBL_TDS_MenuLists_Master", "dbo");
+                entity.ToTable("TBL_TDS_MenuLists_Master", "LHub");
                 entity.HasKey(x => x.VId);
                 entity.Property(x => x.VId).HasColumnName("VId").ValueGeneratedOnAdd();
                 entity.Property(x => x.Training).HasMaxLength(200);
@@ -337,7 +337,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<TdsVideoPlaybackDig>(entity =>
             {
-                entity.ToTable("TBL_TDS_Video_Playback_Dig", "dbo");
+                entity.ToTable("TBL_TDS_Video_Playback_Dig", "LHub");
                 entity.HasKey(x => x.PlaybackId);
                 entity.Property(x => x.PlaybackId).ValueGeneratedNever();
                 entity.Property(x => x.DurationSeconds).HasColumnType("float");
