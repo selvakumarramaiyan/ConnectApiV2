@@ -316,20 +316,40 @@ namespace Connect.Application.Services
                 cancellationToken: cancellationToken);
         }
         //Capa Error master
-        public async Task<ServiceResultInfo<List<CAPAErrorMasterResponseDto>>> GetCapaErrorAllAsync(CancellationToken ct = default)
+        public async Task<ServiceResultInfo<List<CAPAErrorMasterResponseDto>>> GetCapaErrorAllAsync(string type,int? errorId, CancellationToken ct = default)
         {
             const string operation = nameof(GetCapaErrorAllAsync);
 
-            logger.LogInformation("STEP:[1] | {Operation} | Request received.", operation);
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Request received. Type: {Type}, ErrorId: {ErrorId}",
+                operation, type, errorId);
+
+            var normalizedType = type.Trim();
+
+            if (!new[] { "All", "Error", "SubError" }
+                .Contains(normalizedType, StringComparer.OrdinalIgnoreCase))
+            {
+                return ServiceResultInfo<List<CAPAErrorMasterResponseDto>>.ErrorResult(
+                    "Invalid type. Allowed values: All, Error, SubError.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            if (normalizedType.Equals("SubError", StringComparison.OrdinalIgnoreCase)
+                && (!errorId.HasValue || errorId <= 0))
+            {
+                return ServiceResultInfo<List<CAPAErrorMasterResponseDto>>.ErrorResult(
+                    "ErrorId is required for SubError type.",
+                    HttpStatusCode.BadRequest);
+            }
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async token =>
                 {
-                    logger.LogInformation("STEP:[2] | {Operation} | Fetching CAPA error master records.", operation);
+                    var entities = await repository.GetCapaErrorAllAsync(normalizedType,errorId,token);
 
-                    var entities = await repository.GetCapaErrorAllAsync(token);
-
-                    logger.LogInformation("STEP:[3] | {Operation} | Records retrieved. Count: {Count}", operation, entities.Count);
+                    logger.LogInformation(
+                        "STEP:[2] | {Operation} | Records retrieved. Count: {Count}",
+                        operation, entities.Count);
 
                     return mapper.Map<List<CAPAErrorMasterResponseDto>>(entities);
                 },

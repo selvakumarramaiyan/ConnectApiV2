@@ -178,14 +178,27 @@ namespace Connect.Infrastructure.Repositories
             return true;
         }
         //capa error master
-        public async Task<List<CAPAErrorMaster>> GetCapaErrorAllAsync(CancellationToken ct)
+        public async Task<List<CAPAErrorMaster>> GetCapaErrorAllAsync(string type, int? errorId, CancellationToken ct)
         {
-            logger.LogInformation("STEP:[1] | GetCapaErrorAllAsync | Fetching all CAPA error master records.");
+            logger.LogInformation(
+                "STEP:[1] | GetCapaErrorAllAsync | Type: {Type}, ErrorId: {ErrorId}",
+                type, errorId);
 
-            return await context.Set<CAPAErrorMaster>()
-                .AsNoTracking()
-                .Include(x => x.ParentError)
-                .OrderBy(x => x.SortOrder)
+            var query = context.Set<CAPAErrorMaster>()
+                .AsNoTracking();
+
+            if (type.Equals("Error", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(x => x.ParentErrorId == null);
+            }
+            else if (type.Equals("SubError", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(x => x.ParentErrorId == errorId);
+            }
+
+            return await query
+                .OrderBy(x => x.ParentErrorId)
+                .ThenBy(x => x.SortOrder)
                 .ThenBy(x => x.ErrorName)
                 .ToListAsync(ct);
         }

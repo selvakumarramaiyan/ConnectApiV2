@@ -10,9 +10,7 @@ using Connect.Domain.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System.ComponentModel.DataAnnotations;
 using System.Net;
-using System.Net.Mail;
 
 namespace Connect.Application.Services
 {
@@ -428,56 +426,70 @@ namespace Connect.Application.Services
             {
                 if (!(user.IsMFA ?? false))
                 {
-                    logger.LogWarning(
-                        "STEP:[5] | PasswordSetOrResetAsync | MFA is disabled. UserId: {UserId}",
-                        user.User_ID);
+                    logger.LogInformation("STEP:[5] | PasswordSetOrResetAsync | Enabling MFA automatically. UserId: {UserId}", user.User_ID);
 
-                    return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
-                        "Contact Admin to Enable MFA",
-                        HttpStatusCode.BadRequest);
+                    var userToUpdate = await userRepository.GetUserByIdAsync(user.User_ID, cancellationToken);
+
+                    if (userToUpdate is null)
+                    {
+                        return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(
+                            "Unable to update user MFA settings.",
+                            HttpStatusCode.InternalServerError);
+                    }
+
+                    userToUpdate.IsMFA = true;
+                    userToUpdate.EmailNotify = true;
+
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+
+                    // Update the current user object as well.
+                    user.IsMFA = true;
+                    user.EmailNotify = true;
+
+                    logger.LogInformation(
+                        "STEP:[5] | PasswordSetOrResetAsync | MFA enabled successfully. UserId: {UserId}",
+                        user.User_ID);
+                }
+                // 5a. No OTP yet: create and send the challenge, then stop.
+                if (request.MfaChallengeId is null || request.Otp <=0)
+                {
+                    var (challenge, error, code) = await CreateAndSendChallengeAsync(user, MfaPurposes.ChangePassword, cancellationToken);
+
+                    if (challenge is null)
+                    {
+                        logger.LogWarning("STEP:[5a] | PasswordSetOrResetAsync | Challenge failed. UserId: {UserId}", user.User_ID);
+                        return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(error!, code);
+                    }
+
+                    logger.LogInformation("STEP:[5a] | PasswordSetOrResetAsync | MFA challenge sent. UserId: {UserId}", user.User_ID);
+
+                    return ServiceResultInfo<ChangePasswordResponseDto>.SuccessResult(
+                        "Verification code sent.",
+                        new ChangePasswordResponseDto
+                        {
+
+                            MfaRequired = true,
+                            MfaChallengeId = challenge.MfaChallengeId,
+                            MaskedEmail = challenge.Channel is "EMAIL" or "BOTH" && !string.IsNullOrWhiteSpace(user.Email)
+                                ? MfaMasking.MaskEmail(user.Email) : null,
+                                
+                            OtpExpiresAt = challenge.ExpiresOn,
+                            ResendAvailableAt = DateTime.Now.AddSeconds(mfaOptions.Value.ResendCooldownSeconds)
+                        },
+                        HttpStatusCode.OK);
                 }
 
-               
-                    // 5a. No OTP yet: create and send the challenge, then stop.
-                    if (request.MfaChallengeId is null || request.Otp <=0)
-                    {
-                        var (challenge, error, code) = await CreateAndSendChallengeAsync(user, MfaPurposes.ChangePassword, cancellationToken);
+                // 5b. OTP supplied: verify it.
+                var (consumed, otpError, otpCode) = await ConsumeOtpAsync(
+                    request.MfaChallengeId.Value, request.Otp.ToString(), MfaPurposes.ChangePassword, cancellationToken);
 
-                        if (challenge is null)
-                        {
-                            logger.LogWarning("STEP:[5a] | PasswordSetOrResetAsync | Challenge failed. UserId: {UserId}", user.User_ID);
-                            return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(error!, code);
-                        }
+                if (consumed is null)
+                {
+                    logger.LogWarning("STEP:[5b] | PasswordSetOrResetAsync | OTP rejected. UserId: {UserId}", user.User_ID);
+                    return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(otpError!, otpCode);
+                }
 
-                        logger.LogInformation("STEP:[5a] | PasswordSetOrResetAsync | MFA challenge sent. UserId: {UserId}", user.User_ID);
-
-                        return ServiceResultInfo<ChangePasswordResponseDto>.SuccessResult(
-                            "Verification code sent.",
-                            new ChangePasswordResponseDto
-                            {
-
-                                MfaRequired = true,
-                                MfaChallengeId = challenge.MfaChallengeId,
-                                MaskedEmail = challenge.Channel is "EMAIL" or "BOTH" && !string.IsNullOrWhiteSpace(user.Email)
-                                 ? MfaMasking.MaskEmail(user.Email) : null,
-                                
-                                OtpExpiresAt = challenge.ExpiresOn,
-                                ResendAvailableAt = DateTime.Now.AddSeconds(mfaOptions.Value.ResendCooldownSeconds)
-                            },
-                            HttpStatusCode.OK);
-                    }
-
-                    // 5b. OTP supplied: verify it.
-                    var (consumed, otpError, otpCode) = await ConsumeOtpAsync(
-                        request.MfaChallengeId.Value, request.Otp.ToString(), MfaPurposes.ChangePassword, cancellationToken);
-
-                    if (consumed is null)
-                    {
-                        logger.LogWarning("STEP:[5b] | PasswordSetOrResetAsync | OTP rejected. UserId: {UserId}", user.User_ID);
-                        return ServiceResultInfo<ChangePasswordResponseDto>.ErrorResult(otpError!, otpCode);
-                    }
-
-                    logger.LogInformation("STEP:[5b] | PasswordSetOrResetAsync | OTP verified. UserId: {UserId}", user.User_ID);
+                logger.LogInformation("STEP:[5b] | PasswordSetOrResetAsync | OTP verified. UserId: {UserId}", user.User_ID);
                 
             }
 
