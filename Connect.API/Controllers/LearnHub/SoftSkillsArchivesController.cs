@@ -41,7 +41,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpPost]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> SaveArchive([FromBody] SaveSoftSkillsArchiveRequestDto request, CancellationToken cancellationToken)
         {
             var actorUserId = ActorUserId;
@@ -64,7 +64,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpDelete("{downId:int}")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> DeleteArchive(int downId, CancellationToken cancellationToken)
         {
             var actorUserId = ActorUserId;
@@ -94,7 +94,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpPut("{downId:int}/file")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(22 * 1024 * 1024)]
         [RequestFormLimits(MultipartBodyLengthLimit = 22 * 1024 * 1024)]
