@@ -30,9 +30,6 @@ namespace Connect.Infrastructure.Data
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
         public DbSet<TdsVideoPlaybackDig> TdsVideoPlaybacks => Set<TdsVideoPlaybackDig>();
-        public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
-        public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();            
-        public DbSet<ClientSop> ClientSops => Set<ClientSop>();
         public DbSet<SoftSkillsArchive> SoftSkillsArchives => Set<SoftSkillsArchive>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
