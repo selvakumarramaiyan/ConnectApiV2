@@ -8,11 +8,13 @@ using System.Security.Claims;
 
 namespace Connect.API.Controllers
 {
+    [Route("api/[controller]")]
+    [ApiController]
     public class CapaErrorsController(ICapaErrorsService capaService) : ControllerBase
     {
         private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
    
-        [HttpGet("CapaError")]
+        [HttpGet]
         public async Task<IActionResult> GetCapaErrorAllAsync([FromQuery] string type = "All", [FromQuery] int? errorId = null, CancellationToken cancellationToken = default)
         {
             var result = await capaService.GetCapaErrorAllAsync(
@@ -22,21 +24,21 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
-        [HttpGet("CapaError/{id:int}")]
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetCapaErrorByIdAsync(int id, CancellationToken cancellationToken)
         {
             var result = await capaService.GetCapaErrorByIdAsync(id, cancellationToken);
 
             return result.ToActionResult();
         }
-        [HttpPost("CapaError")]
+        [HttpPost]
         [Authorize(Roles = "500")]
         public async Task<IActionResult> UpsertAsync([FromBody] CAPAErrorMasterRequestDto request, CancellationToken cancellationToken)
         {
             var result = await capaService.CapaErrorUpsertAsync(request, ActorUserId, cancellationToken);
             return result.ToActionResult();
         }
-        [HttpDelete("CapaError/{id:int}")]
+        [HttpDelete("{id:int}")]
         [Authorize(Roles = "500")]
         public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
         {
