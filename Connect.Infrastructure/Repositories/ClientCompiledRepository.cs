@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using Connect.Application.DTOs.Common;
 using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace Connect.Infrastructure.Repositories
@@ -48,7 +50,7 @@ namespace Connect.Infrastructure.Repositories
                 .Where(x => x.CompiledId == compiledId && x.ParentId == null)
                 .ProjectTo<ClientProcessResponseDto>(mapper.ConfigurationProvider)
                 .FirstOrDefaultAsync(cancellationToken);
-        }      
+        }
         public async Task<List<ClientProcessResponseDto>> GetClientCompiledByClientIdAsync(int clientId, bool includeInactive, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
@@ -73,7 +75,7 @@ namespace Connect.Infrastructure.Repositories
                     CompiledId = process.CompiledId,
                     ClientId = process.ClientId,
                     ClientName = client != null ? client.ClientName : null,
-                    Psid=process.Psid,
+                    Psid = process.Psid,
                     Process = process.Process,
                     Active = process.Active,
                     EffDate = process.EffDate,
@@ -151,5 +153,76 @@ namespace Connect.Infrastructure.Repositories
                 .Select(x => x.Process)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+        public async Task<List<DropdownItemDto>> GetUserAssignedProcessesAsync(int clientId, int actorUserId, CancellationToken cancellationToken = default)
+        {
+            const string operation = nameof(GetUserAssignedProcessesAsync);
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | ClientId: {ClientId}, UserId: {UserId}",
+                operation, clientId, actorUserId);
+
+            // STEP 2 - Fetch active user assignments
+            string userId = actorUserId.ToString(CultureInfo.InvariantCulture);
+
+            var assignments = await context.UserProcessAssignment
+                .AsNoTracking()
+                .Where(x =>
+                    x.ClientID == clientId &&
+                    x.UserID == userId &&
+                    x.Active)
+                .Select(x => x.ProcessAssigned)
+                .ToListAsync(cancellationToken);
+
+            // STEP 3 - Convert comma-separated CompiledIDs into integers
+            int[] assignedIds = assignments
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .SelectMany(x => x.Split(
+                    ',',
+                    StringSplitOptions.RemoveEmptyEntries |
+                    StringSplitOptions.TrimEntries))
+                .Select(x => int.TryParse(
+                    x,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out int id) ? id : 0)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToArray();
+
+            if (assignedIds.Length == 0)
+            {
+                logger.LogInformation(
+                    "STEP:[3] | {Operation} | No assigned processes found.",
+                    operation);
+
+                return [];
+            }
+
+            // STEP 4 - Fetch matching processes for the selected client
+            var processes = await context.ClientCompiledRecords
+                .AsNoTracking()
+                .Where(x =>
+                    x.ClientId == clientId &&
+                    assignedIds.Contains(x.CompiledId) &&
+                    x.ParentId == null &&
+                    x.Psid != null &&
+                    x.Process != null &&
+                    x.Process != "" &&
+                    (x.Active == null || x.Active == 1))
+                .OrderBy(x => x.Process)
+                .Select(x => new DropdownItemDto
+                {
+                    Id = x.CompiledId,
+                    Item = x.Process!
+                })
+                .ToListAsync(cancellationToken);
+
+            logger.LogInformation(
+                "STEP:[4] | {Operation} | RetrievedCount: {Count}",
+                operation, processes.Count);
+
+            return processes;
+        }
+
     }
 }
