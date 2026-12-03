@@ -15,7 +15,7 @@ using System.Net;
 
 namespace Connect.Application.Services
 {
-    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IUnitOfWork unitOfWork, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings , IPasswordVerifier PasswordVerifier) : IUserService
+    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IUnitOfWork unitOfWork, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings) : IUserService
     {
      
         public async Task<ServiceResultInfo<UserTimeSpendDetailsResponseDto>> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
@@ -453,8 +453,45 @@ namespace Connect.Application.Services
             return new UserPhotoDto
             {
                 Content = content,
-                ContentType = contentType
+                ContentType = contentType,
+                First_Name = user.First_Name,
+                Last_Name = user.Last_Name,
+                Title = user.Title,
+                Email = user.Email
             };
+        }
+        public async Task<ServiceResultInfo<List<UserDropdownResponseDto>>> GetAllAsync( CancellationToken ct = default)
+        {
+            const string operation = nameof(GetAllAsync);
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Request received.",
+                operation);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async token =>
+                {
+                    logger.LogInformation(
+                        "STEP:[2] | {Operation} | Fetching user lookup records.",
+                        operation);
+
+                    var users = await userRepository.GetAllAsync(token);
+
+                    logger.LogInformation(
+                        "STEP:[3] | {Operation} | Records retrieved. Count: {Count}",
+                        operation,
+                        users.Count);
+
+                    return users;
+                },
+                resultHandler: data =>
+                    ServiceResultInfo<List<UserDropdownResponseDto>>.SuccessResult(
+                        "User records retrieved successfully.",
+                        data,
+                        HttpStatusCode.OK),
+                logger: logger,
+                operationName: operation,
+                cancellationToken: ct);
         }
         //Helper Methods         
         private async Task<bool> SendWelcomeEmailAsync(USERS_MASTERS user, CreateUserRequestDto request, CancellationToken ct)
@@ -566,7 +603,5 @@ namespace Connect.Application.Services
                 logger.LogError(ex, "Photo cleanup failed. PhotoPath: {PhotoPath}", photoPath);
             }
         }
-
-        
     }
 }

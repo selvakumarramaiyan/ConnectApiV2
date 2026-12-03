@@ -8,7 +8,8 @@ namespace Connect.Application.Interfaces.Repositories
         Task AddAsync(Client client, CancellationToken cancellationToken = default);
         Task<Client?> GetTrackedByIdAsync(int clientId, CancellationToken cancellationToken = default);
         Task<ClientDemographicsResponseDto?> GetByIdAsync(int clientId, CancellationToken cancellationToken = default);
-        Task<string?> GetClientNameAsync(int clientId, CancellationToken cancellationToken = default);       
+        Task<string?> GetClientNameAsync(int clientId, CancellationToken cancellationToken = default);
         Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default);
+        Task<List<ClientDropdownResponseDto>> GetAllAsync(CancellationToken cancellationToken = default);
     }
 }

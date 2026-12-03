@@ -15,9 +15,9 @@ namespace Connect.API.Controllers
     {
         private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
-        [HttpGet]
+        [HttpGet("grid")]
         [Authorize(Roles = "500 , 504 , 505")]
-        public async Task<IActionResult> GetAllUsers([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Username", [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false, CancellationToken cancellationToken = default)
         {
             var result = await userService.GetGridAsync(page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
 
@@ -163,7 +163,6 @@ namespace Connect.API.Controllers
         }
 
         [HttpGet("{userId:int}/photo")]
-        [AllowAnonymous]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetUserPhoto(int userId, CancellationToken ct)
@@ -173,7 +172,22 @@ namespace Connect.API.Controllers
             if (result is null)
                 return NotFound("User photo not found.");
 
-            return File(result.Content, result.ContentType);
+            return Ok(new
+            {
+                result.First_Name,
+                result.Last_Name,
+                result.Title,
+                result.Email,
+                result.ContentType,
+                Photo = Convert.ToBase64String(result.Content)
+            });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAllAsync(CancellationToken cancellationToken)
+        {
+            var result = await userService.GetAllAsync(cancellationToken);
+            return result.ToActionResult();
         }
     }
 }

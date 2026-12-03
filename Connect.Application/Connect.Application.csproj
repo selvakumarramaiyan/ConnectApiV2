@@ -24,8 +24,28 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Compile Remove="Services\LearnHub\SoftSkills\ISoftSkillsCertificateService.cs" />
-	  <Compile Remove="Services\LearnHub\SoftSkills\SoftSkillsCertificateService.cs" />
+	  <Compile Remove="DTOs\Requests\LearnHub\SoftSkills\**" />
+	  <Compile Remove="DTOs\Responses\LearnHub\SoftSkills\**" />
+	  <Compile Remove="Interfaces\Data\**" />
+	  <Compile Remove="Interfaces\Repositories\LearnHub\SoftSkills\**" />
+	  <Compile Remove="Interfaces\Services\LearnHub\SoftSkills\**" />
+	  <Compile Remove="Services\LearnHub\SoftSkills\**" />
+	  <EmbeddedResource Remove="DTOs\Requests\LearnHub\SoftSkills\**" />
+	  <EmbeddedResource Remove="DTOs\Responses\LearnHub\SoftSkills\**" />
+	  <EmbeddedResource Remove="Interfaces\Data\**" />
+	  <EmbeddedResource Remove="Interfaces\Repositories\LearnHub\SoftSkills\**" />
+	  <EmbeddedResource Remove="Interfaces\Services\LearnHub\SoftSkills\**" />
+	  <EmbeddedResource Remove="Services\LearnHub\SoftSkills\**" />
+	  <None Remove="DTOs\Requests\LearnHub\SoftSkills\**" />
+	  <None Remove="DTOs\Responses\LearnHub\SoftSkills\**" />
+	  <None Remove="Interfaces\Data\**" />
+	  <None Remove="Interfaces\Repositories\LearnHub\SoftSkills\**" />
+	  <None Remove="Interfaces\Services\LearnHub\SoftSkills\**" />
+	  <None Remove="Services\LearnHub\SoftSkills\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Compile Remove="DTOs\Responses\UserLookupDto.cs" />
 	</ItemGroup>
 	
   <ItemGroup>

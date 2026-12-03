@@ -191,5 +191,30 @@ namespace Connect.Infrastructure.Data
 
             return dataTable;
         }
+
+        //6. Multiple Result Sets - QueryMultiple
+        public async Task<SqlMapper.GridReader> ExecuteStoredProcedureMultipleAsync(string procedureName,object? parameters = null,CancellationToken cancellationToken = default)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(procedureName);
+
+            var connection = CreateConnection();
+
+            try
+            {
+                var command = new CommandDefinition(
+                    commandText: procedureName,
+                    parameters: parameters,
+                    commandType: CommandType.StoredProcedure,
+                    commandTimeout: 30,
+                    cancellationToken: cancellationToken);
+
+                return await connection.QueryMultipleAsync(command);
+            }
+            catch
+            {
+                connection.Dispose();
+                throw;
+            }
+        }
     }
 }

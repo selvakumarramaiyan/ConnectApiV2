@@ -1,4 +1,5 @@
-﻿using Connect.Application.DTOs.Responses;
+﻿using Connect.Application.DTOs.Common;
+using Connect.Application.DTOs.Responses;
 using Connect.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -16,5 +17,7 @@ namespace Connect.Application.Interfaces.Repositories
         Task<ClientSubProcessResponseDto?> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default);
         Task<List<ClientSubProcessResponseDto>> GetClientCompiledSubProcessesAsync(int clientId, int? parentId, bool includeInactive, CancellationToken cancellationToken = default);
         Task<string?> GetClientCompiledProcessNameAsync(int compiledId, int clientId, CancellationToken cancellationToken = default);
+        Task<List<DropdownItemDto>> GetUserAssignedProcessesAsync(int clientId, int actorUserId,CancellationToken cancellationToken = default);
+
     }
 }
