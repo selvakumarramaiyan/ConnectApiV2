@@ -15,33 +15,7 @@ namespace Connect.Application.Services.LearnHub
     {
         private const long MaxPdfSize = 20L * 1024 * 1024;
         private readonly string _archivesFolder = GetConfiguredArchivesFolder(configuration);
-
-        private static string GetConfiguredArchivesFolder(
-            IConfiguration configuration)
-        {
-            var folder = configuration["FileStorage:SoftSkillsArchivesPath"];
-
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new InvalidOperationException("Soft Skills Archives storage path is not configured.");
-            }
-
-            folder = folder.Trim().Replace('\\', '/');
-
-            if (folder.StartsWith('/') || folder.EndsWith('/') || Path.IsPathRooted(folder))
-            {
-                throw new InvalidOperationException("Archives storage folder must be a relative path.");
-            }
-
-            var segments = folder.Split('/');
-
-            if (segments.Any(segment => string.IsNullOrWhiteSpace(segment) || segment is "." or ".." || segment.Contains(':') || segment.Any(char.IsControl)))
-            {
-                throw new InvalidOperationException("Invalid Soft Skills Archives storage configuration.");
-            }
-
-            return folder;
-        }
+        
         public async Task<ServiceResultInfo<List<SoftSkillsArchiveResponseDto>>> GetArchivesAsync(CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetArchivesAsync | Service started.");
@@ -610,6 +584,30 @@ namespace Connect.Application.Services.LearnHub
 
             return name;
         }
+        private static string GetConfiguredArchivesFolder(IConfiguration configuration)
+        {
+            var folder = configuration["FileStorage:SoftSkillsArchivesPath"];
 
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                throw new InvalidOperationException("Soft Skills Archives storage path is not configured.");
+            }
+
+            folder = folder.Trim().Replace('\\', '/');
+
+            if (folder.StartsWith('/') || folder.EndsWith('/') || Path.IsPathRooted(folder))
+            {
+                throw new InvalidOperationException("Archives storage folder must be a relative path.");
+            }
+
+            var segments = folder.Split('/');
+
+            if (segments.Any(segment => string.IsNullOrWhiteSpace(segment) || segment is "." or ".." || segment.Contains(':') || segment.Any(char.IsControl)))
+            {
+                throw new InvalidOperationException("Invalid Soft Skills Archives storage configuration.");
+            }
+
+            return folder;
+        }
     }
 }

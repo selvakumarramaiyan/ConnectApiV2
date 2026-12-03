@@ -10,7 +10,6 @@ namespace Connect.API.Controllers.LearnHub
 {
     [ApiController]
     [Route("api/SoftSkills/dashboard")]
-    [Authorize(Roles = "500,502")]
     public class SoftSkillsDashboardController(ISoftSkillsDashboardService dashboardService,
         ILogger<SoftSkillsDashboardController> logger, IUserService userService) : ControllerBase
     {
@@ -41,7 +40,6 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpGet("lookup")]
-        [Authorize(Roles = "500")]
         public async Task<IActionResult> GetUserLookup(CancellationToken cancellationToken)
         {
             var actorUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;

@@ -1,7 +1,6 @@
 ﻿using Connect.API.Extensions;
 using Connect.Application.DTOs.Requests.LearnHub;
 using Connect.Application.Interfaces.Services.LearnHub;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -10,7 +9,6 @@ namespace Connect.API.Controllers.LearnHub
 {
     [Route("api/SoftSkills/videos")]
     [ApiController]
-    [Authorize(Roles = "500, 502")]
     public class SoftSkillsVideoController : ControllerBase
     {
         private readonly ISoftSkillsVideoService _service;

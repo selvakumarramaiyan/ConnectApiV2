@@ -10,7 +10,6 @@ namespace Connect.API.Controllers.LearnHub
 {
     [Route("api/SoftSkills/archives")]
     [ApiController]
-    [Authorize(Roles = "500,502")]
     public class SoftSkillsArchivesController(ISoftSkillsArchiveService archiveService,
         ILogger<SoftSkillsArchivesController> logger) : ControllerBase
     {
@@ -29,7 +28,6 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpGet("{downId:int}")]
-        [Authorize(Roles = "500")]
         public async Task<IActionResult> GetArchiveById(int downId, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | GetArchiveById | ActorUserId: {ActorUserId}, DownId: {DownId}",
