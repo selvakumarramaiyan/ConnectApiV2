@@ -1,0 +1,276 @@
+﻿using AutoMapper;
+using Connect.Application.Common.Helpers;
+using Connect.Application.Common.Models;
+using Connect.Application.DTOs.Requests;
+using Connect.Application.DTOs.Responses;
+using Connect.Application.Interfaces;
+using Connect.Application.Interfaces.Repositories;
+using Connect.Application.Interfaces.Services;
+using Connect.Domain.Entities;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Net;
+
+namespace Connect.Application.Services
+{
+    public class ClientCompiledService(IClientCompiledRepository repository, IUnitOfWork unitOfWork, ILogger<ClientCompiledService> logger, IMapper mapper) : IClientCompiledService
+    {
+        public async Task<ServiceResultInfo<ClientProcessSaveResponseDto>> ClientCompiledUpsertAsync(ClientProcessRequestDto request,int ClientId, int userID, CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(ClientCompiledUpsertAsync);
+
+            bool isCreated = request.CompiledId == 0;
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Request received. CompiledId: {CompiledId}, ClientId: {ClientId}, IsCreated: {IsCreated}",
+                operationName, request.CompiledId, ClientId, isCreated);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async ct =>
+                {
+                    ClientCompiled? compiled;
+
+                    if (isCreated)
+                    {
+                        compiled = mapper.Map<ClientCompiled>(request);
+                        compiled.ClientId = ClientId;
+
+                        compiled.Psid = await repository.GetNextClientCompiledPsidAsync(ct);
+                        compiled.ProcessCreatedBy = userID;
+                        compiled.ProcessCreatedDate = DateTime.Now;
+
+                        await repository.AddClientCompiledAsync(compiled, ct);
+
+                        logger.LogInformation("STEP:[2] | {Operation} | New process tracked. Psid: {Psid}", operationName, compiled.Psid);
+                    }
+                    else
+                    {
+                        compiled = await repository.GetTrackedClientCompiledByIdAsync(request.CompiledId, ClientId, activeOnly: false, ct);
+
+                        if (compiled is null)
+                        {
+                            return new ClientProcessSaveResponseDto { CompiledId = 0, IsCreated = false };
+                        }
+
+                        mapper.Map(request, compiled);
+                        compiled.ClientId = ClientId;
+                        compiled.ProcessUpdatedBy = userID;
+                        compiled.ProcessUpdatedDate = DateTime.Now;
+
+                        logger.LogInformation("STEP:[2] | {Operation} | Existing process updated.", operationName);
+                    }
+
+                    int affectedRows = await unitOfWork.SaveChangesAsync(ct);
+
+                    logger.LogInformation(
+                        "STEP:[3] | {Operation} | Save completed. CompiledId: {CompiledId}, AffectedRows: {AffectedRows}",
+                        operationName, compiled.CompiledId, affectedRows);
+
+                    return new ClientProcessSaveResponseDto
+                    {
+                        CompiledId = compiled.CompiledId,
+                        Psid = compiled.Psid,
+                        IsCreated = isCreated
+                    };
+                },
+                resultHandler: data =>
+                {
+                    if (data.CompiledId <= 0)
+                    {
+                        return ServiceResultInfo<ClientProcessSaveResponseDto>
+                            .ErrorResult("Process not found.", HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientProcessSaveResponseDto>
+                        .SuccessResult(
+                            data.IsCreated ? "Process created successfully." : "Process updated successfully.",
+                            data,
+                            data.IsCreated ? HttpStatusCode.Created : HttpStatusCode.OK);
+                },
+                logger: logger,
+                operationName: operationName,
+                logContext: new { request.CompiledId, ClientId, IsCreated = isCreated },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<ClientProcessResponseDto>> GetClientCompiledByIdAsync(int compiledId, CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientProcessResponseDto>(
+                dbCall: ct => (repository.GetClientCompiledByIdAsync(compiledId, ct))!,
+                resultHandler: data =>
+                {
+                    if (data is null)
+                    {
+                        return ServiceResultInfo<ClientProcessResponseDto>
+                            .ErrorResult("Process not found.", HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientProcessResponseDto>
+                        .SuccessResult("Process retrieved successfully.", data);
+                },
+                logger: logger,
+                operationName: nameof(GetClientCompiledByIdAsync),
+                logContext: new { CompiledId = compiledId },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<List<ClientProcessResponseDto>>> GetClientCompiledByClientIdAsync(int clientId, bool includeInactive = false, CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: ct => repository.GetClientCompiledByClientIdAsync(clientId, includeInactive, ct),
+                resultHandler: data => ServiceResultInfo<List<ClientProcessResponseDto>>
+                    .SuccessResult("Processes retrieved successfully.", data),
+                logger: logger,
+                operationName: nameof(GetClientCompiledByClientIdAsync),
+                logContext: new { ClientId = clientId, IncludeInactive = includeInactive },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<ClientProcessDeleteResponseDto>> ClientCompiledDeleteAsync(int compiledId, int clientId, int userId, CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(ClientCompiledDeleteAsync);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async ct =>
+                {
+                    var compiled = await repository.GetTrackedClientCompiledByIdAsync(compiledId, clientId, activeOnly: true, ct);
+
+                    if (compiled is null)
+                    {
+                        return new ClientProcessDeleteResponseDto { CompiledId = 0 };
+                    }
+
+                    // Soft delete
+                    compiled.Active = 0;
+                    compiled.ProcessUpdatedBy = userId;
+                    compiled.ProcessUpdatedDate = DateTime.Now;
+
+                    int affectedRows = await unitOfWork.SaveChangesAsync(ct);
+
+                    logger.LogInformation(
+                        "STEP:[1] | {Operation} | Process deactivated. CompiledId: {CompiledId}, AffectedRows: {AffectedRows}",
+                        operationName, compiled.CompiledId, affectedRows);
+
+                    return new ClientProcessDeleteResponseDto { CompiledId = compiled.CompiledId };
+                },
+                resultHandler: data =>
+                {
+                    if (data.CompiledId <= 0)
+                    {
+                        return ServiceResultInfo<ClientProcessDeleteResponseDto>
+                            .ErrorResult("Process not found.", HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientProcessDeleteResponseDto>
+                        .SuccessResult("Process deleted successfully.", data);
+                },
+                logger: logger,
+                operationName: operationName,
+                logContext: new { CompiledId = compiledId, ClientId = clientId },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<ClientSubProcessSaveResponseDto>> ClientCompiledSubProcessUpsertAsync(ClientSubProcessRequestDto request, int ClientId, int ActorUserId, CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(ClientCompiledSubProcessUpsertAsync);
+
+            bool isCreated = request.CompiledId == 0;
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Request received. CompiledId: {CompiledId}, ClientId: {ClientId}, ParentId: {ParentId}, IsCreated: {IsCreated}",
+                operationName, request.CompiledId, ClientId, request.ParentId, isCreated);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: async ct =>
+                {
+                    ClientCompiled? compiled;
+
+                    if (isCreated)
+                    {
+                        compiled = mapper.Map<ClientCompiled>(request);
+                        compiled.ClientId= ClientId;
+
+                        compiled.SubprocessCreatedBy = ActorUserId;
+                        compiled.SubprocessCreatedDate = DateTime.Now;
+
+                        await repository.AddClientCompiledAsync(compiled, ct);
+
+                        logger.LogInformation("STEP:[2] | {Operation} | New sub process tracked.", operationName);
+                    }
+                    else
+                    {
+                        compiled = await repository.GetTrackedClientCompiledByIdAsync(request.CompiledId,ClientId, activeOnly: false, ct);
+
+                        if (compiled is null)
+                        {
+                            return new ClientSubProcessSaveResponseDto { CompiledId = 0, IsCreated = false };
+                        }
+
+                        mapper.Map(request, compiled);
+                        compiled.ClientId = ClientId;
+                        compiled.SubprocessUpdatedBy = ActorUserId;
+                        compiled.SubprocessUpdatedDate = DateTime.Now;
+
+                        logger.LogInformation("STEP:[2] | {Operation} | Existing sub process updated.", operationName);
+                    }
+
+                    int affectedRows = await unitOfWork.SaveChangesAsync(ct);
+
+                    logger.LogInformation(
+                        "STEP:[3] | {Operation} | Save completed. CompiledId: {CompiledId}, AffectedRows: {AffectedRows}",
+                        operationName, compiled.CompiledId, affectedRows);
+
+                    return new ClientSubProcessSaveResponseDto
+                    {
+                        CompiledId = compiled.CompiledId,
+                        IsCreated = isCreated
+                    };
+                },
+                resultHandler: data =>
+                {
+                    if (data.CompiledId <= 0)
+                    {
+                        return ServiceResultInfo<ClientSubProcessSaveResponseDto>
+                            .ErrorResult("Sub process not found.", HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientSubProcessSaveResponseDto>
+                        .SuccessResult(
+                            data.IsCreated ? "Sub process created successfully." : "Sub process updated successfully.",
+                            data,
+                            data.IsCreated ? HttpStatusCode.Created : HttpStatusCode.OK);
+                },
+                logger: logger,
+                operationName: operationName,
+                logContext: new { request.CompiledId, ClientId, request.ParentId, IsCreated = isCreated },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<ClientSubProcessResponseDto>> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<ClientSubProcessResponseDto>(
+                dbCall: ct => (repository.GetClientCompiledSubProcessByIdAsync(compiledId, ct))!,
+                resultHandler: data =>
+                {
+                    if (data is null)
+                    {
+                        return ServiceResultInfo<ClientSubProcessResponseDto>
+                            .ErrorResult("Sub process not found.", HttpStatusCode.NotFound);
+                    }
+
+                    return ServiceResultInfo<ClientSubProcessResponseDto>
+                        .SuccessResult("Sub process retrieved successfully.", data);
+                },
+                logger: logger,
+                operationName: nameof(GetClientCompiledSubProcessByIdAsync),
+                logContext: new { CompiledId = compiledId },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<List<ClientSubProcessResponseDto>>> GetClientCompiledSubProcessByClientIdAsync(int clientId, int? parentId = null, bool includeInactive = false, CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: ct => repository.GetClientCompiledSubProcessesAsync(clientId, parentId, includeInactive, ct),
+                resultHandler: data => ServiceResultInfo<List<ClientSubProcessResponseDto>>
+                    .SuccessResult("Sub processes retrieved successfully.", data),
+                logger: logger,
+                operationName: nameof(GetClientCompiledSubProcessByClientIdAsync),
+                logContext: new { ClientId = clientId, ParentId = parentId, IncludeInactive = includeInactive },
+                cancellationToken: cancellationToken);
+        }
+    }
+}

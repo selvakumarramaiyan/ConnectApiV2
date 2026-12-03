@@ -8,8 +8,7 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
 {
     [Route("api/[controller]")]
     [ApiController]
-    //[Authorize(Roles = "500")]
-    [AllowAnonymous]
+    [Authorize(Roles = "500, 502")]
     public class SoftSkillsController : ControllerBase
     {
         private readonly ISoftSkillsProcessService _processService;
@@ -55,7 +54,7 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
             return response;
         }
 
-        [HttpPost("processes/save")]
+        [HttpPost("processes")]
         public async Task<IActionResult> SaveProcess([FromBody] SoftSkillsProcessRequestDto request, CancellationToken cancellationToken)
         {
             _logger.LogInformation(
@@ -96,7 +95,7 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
             return response;
         }
 
-        [HttpPost("modules/save")]
+        [HttpPost("modules")]
         public async Task<IActionResult> SaveModule([FromBody] SoftSkillsModuleRequestDto request, CancellationToken cancellationToken)
         {
             _logger.LogInformation(
@@ -157,7 +156,7 @@ namespace Connect.API.Controllers.LearnHub.SoftSkills
             return response;
         }
 
-        [HttpPost("subprocesses/save")]
+        [HttpPost("subprocesses")]
         public async Task<IActionResult> SaveSubprocess([FromBody] SoftSkillsSubprocessRequestDto request, CancellationToken cancellationToken)
         {
             _logger.LogInformation(

@@ -8,7 +8,7 @@
 
   <ItemGroup>
 	  <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
-    <PackageReference Include="AutoMapper" Version="16.2.0" />
+    <PackageReference Include="AutoMapper" Version="17.0.0" />
     <PackageReference Include="ExcelDataReader" Version="3.9.0" />
     <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.13" />
@@ -21,6 +21,12 @@
 		<Content Include="Templates\**\*">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Compile Remove="DTOs\Responses\UserLookupDto.cs" />
+	  <Compile Remove="Services\LearnHub\SoftSkills\ISoftSkillsCertificateService.cs" />
+	  <Compile Remove="Services\LearnHub\SoftSkills\SoftSkillsCertificateService.cs" />
 	</ItemGroup>
 	
   <ItemGroup>

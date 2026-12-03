@@ -11,11 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Text.RegularExpressions;
-using static Connect.Infrastructure.StoredProcedures.StoredProcedureNames;
 
 namespace Connect.Infrastructure.Repositories
 {
-    public class UserRepository(ConnectDBContext context, DapperContext dapperContext, IMapper mapper,ILogger<UserRepository> logger) : IUserRepository
+    public class UserRepository(ConnectDBContext context, DapperContext dapperContext,ILogger<UserRepository> logger) : IUserRepository
     {       
         public async Task<DataSet> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
         {
@@ -305,20 +304,11 @@ namespace Connect.Infrastructure.Repositories
 
                 logger.LogInformation(
                     "STEP:[2] | GetGridAsync | Executing stored procedure. StoredProcedure: {StoredProcedure}",
-                    StoredProcedureNames.Users.SP_GetUserGrid_Dig);
+                    StoredProcedureNames.Users.SP_GetUserGrid_Dig);      
 
-                using var connection = dapperContext.CreateConnection();
 
-                // Result sets execution
-                DefaultTypeMap.MatchNamesWithUnderscores = true;
+                using var result = await dapperContext.ExecuteStoredProcedureMultipleAsync(StoredProcedureNames.Users.SP_GetUserGrid_Dig, parameters, cancellationToken);
 
-                using var result = await connection.QueryMultipleAsync(
-                    new CommandDefinition(
-                        commandText: StoredProcedureNames.Users.SP_GetUserGrid_Dig,
-                        parameters: parameters,
-                        commandType: CommandType.StoredProcedure,
-                        commandTimeout: 30,
-                        cancellationToken: cancellationToken));
 
                 // Result 1: User records
                 var userDtos = (await result.ReadAsync<UserResponseDto>())
@@ -427,6 +417,50 @@ namespace Connect.Infrastructure.Repositories
                     FullName = u.First_Name + " " + u.Last_Name
                 })
                 .ToListAsync(cancellationToken);
+        }
+        public async Task<List<UserDropdownResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            return await context.Set<USERS_MASTERS>()
+                .AsNoTracking()
+                .Where(x => x.Active == true)
+                .OrderBy(x => x.First_Name)
+                .ThenBy(x => x.Last_Name)
+                .Select(x => new UserDropdownResponseDto
+                {
+                    User_ID = x.User_ID,
+                    Username = x.Username,
+                    First_Name = x.First_Name,
+                    Last_Name = x.Last_Name,
+                    FullName = (
+                        (x.First_Name ?? string.Empty) + " " +
+                        (x.Last_Name ?? string.Empty)
+                    ).Trim()
+                })
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<UserLookupDto>> GetUserLookupAsync(CancellationToken cancellationToken = default)
+        {
+            logger.LogDebug("STEP:[1] | GetUserLookup | Fetching active users.");
+
+            var users = await context.Users
+                .AsNoTracking()
+                .Where(u => u.Active == true)
+                .OrderBy(u => u.First_Name)
+                .ThenBy(u => u.Last_Name)
+                .Select(u => new UserLookupDto
+                {
+                    UserId = u.User_ID,
+                    FullName = (
+                        (u.First_Name ?? "") + " " +
+                        (u.Last_Name ?? "")
+                    ).Trim()
+                })
+                .ToListAsync(cancellationToken);
+
+            logger.LogInformation("STEP:[2] | GetUserLookup | Active users retrieved. Count: {Count}", users.Count);
+
+            return users;
         }
 
     }

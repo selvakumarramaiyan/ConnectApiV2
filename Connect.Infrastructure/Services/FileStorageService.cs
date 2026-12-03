@@ -1,9 +1,6 @@
 ﻿using Connect.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Connect.Infrastructure.Services
 {

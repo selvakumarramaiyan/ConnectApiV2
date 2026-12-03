@@ -23,12 +23,15 @@ namespace Connect.Infrastructure.Data
         public DbSet<AccountLockout> AccountLockouts => Set<AccountLockout>();
         public DbSet<CAPAErrorMaster> CAPAErrorMaster => Set<CAPAErrorMaster>();
         public DbSet<RoleType> RoleTypes => Set<RoleType>();
+        public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
+        public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();
+        public DbSet<ClientSop> ClientSops => Set<ClientSop>();
 
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
-        public DbSet<CAPALog> CAPALogs => Set<CAPALog>();
-        public DbSet<MiscellaneousMaster> MiscellaneousMasters => Set<MiscellaneousMaster>();            
-        public DbSet<ClientSop> ClientSops => Set<ClientSop>();
+        public DbSet<TdsVideoPlaybackDig> TdsVideoPlaybacks => Set<TdsVideoPlaybackDig>();
+        public DbSet<SoftSkillsArchive> SoftSkillsArchives => Set<SoftSkillsArchive>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -246,12 +249,15 @@ namespace Connect.Infrastructure.Data
             });
             modelBuilder.Entity<ProcessMaster>(builder =>
             {
-                builder.ToTable("TBL_Process_Master_Dig", "Conn");
-                builder.HasKey(x => x.Id);
-                builder.Property(x => x.Id).ValueGeneratedOnAdd();
-                builder.Property(x => x.ProcessName).HasColumnName("Process").HasMaxLength(500).IsRequired();
-                builder.Property(x => x.CreatedOn).HasColumnType("datetime");
+                builder.ToTable("TBL_PRACTICE_AREA_MASTER", "Conn");
+                builder.HasKey(x => x.Id).HasName("PK_TBL_PRACTICE_AREA_MASTER");
+                builder.Property(x => x.Id).HasColumnName("PrId").ValueGeneratedOnAdd();
+                builder.Property(x => x.ProcessName).HasColumnName("Practice").HasMaxLength(500).IsRequired(false);
+                builder.Property(x => x.Active).HasColumnType("int");
+                builder.Property(x => x.CreatedOn).HasColumnType("datetime").HasDefaultValueSql("(getdate())");
+                builder.Property(x => x.CreatedBy).HasColumnName("CreatedById");
                 builder.Property(x => x.ModifiedOn).HasColumnType("datetime");
+                builder.Property(x => x.ModifiedBy).HasColumnName("ModifiedById");
             });
             modelBuilder.Entity<RoleType>(entity =>
             {
@@ -265,9 +271,7 @@ namespace Connect.Infrastructure.Data
             {
                 entity.ToTable("TBL_CAPA_LOG", "Conn");
                 entity.HasKey(x => x.CAPAID);
-
-                entity.Property(x => x.CAPAID)
-                      .ValueGeneratedOnAdd();
+                entity.Property(x => x.CAPAID).ValueGeneratedOnAdd();
             });
             modelBuilder.Entity<MiscellaneousMaster>(entity =>
             {
@@ -294,7 +298,7 @@ namespace Connect.Infrastructure.Data
             });
             modelBuilder.Entity<TdsMenuListMaster>(entity =>
             {
-                entity.ToTable("TBL_TDS_MenuLists_Master", "dbo");
+                entity.ToTable("TBL_TDS_MenuLists_Master", "LHub");
                 entity.HasKey(x => x.VId);
                 entity.Property(x => x.VId).HasColumnName("VId").ValueGeneratedOnAdd();
                 entity.Property(x => x.Training).HasMaxLength(200);
@@ -331,6 +335,33 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.TermDate).HasColumnName("TermDate");
                 entity.Property(x => x.Active).HasColumnName("Active");
 
+            });
+            modelBuilder.Entity<TdsVideoPlaybackDig>(entity =>
+            {
+                entity.ToTable("TBL_TDS_Video_Playback_Dig", "LHub");
+                entity.HasKey(x => x.PlaybackId);
+                entity.Property(x => x.PlaybackId).ValueGeneratedNever();
+                entity.Property(x => x.DurationSeconds).HasColumnType("float");
+                entity.Property(x => x.LastPosition).HasColumnType("float");
+                entity.Property(x => x.MaxValidatedPosition).HasColumnType("float");
+                entity.Property(x => x.LastHeartbeatUtc).HasColumnType("datetime2(3)");
+                entity.Property(x => x.CreatedOnUtc).HasColumnType("datetime2(3)");
+            });
+
+            modelBuilder.Entity<SoftSkillsArchive>(entity =>
+            {
+                entity.ToTable("Tbl_SoftSkills_Download_Info", "LHub");
+                entity.HasKey(x => x.DownID);
+                entity.Property(x => x.DownID).HasColumnName("DownID").ValueGeneratedOnAdd();
+                entity.Property(x => x.MeetingName).HasMaxLength(500).IsUnicode();
+                entity.Property(x => x.SubjectName).HasMaxLength(500).IsUnicode();
+                entity.Property(x => x.Filename).HasMaxLength(100).IsUnicode();
+                entity.Property(x => x.FilePath).HasColumnType("nvarchar(max)");
+                entity.Property(x => x.OrderNo);
+                entity.Property(x => x.CreatedDate).HasColumnType("datetime");
+                entity.Property(x => x.Notes).HasColumnType("nvarchar(max)");
+                entity.Property(x => x.CreatedBy).HasMaxLength(100).IsUnicode();
+                entity.Property(x => x.Active);
             });
         }
     }
