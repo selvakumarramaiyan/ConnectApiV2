@@ -1,7 +1,5 @@
-﻿using AutoMapper;
-using Connect.Application.DTOs.Requests;
+﻿using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
-using Connect.Application.Interfaces.Data;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;

@@ -7,6 +7,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Controllers\LearnHub\SoftSkills\**" />
+    <Compile Remove="wwwroot\learn-hub\soft-skills\**" />
+    <Content Remove="Controllers\LearnHub\SoftSkills\**" />
+    <Content Remove="wwwroot\learn-hub\soft-skills\**" />
+    <EmbeddedResource Remove="Controllers\LearnHub\SoftSkills\**" />
+    <EmbeddedResource Remove="wwwroot\learn-hub\soft-skills\**" />
+    <None Remove="Controllers\LearnHub\SoftSkills\**" />
+    <None Remove="wwwroot\learn-hub\soft-skills\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Assets\Certificates\Fonts\Certificate-Bold.ttf" />
     <None Remove="Assets\Certificates\Fonts\Certificate-Regular.ttf" />
     <None Remove="Assets\Certificates\Fonts\LiberationFonts-LICENSE" />
@@ -53,8 +64,8 @@
 	</ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\learn-hub\soft-skills\email-etiquette\" />
-    <Folder Include="wwwroot\learn-hub\soft-skills\usa-introduction\" />
+    <Folder Include="wwwroot\learn-hub\email-etiquette\" />
+    <Folder Include="wwwroot\learn-hub\usa-introduction\" />
   </ItemGroup>
 
 </Project>
