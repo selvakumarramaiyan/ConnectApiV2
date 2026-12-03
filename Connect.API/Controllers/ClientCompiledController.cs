@@ -58,6 +58,37 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
+        [HttpGet("user-assigned-processes")]
+        public async Task<IActionResult> GetUserAssignedProcessesAsync([FromRoute] int clientId, CancellationToken cancellationToken)
+        {
+            const string operation = nameof(GetUserAssignedProcessesAsync);
+
+            if (ActorUserId <= 0)
+            {
+                logger.LogWarning(
+                    "STEP:[1] | {Operation} | Invalid authenticated UserId.",
+                    operation);
+
+                return Unauthorized();
+            }
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | ClientId: {ClientId}, UserId: {UserId}",
+                operation, clientId, ActorUserId);
+
+            var result = await compiledService.GetUserAssignedProcessesAsync(
+                clientId,
+                ActorUserId,
+                cancellationToken);
+
+            logger.LogInformation(
+                "STEP:[2] | {Operation} | Success: {Success}",
+                operation, result.Success);
+
+            return result.ToActionResult();
+        }
+
+
         // ---------- Client SubProcess Assign ----------
         [HttpPost("subprocesses")]
         [Authorize(Roles = "500")]

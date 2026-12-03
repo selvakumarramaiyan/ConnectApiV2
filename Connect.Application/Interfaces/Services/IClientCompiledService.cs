@@ -1,4 +1,5 @@
 ﻿using Connect.Application.Common.Models;
+using Connect.Application.DTOs.Common;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using System;
@@ -16,5 +17,7 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<ClientSubProcessSaveResponseDto>> ClientCompiledSubProcessUpsertAsync(ClientSubProcessRequestDto request,int clientId, int ActorUserId, CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<ClientSubProcessResponseDto>> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<List<ClientSubProcessResponseDto>>> GetClientCompiledSubProcessByClientIdAsync(int clientId, int? parentId = null, bool includeInactive = false, CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<List<DropdownItemDto>>> GetUserAssignedProcessesAsync(int clientId, int actorUserId, CancellationToken cancellationToken = default);
+
     }
 }
