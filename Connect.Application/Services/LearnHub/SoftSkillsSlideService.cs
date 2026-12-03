@@ -32,7 +32,7 @@ namespace Connect.Application.Services.LearnHub
                         {
                             SlideNumber = number,
                             ImageUrl =
-                                $"/learn-hub/soft-skills/email-etiquette/Slide{number}.JPG"
+                                $"/learn-hub/email-etiquette/Slide{number}.JPG"
                         })
                         .ToList();
 
@@ -77,7 +77,7 @@ namespace Connect.Application.Services.LearnHub
                         {
                             SlideNumber = number,
                             ImageUrl =
-                                $"/learn-hub/soft-skills/usa-introduction/Slide%20{number}.JPG"
+                                $"/learn-hub/usa-introduction/Slide%20{number}.JPG"
                         })
                         .ToList();
 
