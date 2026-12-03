@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Connect.Application.Common.Helpers;
 using Connect.Application.Common.Models;
+using Connect.Application.DTOs.Common;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces;
@@ -270,6 +271,46 @@ namespace Connect.Application.Services
                 logger: logger,
                 operationName: nameof(GetClientCompiledSubProcessByClientIdAsync),
                 logContext: new { ClientId = clientId, ParentId = parentId, IncludeInactive = includeInactive },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<List<DropdownItemDto>>> GetUserAssignedProcessesAsync(int clientId, int actorUserId, CancellationToken cancellationToken = default)
+        {
+            const string operation = nameof(GetUserAssignedProcessesAsync);
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | ClientId: {ClientId}, UserId: {UserId}",
+                operation, clientId, actorUserId);
+
+            if (clientId <= 0 || actorUserId <= 0)
+            {
+                logger.LogWarning(
+                    "STEP:[2] | {Operation} | Invalid ClientId or UserId.",
+                    operation);
+
+                return ServiceResultInfo<List<DropdownItemDto>>.ErrorResult(
+                    "Invalid Client ID or User ID.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: ct => repository.GetUserAssignedProcessesAsync(
+                    clientId,
+                    actorUserId,
+                    ct),
+
+                resultHandler: data =>
+                    ServiceResultInfo<List<DropdownItemDto>>.SuccessResult(
+                        "User assigned processes retrieved successfully.",
+                        data,
+                        HttpStatusCode.OK),
+
+                logger: logger,
+                operationName: operation,
+                logContext: new
+                {
+                    ClientId = clientId,
+                    UserId = actorUserId
+                },
                 cancellationToken: cancellationToken);
         }
     }
