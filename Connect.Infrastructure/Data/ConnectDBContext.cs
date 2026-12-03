@@ -1,5 +1,5 @@
 ﻿using Connect.Domain.Entities;
-using Connect.Domain.Entities.LearnHub.SoftSkills;
+using Connect.Domain.Entities.LearnHub;
 using Microsoft.EntityFrameworkCore;
 
 namespace Connect.Infrastructure.Data

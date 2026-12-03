@@ -6,4 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Remove="Entities\LearnHub\SoftSkills\**" />
+    <EmbeddedResource Remove="Entities\LearnHub\SoftSkills\**" />
+    <None Remove="Entities\LearnHub\SoftSkills\**" />
+  </ItemGroup>
+
 </Project>

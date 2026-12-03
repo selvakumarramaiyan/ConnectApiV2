@@ -7,8 +7,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Repositories\LearnHub\SoftSkills\**" />
+    <Compile Remove="Services\LearnHub\SoftSkills\**" />
+    <EmbeddedResource Remove="Repositories\LearnHub\SoftSkills\**" />
+    <EmbeddedResource Remove="Services\LearnHub\SoftSkills\**" />
+    <None Remove="Repositories\LearnHub\SoftSkills\**" />
+    <None Remove="Services\LearnHub\SoftSkills\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Services\LearnHub.cs" />
-    <Compile Remove="Services\LearnHub\SoftSkills\SoftSkillsCertificatePdfGenerator.cs" />
   </ItemGroup>
 
   <ItemGroup>
