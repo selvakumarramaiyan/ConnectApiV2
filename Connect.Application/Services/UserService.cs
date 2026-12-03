@@ -603,17 +603,5 @@ namespace Connect.Application.Services
                 logger.LogError(ex, "Photo cleanup failed. PhotoPath: {PhotoPath}", photoPath);
             }
         }
-
-        public async Task<ServiceResultInfo<List<UserLookupDto>>> GetUserLookupAsync(CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation("STEP:[1] | GetUserLookup | Request received.");
-
-            var users = await userRepository.GetUserLookupAsync(cancellationToken);
-
-            logger.LogInformation("STEP:[2] | GetUserLookup | Users retrieved successfully. Count: {Count}", users.Count);
-
-            return ServiceResultInfo<List<UserLookupDto>>.SuccessResult("Users retrieved successfully.", users, HttpStatusCode.OK);
-        }
-
     }
 }

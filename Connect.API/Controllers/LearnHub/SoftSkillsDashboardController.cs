@@ -1,7 +1,5 @@
 ﻿using Connect.API.Extensions;
-using Connect.Application.Interfaces.Services;
 using Connect.Application.Interfaces.Services.LearnHub;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -11,7 +9,7 @@ namespace Connect.API.Controllers.LearnHub
     [ApiController]
     [Route("api/SoftSkills/dashboard")]
     public class SoftSkillsDashboardController(ISoftSkillsDashboardService dashboardService,
-        ILogger<SoftSkillsDashboardController> logger, IUserService userService) : ControllerBase
+        ILogger<SoftSkillsDashboardController> logger) : ControllerBase
     {
         [HttpGet]
         public async Task<IActionResult> GetDashboard([FromQuery] int? userId, CancellationToken cancellationToken)
@@ -35,20 +33,6 @@ namespace Connect.API.Controllers.LearnHub
                 actorUserId, isSuperAdmin, userId);
 
             var result = await dashboardService.GetDashboardAsync(actorUserId, isSuperAdmin, userId, cancellationToken);
-
-            return result.ToActionResult();
-        }
-
-        [HttpGet("lookup")]
-        public async Task<IActionResult> GetUserLookup(CancellationToken cancellationToken)
-        {
-            var actorUserId = int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
-
-            logger.LogInformation("STEP:[1] | GetUserLookup | Request received. ActorUserId: {ActorUserId}", actorUserId);
-
-            var result = await userService.GetUserLookupAsync(cancellationToken);
-
-            logger.LogInformation("STEP:[2] | GetUserLookup | Request processed successfully. ActorUserId: {ActorUserId}", actorUserId);
 
             return result.ToActionResult();
         }
