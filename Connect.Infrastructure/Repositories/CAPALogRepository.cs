@@ -1,7 +1,6 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Connect.Application.DTOs.Responses;
-using Connect.Application.Interfaces.Data;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
@@ -9,14 +8,11 @@ using Connect.Infrastructure.StoredProcedures;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Text;
 
 namespace Connect.Infrastructure.Repositories
 {
-    public class CAPALogRepository(ConnectDBContext context, ILogger<ClientRepository> logger, IMapper mapper , DapperContext dapperContext) : ICAPALogRepository
+    public class CAPALogRepository(ConnectDBContext context, ILogger<CAPALogRepository> logger, IMapper mapper , DapperContext dapperContext) : ICAPALogRepository
     {
         public async Task<PagedResponseDto<CAPALogResponseDto>> GetGridAsync(int loggedInUserId, string roleId, int month,int year, int page,int pageSize, string? search,  string? sortBy, string? sortDirection,long? capaId,long? referenceId,string? status, CancellationToken cancellationToken = default)
         {
@@ -177,81 +173,7 @@ namespace Connect.Infrastructure.Repositories
 
             return true;
         }
-        //capa error master
-        public async Task<List<CAPAErrorMaster>> GetCapaErrorAllAsync(string type, int? errorId, CancellationToken ct)
-        {
-            logger.LogInformation(
-                "STEP:[1] | GetCapaErrorAllAsync | Type: {Type}, ErrorId: {ErrorId}",
-                type, errorId);
-
-            var query = context.Set<CAPAErrorMaster>()
-                .AsNoTracking();
-
-            if (type.Equals("Error", StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Where(x => x.ParentErrorId == null);
-            }
-            else if (type.Equals("SubError", StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Where(x => x.ParentErrorId == errorId);
-            }
-
-            return await query
-                .OrderBy(x => x.ParentErrorId)
-                .ThenBy(x => x.SortOrder)
-                .ThenBy(x => x.ErrorName)
-                .ToListAsync(ct);
-        }
-        public async Task<CAPAErrorMaster?> GetCapaErrorByIdAsync(int id, CancellationToken ct)
-        {
-            logger.LogInformation("STEP:[1] | GetCapaErrorByIdAsync | ErrorId: {ErrorId}", id);
-
-            return await context.Set<CAPAErrorMaster>()
-                .AsNoTracking()
-                .Include(x => x.ParentError)
-                .FirstOrDefaultAsync(x => x.ErrorId == id, ct);
-        }
-        public async Task<CAPAErrorMaster?> GetCapaErrorTrackedByIdAsync(int id, CancellationToken ct)
-        {
-            logger.LogInformation("STEP:[1] | GetCapaErrorTrackedByIdAsync | ErrorId: {ErrorId}", id);
-
-            return await context.Set<CAPAErrorMaster>()
-                .FirstOrDefaultAsync(x => x.ErrorId == id, ct);
-        }
-        public async Task AddCapaErrorAsync(CAPAErrorMaster entity, CancellationToken ct)
-        {
-            logger.LogInformation("STEP:[1] | AddCapaErrorAsync | Adding CAPA error master entity.");
-
-            await context.Set<CAPAErrorMaster>().AddAsync(entity, ct);
-        }
-        public async Task<bool> ExistsAsync(string errorName, int? parentErrorId, int excludeId, CancellationToken ct)
-        {
-            logger.LogInformation(
-                "STEP:[1] | ExistsAsync | ErrorName: {ErrorName}, ParentErrorId: {ParentErrorId}, ExcludeId: {ExcludeId}",
-                errorName, parentErrorId, excludeId);
-
-            return await context.Set<CAPAErrorMaster>()
-                .AnyAsync(x =>
-                    x.ErrorId != excludeId &&
-                    x.Active &&
-                    x.ErrorName == errorName &&
-                    x.ParentErrorId == parentErrorId,
-                    ct);
-        }
-        public async Task<bool> ParentExistsAsync(int parentId, CancellationToken ct)
-        {
-            logger.LogInformation("STEP:[1] | ParentExistsAsync | ParentId: {ParentId}", parentId);
-
-            return await context.Set<CAPAErrorMaster>()
-                .AnyAsync(x => x.ErrorId == parentId && x.Active, ct);
-        }
-        public async Task<bool> HasChildrenAsync(int errorId, CancellationToken ct)
-        {
-            logger.LogInformation("STEP:[1] | HasChildrenAsync | ErrorId: {ErrorId}", errorId);
-
-            return await context.Set<CAPAErrorMaster>()
-                .AnyAsync(x => x.ParentErrorId == errorId && x.Active, ct);
-        }
+      
     }
 
    
