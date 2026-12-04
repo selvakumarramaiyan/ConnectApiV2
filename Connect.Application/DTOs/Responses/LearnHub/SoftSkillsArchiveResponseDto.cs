@@ -1,4 +1,7 @@
-﻿namespace Connect.Application.DTOs.Responses.LearnHub
+﻿using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
+
+namespace Connect.Application.DTOs.Responses.LearnHub
 {
     public class SoftSkillsArchiveResponseDto
     {
@@ -7,6 +10,7 @@
         public string SubjectName { get; set; } = string.Empty;
         public string FileName { get; set; } = string.Empty;
         public int? OrderNo { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? CreatedDate { get; set; }
         public string CreatedBy { get; set; } = string.Empty;
         public string? Notes { get; set; }
