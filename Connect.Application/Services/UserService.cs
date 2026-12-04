@@ -420,11 +420,19 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<bool>.SuccessResult("Processes updated successfully!", true, HttpStatusCode.NoContent);
         }
-        public async Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(int ClientID  ,CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetManagers | Fetching managers from repository.");
+            List<UserLookupDto> managers = new List<UserLookupDto>();
+            if (ClientID > 0)
+            {
+                managers = await userRepository.GetClientManagersAsync(ClientID ,cancellationToken);
+            }
+            else {
+                managers = await userRepository.GetManagersAsync(cancellationToken);
+            }
 
-            var managers = await userRepository.GetManagersAsync(cancellationToken);
+           
 
             logger.LogInformation("STEP:[2] | GetManagers | Managers retrieved. Count: {Count}", managers.Count);
 

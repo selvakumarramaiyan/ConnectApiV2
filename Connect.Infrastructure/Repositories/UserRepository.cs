@@ -416,6 +416,16 @@ namespace Connect.Infrastructure.Repositories
                 })
                 .ToListAsync(cancellationToken);
         }
+        public async Task<List<UserLookupDto>?> GetClientManagersAsync(int ClientId, CancellationToken cancellationToken = default)
+        {
+            var parameters = new DynamicParameters();
+           
+                parameters.Add("@ClientID", ClientId, DbType.Int32);
+
+            var result = await dapperContext.ExecuteStoredProcedureAsync<UserLookupDto>(StoredProcedureNames.Users.sp_GetClientManagers_Dig, parameters, cancellationToken);
+
+            return result.ToList();
+        }
         public async Task<List<UserDropdownResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return await context.Set<USERS_MASTERS>()

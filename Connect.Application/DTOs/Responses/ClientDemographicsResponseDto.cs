@@ -20,6 +20,7 @@
         public DateTime? Createddate { get; set; }
         public int? Updatedby { get; set; }
         public DateTime? Updateddate { get; set; }
+        public string? FullName { get; set; }
 
     }
 

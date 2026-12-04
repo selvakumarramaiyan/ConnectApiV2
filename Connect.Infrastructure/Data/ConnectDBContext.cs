@@ -30,6 +30,8 @@ namespace Connect.Infrastructure.Data
         public DbSet<ClientSop> ClientSops => Set<ClientSop>();
         public DbSet<Agency> Agencies => Set<Agency>();
         public DbSet<Production> Productions => Set<Production>();
+        public DbSet<ClientProcessManager> ClientProcessManagers => Set<ClientProcessManager>();
+
 
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
@@ -448,6 +450,14 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.Notes).HasColumnType("nvarchar(max)");
                 entity.Property(x => x.CreatedBy).HasMaxLength(100).IsUnicode();
                 entity.Property(x => x.Active);
+            });
+
+            modelBuilder.Entity<ClientProcessManager>(e =>
+            {
+                e.ToTable("tbl_ClientProcessManager_Dig", "Conn");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Id).ValueGeneratedOnAdd();
+                e.HasIndex(x => new { x.ClientId, x.ProcessId, x.Active });
             });
         }
     }
