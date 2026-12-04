@@ -9,6 +9,7 @@ using System.Security.Claims;
 namespace Connect.API.Controllers.LearnHub
 {
     [ApiController]
+    //[AllowAnonymous]
     [Route("api/SoftSkills/archives")]
     public class SoftSkillsArchivesController(ISoftSkillsArchiveService archiveService,
         ILogger<SoftSkillsArchivesController> logger) : ControllerBase
