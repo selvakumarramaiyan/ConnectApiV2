@@ -8,12 +8,8 @@ namespace Connect.Application.Interfaces.Services.LearnHub
     {
         Task<ServiceResultInfo<List<SoftSkillsArchiveResponseDto>>> GetArchivesAsync(CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<SoftSkillsArchiveResponseDto>> GetByIdAsync(int downId, CancellationToken cancellationToken = default);
-        Task<ServiceResultInfo<SoftSkillsArchiveResponseDto>> SaveArchiveAsync(SaveSoftSkillsArchiveRequestDto request,
-            string actorUserName, CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<SoftSkillsArchiveResponseDto>> SaveArchiveAsync(SaveSoftSkillsArchiveRequestDto request, string actorUserName, SoftSkillsArchiveUploadRequest? upload, CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<bool>> DeleteArchiveAsync(int downId, CancellationToken cancellationToken = default);
-        Task<ServiceResultInfo<SoftSkillsArchiveResponseDto>> UploadArchiveFileAsync(int downId, SoftSkillsArchiveUploadRequest upload,
-            CancellationToken cancellationToken = default);
-        Task<SoftSkillsArchiveFileResponseDto> GetArchiveFileAsync(int downId,
-            CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<SoftSkillsArchiveFileResponseDto>> GetArchiveFileResultAsync(int downId, CancellationToken cancellationToken = default);
     }
 }

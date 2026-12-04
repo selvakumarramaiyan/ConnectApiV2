@@ -7,9 +7,8 @@ namespace Connect.Application.Interfaces.Repositories.LearnHub
     {
         Task<List<SoftSkillsArchiveResponseDto>> GetArchivesAsync(CancellationToken cancellationToken = default);
         Task<SoftSkillsArchiveResponseDto?> GetByIdAsync(int downId, CancellationToken cancellationToken = default);
-        Task<SoftSkillsArchiveResponseDto?> SaveArchiveAsync(SaveSoftSkillsArchiveRequestDto request, string actorUserName, CancellationToken cancellationToken = default);
+        Task<SoftSkillsArchiveResponseDto?> SaveArchiveAsync(SaveSoftSkillsArchiveRequestDto request, string actorUserName, string? fileName, string? storedPath, string? expectedFilePath, CancellationToken cancellationToken = default);
         Task<bool> DeleteArchiveAsync(int downId, CancellationToken cancellationToken = default);
         Task<SoftSkillsArchiveFileInfoDto?> GetFileInfoAsync(int downId, CancellationToken cancellationToken = default);
-        Task<bool> UpdateArchiveFileAsync(int downId, string? expectedFilePath, string fileName, string storedPath, CancellationToken cancellationToken = default);
     }
 }
