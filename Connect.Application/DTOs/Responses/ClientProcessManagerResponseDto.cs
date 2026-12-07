@@ -4,9 +4,13 @@
     {
         public int Id { get; set; }
         public int ClientId { get; set; }
+        public string? ClientName { get; set; }
         public int ProcessId { get; set; }
+        public string? ProcessName { get; set; }
         public int ManagerUserId { get; set; }
+        public string? ManagerName { get; set; }
         public int UserId { get; set; }
+        public string? UserName { get; set; }
         public bool Active { get; set; }
         public DateTime CreatedOn { get; set; }
         public DateTime? ModifiedOn { get; set; }

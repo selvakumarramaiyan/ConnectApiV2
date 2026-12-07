@@ -31,6 +31,7 @@ namespace Connect.Infrastructure.Data
         public DbSet<Agency> Agencies => Set<Agency>();
         public DbSet<Production> Productions => Set<Production>();
         public DbSet<ClientProcessManager> ClientProcessManagers => Set<ClientProcessManager>();
+        public DbSet<UserClientAssign> UserClientAssigns => Set<UserClientAssign>();
 
 
         //learn hub
@@ -458,6 +459,16 @@ namespace Connect.Infrastructure.Data
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).ValueGeneratedOnAdd();
                 e.HasIndex(x => new { x.ClientId, x.ProcessId, x.Active });
+            });
+
+            modelBuilder.Entity<UserClientAssign>(e =>
+            {
+                e.ToTable("TBL_USER_CLIENT_ASSIGN", "Conn");
+                e.HasKey(x => x.Cid);
+                e.Property(x => x.Cid).HasColumnName("CID").ValueGeneratedOnAdd();
+                e.Property(x => x.UserId).HasColumnName("UserID");
+                e.Property(x => x.ClientId).HasColumnName("ClientID");
+                e.Property(x => x.CreatedDate).HasColumnName("Createddate");
             });
         }
     }

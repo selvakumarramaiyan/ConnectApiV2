@@ -32,7 +32,9 @@ namespace Connect.Application.DTOs.Requests
 
         [Range(1, int.MaxValue)] public int RoleId { get; set; }
         [Required, StringLength(200)] public string RoleName { get; set; } = string.Empty;
-     
+
+        public string? ClientIds { get; set; }
+
     }
 
     public sealed class CreateUserRequestDto : UserSaveRequestDtoBase

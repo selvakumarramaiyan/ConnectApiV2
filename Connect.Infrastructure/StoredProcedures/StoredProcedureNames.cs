@@ -19,8 +19,6 @@
         public static class Users
         {
             public const string SP_GetActiveUser_Dig = "[Conn].[SP_GetActiveUser_Dig]";
-            public const string SP_User_Client_Assign = "[Conn].[SP_User_Client_Assign]";
-            public const string SP_User_Client_Update = "[Conn].[SP_User_Client_Update]";
             public const string SP_GetUserGrid_Dig = "[Conn].[SP_GetUserGrid_Dig]";
             public const string sp_GetClientManagers_Dig = "[Conn].[sp_GetClientManagers_Dig]";
         }
