@@ -154,10 +154,10 @@ namespace Connect.API.Controllers
         }
 
         [HttpGet("managers")]
-        [Authorize(Roles = "500")]
-        public async Task<IActionResult> GetManagers(CancellationToken cancellationToken)
+        [Authorize(Roles = "500 , 505")]
+        public async Task<IActionResult> GetManagers(CancellationToken cancellationToken ,[FromQuery] int ClientID = 0)
         {
-            var result = await userService.GetManagersAsync(cancellationToken);
+            var result = await userService.GetManagersAsync(ClientID ,cancellationToken);
 
             return result.ToActionResult();
         }
@@ -183,7 +183,7 @@ namespace Connect.API.Controllers
             });
         }
 
-        [HttpGet]
+        [HttpGet] 
         public async Task<IActionResult> GetAllAsync(CancellationToken cancellationToken)
         {
             var result = await userService.GetAllAsync(cancellationToken);

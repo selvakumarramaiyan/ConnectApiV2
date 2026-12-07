@@ -1,7 +1,5 @@
-﻿using AutoMapper;
-using Connect.Application.DTOs.Requests;
+﻿using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
-using Connect.Application.Interfaces.Data;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
@@ -418,6 +416,16 @@ namespace Connect.Infrastructure.Repositories
                 })
                 .ToListAsync(cancellationToken);
         }
+        public async Task<List<UserLookupDto>?> GetClientManagersAsync(int ClientId, CancellationToken cancellationToken = default)
+        {
+            var parameters = new DynamicParameters();
+           
+                parameters.Add("@ClientID", ClientId, DbType.Int32);
+
+            var result = await dapperContext.ExecuteStoredProcedureAsync<UserLookupDto>(StoredProcedureNames.Users.sp_GetClientManagers_Dig, parameters, cancellationToken);
+
+            return result.ToList();
+        }
         public async Task<List<UserDropdownResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return await context.Set<USERS_MASTERS>()
@@ -438,30 +446,5 @@ namespace Connect.Infrastructure.Repositories
                 })
                 .ToListAsync(cancellationToken);
         }
-
-        public async Task<List<UserLookupDto>> GetUserLookupAsync(CancellationToken cancellationToken = default)
-        {
-            logger.LogDebug("STEP:[1] | GetUserLookup | Fetching active users.");
-
-            var users = await context.Users
-                .AsNoTracking()
-                .Where(u => u.Active == true)
-                .OrderBy(u => u.First_Name)
-                .ThenBy(u => u.Last_Name)
-                .Select(u => new UserLookupDto
-                {
-                    UserId = u.User_ID,
-                    FullName = (
-                        (u.First_Name ?? "") + " " +
-                        (u.Last_Name ?? "")
-                    ).Trim()
-                })
-                .ToListAsync(cancellationToken);
-
-            logger.LogInformation("STEP:[2] | GetUserLookup | Active users retrieved. Count: {Count}", users.Count);
-
-            return users;
-        }
-
     }
 }
