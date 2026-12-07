@@ -8,10 +8,7 @@ using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Interfaces.Services;
 using Connect.Domain.Entities;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
 using System.Net;
-using System.Text;
 
 namespace Connect.Application.Services
 {
@@ -95,6 +92,59 @@ namespace Connect.Application.Services
                 logContext: new { request.RoleId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
+
+        public async Task<ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>> GetGridAsync(int page = 1, 
+            int pageSize = 10, string? search = null, string? sortBy = "RoleName", string? sortDirection = "asc", 
+            bool? active = false, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[2] | GetGridAsync | Role types grid request received. " +
+                "Page: {Page}, PageSize: {PageSize}, HasSearch: {HasSearch}, " +
+                "SortBy: {SortBy}, SortDirection: {SortDirection}, Active: {Active}",
+                page, pageSize, !string.IsNullOrWhiteSpace(search),
+                sortBy, sortDirection, active);
+
+            if (page < 1)
+            {
+                logger.LogWarning("STEP:[3] | GetGridAsync | Invalid page number. Page: {Page}", page);
+
+                return ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>
+                    .ErrorResult( "Page must be greater than zero.", HttpStatusCode.BadRequest);
+            }
+
+            if (pageSize < 1 || pageSize > 100)
+            {
+                logger.LogWarning("STEP:[4] | GetGridAsync | Invalid page size. PageSize: {PageSize}", pageSize);
+
+                return ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>
+                    .ErrorResult("Page size must be between 1 and 100.", HttpStatusCode.BadRequest);
+            }
+
+            sortDirection = string.IsNullOrWhiteSpace(sortDirection) ? "asc" : sortDirection.Trim();
+
+            if (!string.IsNullOrWhiteSpace(sortDirection) &&
+                !sortDirection.Equals("asc", StringComparison.OrdinalIgnoreCase) &&
+                !sortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase))
+            {
+                logger.LogWarning("STEP:[5] | GetGridAsync | Invalid sort direction. " +
+                    "SortDirection: {SortDirection}", sortDirection);
+
+                return ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>
+                    .ErrorResult("Sort direction must be 'asc' or 'desc'.", HttpStatusCode.BadRequest);
+            }
+
+            var response = await repository.GetGridAsync(page, pageSize, search,
+                sortBy, sortDirection, active, cancellationToken);
+
+            logger.LogInformation("STEP:[10] | GetGridAsync | Role types retrieved. ");
+
+            logger.LogInformation("STEP:[11] | GetGridAsync | Response prepared successfully. " +
+                "ReturnedCount: {ReturnedCount}, TotalPages: {TotalPages}",
+                response.Items.Count(), response.TotalPages);
+
+            return ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>
+                .SuccessResult("Role types retrieved successfully.", response, HttpStatusCode.OK);
+        }
+
         public async Task<ServiceResultInfo<RoleTypeResponseDto>> GetByIdAsync(int roleId, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<RoleTypeResponseDto>(
@@ -115,17 +165,7 @@ namespace Connect.Application.Services
                 logContext: new { RoleId = roleId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<List<RoleTypeResponseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken cancellationToken = default)
-        {
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetAllAsync(includeInactive, ct),
-                resultHandler: data => ServiceResultInfo<List<RoleTypeResponseDto>>
-                    .SuccessResult("Roles retrieved successfully.", data),
-                logger: logger,
-                operationName: nameof(GetAllAsync),
-                logContext: new { IncludeInactive = includeInactive },
-                cancellationToken: cancellationToken);
-        }
+       
         public async Task<ServiceResultInfo<RoleTypeDeleteResponseDto>> DeleteAsync(int roleId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(DeleteAsync);
