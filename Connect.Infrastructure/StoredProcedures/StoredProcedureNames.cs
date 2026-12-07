@@ -53,5 +53,10 @@
             public const string sp_Get_TDS_VideoCertificateProgress_Dig = "LHub.sp_Get_TDS_VideoCertificateProgress_Dig";
             public const string sp_Get_TDS_Dashboard_Dig = "LHub.sp_Get_TDS_Dashboard_Dig";
         }
+
+        public static class RoleTypes
+        {
+            public const string SP_GetRoleTypesGrid_Dig = "[Conn].[sp_Get_RoleTypes_Grid_Dig]";
+        }
     }
 }
