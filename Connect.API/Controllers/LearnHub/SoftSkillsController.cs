@@ -54,7 +54,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpPost("processes")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> SaveProcess([FromBody] SoftSkillsProcessRequestDto request, CancellationToken cancellationToken)
         {
             _logger.LogInformation(
@@ -96,7 +96,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpPost("modules")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> SaveModule([FromBody] SoftSkillsModuleRequestDto request, CancellationToken cancellationToken)
         {
             _logger.LogInformation(
@@ -158,7 +158,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpPost("subprocesses")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> SaveSubprocess([FromBody] SoftSkillsSubprocessRequestDto request, CancellationToken cancellationToken)
         {
             _logger.LogInformation(
@@ -200,7 +200,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpDelete("processes/{vId:int}")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> DeleteProcess([FromRoute] int vId, CancellationToken cancellationToken)
         {
             const string operationName = nameof(DeleteProcess);
@@ -224,7 +224,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpDelete("modules/{vId:int}")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> DeleteModule([FromRoute] int vId, CancellationToken cancellationToken)
         {
             const string operationName = nameof(DeleteModule);
@@ -242,7 +242,7 @@ namespace Connect.API.Controllers.LearnHub
         }
 
         [HttpDelete("subprocesses/{vId:int}")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> DeleteSubprocess([FromRoute] int vId, CancellationToken cancellationToken)
         {
             const string operationName = nameof(DeleteSubprocess);

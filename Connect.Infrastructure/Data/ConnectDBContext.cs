@@ -318,18 +318,11 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<Agency>(entity =>
             {
-                entity.ToTable("tbl_PRS_Agency", "dbo");
-
-                entity.HasKey(x => x.AgencyId);
-
-                entity.Property(x => x.AgencyId)
-                    .HasColumnName("AgencyID")
-                    .ValueGeneratedOnAdd();
-
-                entity.Property(x => x.AgencyName)
-                    .HasColumnType("varchar(max)");
-
-                entity.Property(x => x.Active);
+                entity.ToTable("tbl_PRS_Agency", "Conn");
+                entity.HasKey(x => x.AgencyID);
+                entity.Property(x => x.AgencyID).HasColumnName("AgencyID").ValueGeneratedOnAdd();
+                entity.Property(x => x.AgencyName).HasColumnName("AgencyName").HasColumnType("varchar(max)");
+                entity.Property(x => x.Active).HasColumnName("Active").HasColumnType("int");
             });
 
             modelBuilder.Entity<Production>(entity =>

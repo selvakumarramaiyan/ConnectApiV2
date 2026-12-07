@@ -15,598 +15,219 @@ namespace Connect.Application.Services.LearnHub
     {
         private const long MaxPdfSize = 20L * 1024 * 1024;
         private readonly string _archivesFolder = GetConfiguredArchivesFolder(configuration);
-        
+
         public async Task<ServiceResultInfo<List<SoftSkillsArchiveResponseDto>>> GetArchivesAsync(CancellationToken cancellationToken = default)
         {
-            logger.LogInformation("STEP:[1] | GetArchivesAsync | Service started.");
-
+            logger.LogInformation("STEP:[1] | GetArchivesAsync | Started");
             var archives = await archiveRepository.GetArchivesAsync(cancellationToken);
-
-            logger.LogInformation("STEP:[2] | GetArchivesAsync | Retrieved {Count} archives.", archives.Count);
-
-            return ServiceResultInfo<List<SoftSkillsArchiveResponseDto>>
-                .SuccessResult("Soft Skills archives retrieved successfully.", archives, HttpStatusCode.OK);
+            logger.LogInformation("STEP:[2] | GetArchivesAsync | Count: {Count}", archives.Count);
+            return ServiceResultInfo<List<SoftSkillsArchiveResponseDto>>.SuccessResult("Soft Skills archives retrieved successfully.", archives);
         }
 
         public async Task<ServiceResultInfo<SoftSkillsArchiveResponseDto>> GetByIdAsync(int downId, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetByIdAsync | DownId: {DownId}", downId);
-
-            if (downId <= 0)
-            {
-                throw new ArgumentException("A valid archive ID is required.", nameof(downId));
-            }
-
+            if (downId <= 0) return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("A valid archive ID is required.");
             var archive = await archiveRepository.GetByIdAsync(downId, cancellationToken);
-
-            if (archive is null)
-            {
-                logger.LogWarning("STEP:[2] | GetByIdAsync | Archive not found. DownId: {DownId}", downId);
-
-                throw new KeyNotFoundException($"Archive ID {downId} was not found.");
-            }
-
-            logger.LogInformation("STEP:[3] | GetByIdAsync | Archive retrieved. DownId: {DownId}", downId);
-
-            return ServiceResultInfo<SoftSkillsArchiveResponseDto>.SuccessResult("Soft Skills archive retrieved successfully.",
-                    archive, HttpStatusCode.OK);
+            if (archive is null) return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("Archive not found.", HttpStatusCode.NotFound);
+            logger.LogInformation("STEP:[2] | GetByIdAsync | Completed. DownId: {DownId}", downId);
+            return ServiceResultInfo<SoftSkillsArchiveResponseDto>.SuccessResult("Soft Skills archive retrieved successfully.", archive);
         }
 
         public async Task<ServiceResultInfo<SoftSkillsArchiveResponseDto>> SaveArchiveAsync(SaveSoftSkillsArchiveRequestDto request,
-            string actorUserName, CancellationToken cancellationToken = default)
+            string actorUserName, SoftSkillsArchiveUploadRequest? upload, CancellationToken cancellationToken = default)
         {
-            ArgumentNullException.ThrowIfNull(request);
+            logger.LogInformation("STEP:[1] | SaveArchiveAsync | DownId: {DownId}, HasFile: {HasFile}", request?.DownId, upload is not null);
+            var validation = ValidateArchive(request, actorUserName);
+            if (validation is not null) return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult(validation);
+            if (request!.DownId == 0 && upload is null)
+                return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("Please select a PDF file.");
+            if (upload is not null && request.Active != 1)
+                return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("An archive must be active when uploading a PDF.");
 
-            var isAdd = request.DownId == 0;
-
-            logger.LogInformation("STEP:[1] | SaveArchiveAsync | Mode: {Mode}, DownId: {DownId}",
-                isAdd ? "Add" : "Update", request.DownId);
-
-            if (request.DownId < 0)
+            SoftSkillsArchiveFileInfoDto? previous = null;
+            if (request.DownId > 0)
             {
-                throw new ArgumentException("Archive ID cannot be negative.");
+                previous = await archiveRepository.GetFileInfoAsync(request.DownId, cancellationToken);
+                if (previous is null) return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("Archive not found.", HttpStatusCode.NotFound);
+                if (upload is not null && previous.Active != 1)
+                    return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("Inactive archives cannot accept PDF uploads.");
             }
 
-            if (string.IsNullOrWhiteSpace(request.MeetingName) ||
-                string.IsNullOrWhiteSpace(request.SubjectName))
+            if (upload is null)
             {
-                throw new ArgumentException("Training Name and Subject Name are required.");
+                var updated = await archiveRepository.SaveArchiveAsync(request, actorUserName, null, null, null, cancellationToken);
+                if (updated is null) return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("Archive not found.", HttpStatusCode.NotFound);
+                logger.LogInformation("STEP:[2] | SaveArchiveAsync | Metadata updated. DownId: {DownId}", updated.DownId);
+                return ServiceResultInfo<SoftSkillsArchiveResponseDto>.SuccessResult("Soft Skills archive updated successfully.", updated);
             }
 
-            if (request.MeetingName.Trim().Length > 500 ||
-                request.SubjectName.Trim().Length > 500)
+            var fileNameError = ValidatePdfName(upload.OriginalFileName, out var displayName);
+            if (fileNameError is not null) return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult(fileNameError);
+            var pdfResult = await ReadAndValidatePdfAsync(upload, cancellationToken);
+            if (!pdfResult.Success || pdfResult.Data is null)
+                return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult(pdfResult.Message);
+
+            await using var pdf = pdfResult.Data;
+            var physicalName = $"{Guid.NewGuid():N}.pdf";
+            var expectedPath = $"~/{_archivesFolder}/{physicalName}";
+            var committed = false;
+            logger.LogInformation("STEP:[2] | SaveArchiveAsync | PDF validated. DownId: {DownId}, Size: {Size}", request.DownId, pdf.Length);
+
+            try
             {
-                throw new ArgumentException("Training Name and Subject Name cannot exceed 500 characters.");
-            }
+                pdf.Position = 0;
+                var storedPath = await fileStorageService.SaveAsync(_archivesFolder, physicalName, pdf, cancellationToken);
+                if (!string.Equals(storedPath, expectedPath, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Unexpected file path returned by storage service.");
+                logger.LogInformation("STEP:[3] | SaveArchiveAsync | PDF uploaded. DownId: {DownId}", request.DownId);
 
-            if (request.OrderNo < 0)
+                var saved = await archiveRepository.SaveArchiveAsync(request, actorUserName, displayName, storedPath,
+                    previous?.FilePath, cancellationToken);
+                if (saved is null)
+                    return ServiceResultInfo<SoftSkillsArchiveResponseDto>.ErrorResult("Archive was modified during upload. Please retry.", HttpStatusCode.Conflict);
+
+                committed = true;
+                logger.LogInformation("STEP:[4] | SaveArchiveAsync | Database saved. DownId: {DownId}", saved.DownId);
+                return ServiceResultInfo<SoftSkillsArchiveResponseDto>.SuccessResult(
+                    request.DownId == 0 ? "Soft Skills archive created successfully." : "Soft Skills archive updated successfully.",
+                    saved, request.DownId == 0 ? HttpStatusCode.Created : HttpStatusCode.OK);
+            }
+            finally
             {
-                throw new ArgumentException("Order number cannot be negative.");
+                if (!committed)
+                {
+                    logger.LogWarning("STEP:[5] | SaveArchiveAsync | Removing uncommitted PDF. DownId: {DownId}", request.DownId);
+                    fileStorageService.Delete(expectedPath);
+                }
             }
-
-            if (request.Active is not (0 or 1))
-            {
-                throw new ArgumentException("Active must be 0 or 1.");
-            }
-
-            if (string.IsNullOrWhiteSpace(actorUserName))
-            {
-                throw new ArgumentException("Authenticated username is required.");
-            }
-
-            var archive = await archiveRepository.SaveArchiveAsync(request, actorUserName, cancellationToken);
-
-            if (archive is null)
-            {
-                logger.LogWarning("STEP:[2] | SaveArchiveAsync | Archive not found. DownId: {DownId}", request.DownId);
-
-                throw new KeyNotFoundException($"Archive ID {request.DownId} was not found.");
-            }
-
-            logger.LogInformation("STEP:[3] | SaveArchiveAsync | Completed. DownId: {DownId}, Mode: {Mode}",
-                archive.DownId, isAdd ? "Add" : "Update");
-
-            return ServiceResultInfo<SoftSkillsArchiveResponseDto>
-                .SuccessResult(
-                    isAdd
-                        ? "Soft Skills archive created successfully."
-                        : "Soft Skills archive updated successfully.",
-                    archive,
-                    isAdd ? HttpStatusCode.Created : HttpStatusCode.OK);
         }
 
         public async Task<ServiceResultInfo<bool>> DeleteArchiveAsync(int downId, CancellationToken cancellationToken = default)
         {
-            logger.LogInformation("STEP:[1] | DeleteArchiveAsync | Service started. DownId: {DownId}", downId);
-
-            if (downId <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(downId), "A valid Archive ID is required.");
-            }
-
+            logger.LogInformation("STEP:[1] | DeleteArchiveAsync | DownId: {DownId}", downId);
+            if (downId <= 0) return ServiceResultInfo<bool>.ErrorResult("A valid archive ID is required.");
             var deleted = await archiveRepository.DeleteArchiveAsync(downId, cancellationToken);
-
-            if (!deleted)
-            {
-                logger.LogWarning("STEP:[2] | DeleteArchiveAsync | Archive not found. DownId: {DownId}", downId);
-
-                throw new KeyNotFoundException($"Archive with ID {downId} was not found.");
-            }
-
-            logger.LogInformation("STEP:[3] | DeleteArchiveAsync | Completed. DownId: {DownId}", downId);
-
-            return ServiceResultInfo<bool>.SuccessResult("Soft Skills archive deleted successfully.",
-                true, HttpStatusCode.OK);
+            if (!deleted) return ServiceResultInfo<bool>.ErrorResult("Archive not found.", HttpStatusCode.NotFound);
+            logger.LogInformation("STEP:[2] | DeleteArchiveAsync | Completed. DownId: {DownId}", downId);
+            return ServiceResultInfo<bool>.SuccessResult("Soft Skills archive deleted successfully.", true);
         }
 
-        // ==========================================
-        // UPLOAD / REPLACE ARCHIVE PDF
-        // ==========================================
-        public async Task<
-            ServiceResultInfo<SoftSkillsArchiveResponseDto>>
-            UploadArchiveFileAsync(
-                int downId,
-                SoftSkillsArchiveUploadRequest upload,
-                CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<SoftSkillsArchiveFileResponseDto>> GetArchiveFileResultAsync(int downId,
+            CancellationToken cancellationToken = default)
         {
-            ArgumentNullException.ThrowIfNull(upload);
+            logger.LogInformation("STEP:[1] | GetArchiveFileResultAsync | DownId: {DownId}", downId);
+            if (downId <= 0) return ServiceResultInfo<SoftSkillsArchiveFileResponseDto>.ErrorResult("A valid archive ID is required.");
+            var archive = await archiveRepository.GetFileInfoAsync(downId, cancellationToken);
+            if (archive is null || archive.Active != 1)
+                return ServiceResultInfo<SoftSkillsArchiveFileResponseDto>.ErrorResult("Active archive not found.", HttpStatusCode.NotFound);
+            var path = NormalizeArchivePath(archive.FilePath);
+            if (path is null) return ServiceResultInfo<SoftSkillsArchiveFileResponseDto>.ErrorResult("No valid PDF file is configured for this archive.", HttpStatusCode.NotFound);
+            var stream = fileStorageService.OpenRead(path);
+            if (stream is null) return ServiceResultInfo<SoftSkillsArchiveFileResponseDto>.ErrorResult("Archive PDF file was not found.", HttpStatusCode.NotFound);
+            logger.LogInformation("STEP:[2] | GetArchiveFileResultAsync | File ready. DownId: {DownId}", downId);
+            return ServiceResultInfo<SoftSkillsArchiveFileResponseDto>.SuccessResult("Archive PDF retrieved successfully.",
+                new SoftSkillsArchiveFileResponseDto(stream, GetDownloadFileName(archive.FileName, downId)));
+        }
 
-            logger.LogInformation(
-                "STEP:[1] | UploadArchiveFileAsync | DownId: {DownId}, FileSize: {FileSize}",
-                downId,
-                upload.Length);
+        private static string? ValidateArchive(SaveSoftSkillsArchiveRequestDto? request, string actorUserName)
+        {
+            if (request is null) return "Archive details are required.";
+            if (request.DownId < 0) return "Archive ID cannot be negative.";
+            if (string.IsNullOrWhiteSpace(request.MeetingName) || string.IsNullOrWhiteSpace(request.SubjectName))
+                return "Training Name and Subject Name are required.";
+            if (request.MeetingName.Trim().Length > 500 || request.SubjectName.Trim().Length > 500)
+                return "Training Name and Subject Name cannot exceed 500 characters.";
+            if (request.OrderNo < 0) return "Order number cannot be negative.";
+            if (request.Active is not (0 or 1)) return "Active must be 0 or 1.";
+            if (string.IsNullOrWhiteSpace(actorUserName)) return "Authenticated username is required.";
+            return null;
+        }
 
-            if (downId <= 0)
-            {
-                throw new ArgumentException(
-                    "A valid Archive ID is required.");
-            }
+        private static string? ValidatePdfName(string? originalName, out string? displayName)
+        {
+            displayName = null;
+            if (string.IsNullOrWhiteSpace(originalName)) return "PDF filename is required.";
+            var fileName = originalName.Replace('\\', '/').Split('/').Last();
+            if (!IsSafePdfFileName(fileName)) return "Only valid PDF filenames are allowed.";
+            displayName = Path.GetFileNameWithoutExtension(fileName).Trim();
+            if (displayName.Length is < 1 or > 100) return "PDF filename must contain 1 to 100 characters.";
+            return null;
+        }
 
-            if (upload.Content is null ||
-                upload.Length <= 0 ||
-                upload.Length > MaxPdfSize)
-            {
-                throw new ArgumentException(
-                    "PDF file size must be between 1 byte and 20 MB.");
-            }
-
-            // Validate the original filename.
-            var displayFileName = GetDisplayFileName(
-                upload.OriginalFileName);
-
-            // ======================================
-            // STEP 2: CHECK ARCHIVE
-            // ======================================
-            var archive = await archiveRepository.GetFileInfoAsync(
-                downId,
-                cancellationToken);
-
-            if (archive is null)
-            {
-                throw new KeyNotFoundException(
-                    $"Archive ID {downId} was not found.");
-            }
-
-            if (archive.Active != 1)
-            {
-                throw new InvalidOperationException(
-                    "Inactive archives cannot accept PDF uploads.");
-            }
-
-            // ======================================
-            // STEP 3: BUFFER PDF WITH SIZE LIMIT
-            // ======================================
-            await using var buffer = new MemoryStream();
-
+        private static async Task<ServiceResultInfo<MemoryStream>> ReadAndValidatePdfAsync(SoftSkillsArchiveUploadRequest upload,
+            CancellationToken cancellationToken)
+        {
+            if (upload.Content is null || upload.Length <= 0 || upload.Length > MaxPdfSize)
+                return ServiceResultInfo<MemoryStream>.ErrorResult("PDF file size must be between 1 byte and 20 MB.");
+            var buffer = new MemoryStream();
             var chunk = new byte[81920];
             long totalBytes = 0;
-
             while (true)
             {
-                var bytesRead = await upload.Content.ReadAsync(
-                    chunk.AsMemory(),
-                    cancellationToken);
-
-                if (bytesRead == 0)
-                    break;
-
-                totalBytes += bytesRead;
-
+                var read = await upload.Content.ReadAsync(chunk.AsMemory(), cancellationToken);
+                if (read == 0) break;
+                totalBytes += read;
                 if (totalBytes > MaxPdfSize)
                 {
-                    throw new ArgumentException(
-                        "PDF file size cannot exceed 20 MB.");
+                    await buffer.DisposeAsync();
+                    return ServiceResultInfo<MemoryStream>.ErrorResult("PDF file size cannot exceed 20 MB.");
                 }
-
-                await buffer.WriteAsync(
-                    chunk.AsMemory(0, bytesRead),
-                    cancellationToken);
+                await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
             }
-
-            if (totalBytes != upload.Length ||
-                totalBytes < 5)
+            if (totalBytes != upload.Length || totalBytes < 5)
             {
-                throw new ArgumentException(
-                    "Uploaded PDF size is invalid.");
+                await buffer.DisposeAsync();
+                return ServiceResultInfo<MemoryStream>.ErrorResult("Uploaded PDF size is invalid.");
             }
-
-            // ======================================
-            // STEP 4: VALIDATE PDF HEADER
-            // ======================================
             buffer.Position = 0;
-
             var header = new byte[5];
-
-            await buffer.ReadExactlyAsync(
-                header,
-                cancellationToken);
-
+            await buffer.ReadExactlyAsync(header, cancellationToken);
             if (!header.AsSpan().SequenceEqual("%PDF-"u8))
             {
-                throw new ArgumentException(
-                    "The uploaded file is not a valid PDF.");
+                await buffer.DisposeAsync();
+                return ServiceResultInfo<MemoryStream>.ErrorResult("The uploaded file is not a valid PDF.");
             }
-
             buffer.Position = 0;
-
-            logger.LogInformation(
-                "STEP:[2] | UploadArchiveFileAsync | PDF validated. DownId: {DownId}, Size: {Size}",
-                downId,
-                totalBytes);
-
-            // ======================================
-            // STEP 5: GENERATE PHYSICAL FILENAME
-            // ======================================
-            var generatedFileName =
-                $"{Guid.NewGuid():N}.pdf";
-
-            // Folder comes from appsettings.json.
-            var expectedStoredPath =
-                $"~/{_archivesFolder}/{generatedFileName}";
-
-            var databaseUpdated = false;
-
-            // ======================================
-            // STEP 6: SAVE PDF AND UPDATE DATABASE
-            // ======================================
-            try
-            {
-                var storedPath = await fileStorageService.SaveAsync(
-                    _archivesFolder,
-                    generatedFileName,
-                    buffer,
-                    cancellationToken);
-
-                if (!string.Equals(
-                    storedPath,
-                    expectedStoredPath,
-                    StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException(
-                        "Unexpected file path returned by storage service.");
-                }
-
-                logger.LogInformation(
-                    "STEP:[3] | UploadArchiveFileAsync | File stored. DownId: {DownId}",
-                    downId);
-
-                // Conditional EF Core update prevents
-                // simultaneous uploads overwriting each other.
-                databaseUpdated =
-                    await archiveRepository.UpdateArchiveFileAsync(
-                        downId,
-                        archive.FilePath,
-                        displayFileName,
-                        storedPath,
-                        cancellationToken);
-
-                if (!databaseUpdated)
-                {
-                    throw new InvalidOperationException(
-                        "Archive was modified or deactivated during upload. Please retry.");
-                }
-            }
-            catch
-            {
-                if (!databaseUpdated)
-                {
-                    try
-                    {
-                        // Also handles a partial SaveAsync failure.
-                        fileStorageService.Delete(
-                            expectedStoredPath);
-                    }
-                    catch (Exception cleanupError)
-                    {
-                        logger.LogError(
-                            cleanupError,
-                            "STEP:[ERROR] | UploadArchiveFileAsync | New PDF cleanup failed. DownId: {DownId}",
-                            downId);
-                    }
-                }
-
-                throw;
-            }
-
-            // STEP 7: CLEAN UP PREVIOUS PDF
-            // Only delete earlier files generated by this
-            // Archives API. Preserve migrated PDF files.
-            if (IsManagedArchivePath(archive.FilePath))
-            {
-                try
-                {
-                    fileStorageService.Delete(
-                        NormalizeArchivePath(
-                            archive.FilePath)!);
-                }
-                catch (Exception cleanupError)
-                {
-                    logger.LogWarning(
-                        cleanupError,
-                        "STEP:[4] | UploadArchiveFileAsync | Old PDF cleanup failed. DownId: {DownId}",
-                        downId);
-                }
-            }
-
-            // STEP 8: RETURN UPDATED ARCHIVE
-            var updatedArchive = await archiveRepository
-                .GetByIdAsync(downId, cancellationToken);
-
-            if (updatedArchive is null)
-            {
-                throw new InvalidOperationException(
-                    "PDF uploaded successfully, but archive metadata could not be retrieved.");
-            }
-
-            logger.LogInformation(
-                "STEP:[5] | UploadArchiveFileAsync | Completed. DownId: {DownId}",
-                downId);
-
-            return ServiceResultInfo<SoftSkillsArchiveResponseDto>
-                .SuccessResult(
-                    "Archive PDF uploaded successfully.",
-                    updatedArchive,
-                    HttpStatusCode.OK);
+            return ServiceResultInfo<MemoryStream>.SuccessResult("PDF validated.", buffer);
         }
 
-        // GET PDF FOR VIEW / DOWNLOAD
-        public async Task<SoftSkillsArchiveFileResponseDto> GetArchiveFileAsync(int downId,
-                CancellationToken cancellationToken = default)
+        private string? NormalizeArchivePath(string? storedPath)
         {
-            logger.LogInformation("STEP:[1] | GetArchiveFileAsync | DownId: {DownId}", downId);
-
-            if (downId <= 0)
-            {
-                throw new ArgumentException("A valid Archive ID is required.");
-            }
-
-            // STEP 2: FETCH FILE METADATA
-            var archive = await archiveRepository.GetFileInfoAsync(downId, cancellationToken);
-
-            if (archive is null || archive.Active != 1)
-            {
-                logger.LogWarning(
-                    "STEP:[2] | GetArchiveFileAsync | Active archive not found. DownId: {DownId}",
-                    downId);
-
-                throw new KeyNotFoundException($"Active Archive ID {downId} was not found.");
-            }
-
-            // STEP 3: VALIDATE STORED PATH
-            var storedPath = NormalizeArchivePath(archive.FilePath);
-
-            if (storedPath is null)
-            {
-                logger.LogWarning(
-                    "STEP:[3] | GetArchiveFileAsync | Invalid file path. DownId: {DownId}",
-                    downId);
-
-                throw new FileNotFoundException(
-                    "No valid PDF file is configured for this archive.");
-            }
-
-            // STEP 4: OPEN FILE STREAM
-            var stream = fileStorageService.OpenRead(storedPath);
-
-            if (stream is null)
-            {
-                logger.LogWarning(
-                    "STEP:[4] | GetArchiveFileAsync | Physical file missing. DownId: {DownId}",
-                    downId);
-
-                throw new FileNotFoundException(
-                    "Archive PDF file was not found.");
-            }
-
-            // STEP 5: PREPARE DOWNLOAD FILENAME
-            var downloadFileName = GetDownloadFileName(archive.FileName, downId);
-
-            logger.LogInformation(
-                "STEP:[5] | GetArchiveFileAsync | File ready. DownId: {DownId}",
-                downId);
-
-            // Controller chooses inline view or download.
-            return new SoftSkillsArchiveFileResponseDto(
-                stream,
-                downloadFileName);
+            if (string.IsNullOrWhiteSpace(storedPath)) return null;
+            var path = storedPath.Trim().Replace('\\', '/');
+            var prefix = $"~/{_archivesFolder}/";
+            if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+            var fileName = path[prefix.Length..];
+            return IsSafePdfFileName(fileName) ? $"{prefix}{fileName}" : null;
         }
 
-        // VALIDATE ORIGINAL PDF FILENAME
-        private static string GetDisplayFileName(
-            string originalFileName)
+        private static bool IsSafePdfFileName(string? fileName)
         {
-            if (string.IsNullOrWhiteSpace(originalFileName))
-            {
-                throw new ArgumentException(
-                    "PDF filename is required.");
-            }
-
-            // OriginalFileName comes from the browser.
-            var fileName = originalFileName
-                .Replace('\\', '/')
-                .Split('/')
-                .Last();
-
-            if (!IsSafePdfFileName(fileName))
-            {
-                throw new ArgumentException(
-                    "Only valid PDF filenames are allowed.");
-            }
-
-            var displayName = Path
-                .GetFileNameWithoutExtension(fileName)
-                .Trim();
-
-            // Filename is nvarchar(100).
-            if (string.IsNullOrWhiteSpace(displayName) ||
-                displayName.Length > 100)
-            {
-                throw new ArgumentException(
-                    "PDF filename must contain 1 to 100 characters.");
-            }
-
-            return displayName;
+            if (string.IsNullOrWhiteSpace(fileName) || fileName is "." or ".." || fileName.EndsWith(' ') ||
+                fileName.EndsWith('.') || fileName.Any(char.IsControl)) return false;
+            if (fileName.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0) return false;
+            return string.Equals(Path.GetExtension(fileName), ".pdf", StringComparison.OrdinalIgnoreCase);
         }
 
-        // VALIDATE PDF FILENAME
-        private static bool IsSafePdfFileName(
-            string? fileName)
+        private static string GetDownloadFileName(string? fileName, int downId)
         {
-            if (string.IsNullOrWhiteSpace(fileName))
-                return false;
-
-            if (fileName is "." or ".." ||
-                fileName.EndsWith(' ') ||
-                fileName.EndsWith('.') ||
-                fileName.Any(char.IsControl))
-            {
-                return false;
-            }
-
-            // Reject directory separators and unsafe characters.
-            if (fileName.IndexOfAny(
-                ['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0)
-            {
-                return false;
-            }
-
-            return string.Equals(
-                Path.GetExtension(fileName),
-                ".pdf",
-                StringComparison.OrdinalIgnoreCase);
+            var name = string.IsNullOrWhiteSpace(fileName) ? $"Archive-{downId}" : fileName.Trim();
+            name = new string(name.Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.' or '(' or ')').ToArray()).Trim(' ', '.');
+            if (string.IsNullOrWhiteSpace(name)) name = $"Archive-{downId}";
+            return name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? name : name + ".pdf";
         }
 
-        // NORMALIZE STORED ARCHIVE PATH
-        private string? NormalizeArchivePath(
-            string? storedPath)
-        {
-            if (string.IsNullOrWhiteSpace(storedPath))
-                return null;
-
-            var path = storedPath
-                .Trim()
-                .Replace('\\', '/');
-
-            // Folder prefix is always generated
-            // from appsettings.json.
-            var configuredPrefix =
-                $"~/{_archivesFolder}/";
-
-            if (!path.StartsWith(
-                configuredPrefix,
-                StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-
-            var fileName = path[configuredPrefix.Length..];
-
-            if (!IsSafePdfFileName(fileName))
-                return null;
-
-            // Return a normalized, configuration-derived path.
-            return $"{configuredPrefix}{fileName}";
-        }
-
-        // IDENTIFY API-MANAGED PDF FOR CLEANUP
-        private bool IsManagedArchivePath(
-            string? storedPath)
-        {
-            var path = NormalizeArchivePath(storedPath);
-
-            if (path is null)
-                return false;
-
-            var configuredPrefix =
-                $"~/{_archivesFolder}/";
-
-            var fileName = path[configuredPrefix.Length..];
-
-            // Only GUID-based physical filenames generated
-            // by the Archives API can be automatically deleted.
-            return fileName.Length == 36 &&
-                   fileName.EndsWith(
-                       ".pdf",
-                       StringComparison.OrdinalIgnoreCase) &&
-                   Guid.TryParseExact(
-                       fileName[..^4],
-                       "N",
-                       out _);
-        }
-
-        // BUILD SAFE BROWSER DOWNLOAD FILENAME
-        private static string GetDownloadFileName(
-            string? fileName,
-            int downId)
-        {
-            var name = string.IsNullOrWhiteSpace(fileName)
-                ? $"Archive-{downId}"
-                : fileName.Trim();
-
-            name = new string(
-                name.Where(c =>
-                    char.IsLetterOrDigit(c) ||
-                    c is ' ' or '-' or '_' or '.' or '(' or ')')
-                .ToArray())
-                .Trim(' ', '.');
-
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                name = $"Archive-{downId}";
-            }
-
-            if (!name.EndsWith(
-                ".pdf",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                name += ".pdf";
-            }
-
-            return name;
-        }
         private static string GetConfiguredArchivesFolder(IConfiguration configuration)
         {
             var folder = configuration["FileStorage:SoftSkillsArchivesPath"];
-
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new InvalidOperationException("Soft Skills Archives storage path is not configured.");
-            }
-
+            if (string.IsNullOrWhiteSpace(folder)) throw new InvalidOperationException("Soft Skills Archives storage path is not configured.");
             folder = folder.Trim().Replace('\\', '/');
-
             if (folder.StartsWith('/') || folder.EndsWith('/') || Path.IsPathRooted(folder))
-            {
                 throw new InvalidOperationException("Archives storage folder must be a relative path.");
-            }
-
-            var segments = folder.Split('/');
-
-            if (segments.Any(segment => string.IsNullOrWhiteSpace(segment) || segment is "." or ".." || segment.Contains(':') || segment.Any(char.IsControl)))
-            {
+            var parts = folder.Split('/');
+            if (parts.Any(part => string.IsNullOrWhiteSpace(part) || part is "." or ".." || part.Contains(':') || part.Any(char.IsControl)))
                 throw new InvalidOperationException("Invalid Soft Skills Archives storage configuration.");
-            }
-
             return folder;
         }
     }

@@ -2,10 +2,8 @@
 {
     public class Agency
     {
-        public int AgencyId { get; set; }
-
+        public int AgencyID { get; set; }
         public string? AgencyName { get; set; }
-
         public int? Active { get; set; }
     }
 }

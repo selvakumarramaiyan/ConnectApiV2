@@ -73,23 +73,19 @@ namespace Connect.Infrastructure.Repositories.LearnHub
 
             return archive;
         }
-         
+
         public async Task<SoftSkillsArchiveResponseDto?> SaveArchiveAsync(SaveSoftSkillsArchiveRequestDto request,
-            string actorUserName, CancellationToken cancellationToken = default)
+            string actorUserName, string? fileName, string? storedPath, string? expectedFilePath, CancellationToken cancellationToken = default)
         {
             var isAdd = request.DownId == 0;
 
             logger.LogInformation(
-                "STEP:[1] | SaveArchiveAsync | Mode: {Mode}, DownId: {DownId}, Actor: {Actor}",
-                isAdd ? "Add" : "Update",
-                request.DownId,
-                actorUserName);
-
-            SoftSkillsArchive archive;
+                "STEP:[1] | SaveArchiveAsync | Mode: {Mode}, DownId: {DownId}, HasFile: {HasFile}",
+                isAdd ? "Add" : "Update", request.DownId, storedPath is not null);
 
             if (isAdd)
             {
-                archive = new SoftSkillsArchive
+                var archive = new SoftSkillsArchive
                 {
                     MeetingName = request.MeetingName.Trim(),
                     SubjectName = request.SubjectName.Trim(),
@@ -98,68 +94,58 @@ namespace Connect.Infrastructure.Repositories.LearnHub
                     Active = request.Active,
                     CreatedDate = DateTime.UtcNow,
                     CreatedBy = actorUserName,
-
-                    // Populated by the later PDF upload API.
-                    Filename = null,
-                    FilePath = null
+                    Filename = fileName,
+                    FilePath = storedPath
                 };
 
-                await context.SoftSkillsArchives.AddAsync(
-                    archive,
-                    cancellationToken);
-            }
-            else
-            {
-                var existing = await context.SoftSkillsArchives
-                    .FirstOrDefaultAsync(
-                        x => x.DownID == request.DownId,
-                        cancellationToken);
+                await context.SoftSkillsArchives.AddAsync(archive, cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
 
-                if (existing is null)
-                {
-                    logger.LogWarning(
-                        "STEP:[2] | SaveArchiveAsync | Archive not found. DownId: {DownId}",
-                        request.DownId);
-
-                    return null;
-                }
-
-                archive = existing;
-
-                archive.MeetingName = request.MeetingName.Trim();
-                archive.SubjectName = request.SubjectName.Trim();
-                archive.OrderNo = request.OrderNo;
-                archive.Notes = request.Notes?.Trim();
-                archive.Active = request.Active;
-
-                // Preserve file information on metadata updates.
-                // Filename and FilePath are not modified.
-
-                // Preserve original creation details.
-                // CreatedBy and CreatedDate are not modified.
+                logger.LogInformation("STEP:[2] | SaveArchiveAsync | Created DownId: {DownId}", archive.DownID);
+                return MapArchive(archive);
             }
 
-            await context.SaveChangesAsync(cancellationToken);
+            var query = context.SoftSkillsArchives.Where(x => x.DownID == request.DownId);
+
+            if (storedPath is not null)
+                query = query.Where(x => x.Active == 1 && x.FilePath == expectedFilePath);
+
+            var affected = storedPath is null
+                ? await query.ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.MeetingName, request.MeetingName.Trim())
+                    .SetProperty(x => x.SubjectName, request.SubjectName.Trim())
+                    .SetProperty(x => x.OrderNo, request.OrderNo)
+                    .SetProperty(x => x.Notes, request.Notes == null ? null : request.Notes.Trim())
+                    .SetProperty(x => x.Active, request.Active), cancellationToken)
+                : await query.ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.MeetingName, request.MeetingName.Trim())
+                    .SetProperty(x => x.SubjectName, request.SubjectName.Trim())
+                    .SetProperty(x => x.OrderNo, request.OrderNo)
+                    .SetProperty(x => x.Notes, request.Notes == null ? null : request.Notes.Trim())
+                    .SetProperty(x => x.Active, request.Active)
+                    .SetProperty(x => x.Filename, fileName)
+                    .SetProperty(x => x.FilePath, storedPath), cancellationToken);
 
             logger.LogInformation(
-                "STEP:[3] | SaveArchiveAsync | Mode: {Mode}, Saved DownId: {DownId}",
-                isAdd ? "Add" : "Update",
-                archive.DownID);
+                "STEP:[2] | SaveArchiveAsync | DownId: {DownId}, AffectedRows: {AffectedRows}",
+                request.DownId, affected);
 
-            return new SoftSkillsArchiveResponseDto
-            {
-                DownId = archive.DownID,
-                MeetingName = archive.MeetingName ?? string.Empty,
-                SubjectName = archive.SubjectName ?? string.Empty,
-                FileName = archive.Filename ?? string.Empty,
-                OrderNo = archive.OrderNo,
-                CreatedDate = archive.CreatedDate,
-                CreatedBy = archive.CreatedBy ?? string.Empty,
-                Notes = archive.Notes,
-                Active = archive.Active ?? 0,
-                HasFile = !string.IsNullOrWhiteSpace(archive.FilePath)
-            };
+            return affected == 1 ? await GetByIdAsync(request.DownId, cancellationToken) : null;
         }
+
+        private static SoftSkillsArchiveResponseDto MapArchive(SoftSkillsArchive archive) => new()
+        {
+            DownId = archive.DownID,
+            MeetingName = archive.MeetingName ?? string.Empty,
+            SubjectName = archive.SubjectName ?? string.Empty,
+            FileName = archive.Filename ?? string.Empty,
+            OrderNo = archive.OrderNo,
+            CreatedDate = archive.CreatedDate,
+            CreatedBy = archive.CreatedBy ?? string.Empty,
+            Notes = archive.Notes,
+            Active = archive.Active ?? 0,
+            HasFile = !string.IsNullOrWhiteSpace(archive.FilePath)
+        };
 
         public async Task<bool> DeleteArchiveAsync(int downId, CancellationToken cancellationToken = default)
         {
@@ -210,29 +196,6 @@ namespace Connect.Infrastructure.Repositories.LearnHub
                 downId, result is not null);
 
             return result;
-        }
-
-        // UPDATE FILENAME AND FILEPATH
-        public async Task<bool> UpdateArchiveFileAsync(int downId, string? expectedFilePath,
-            string fileName, string storedPath, CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation("STEP:[1] | UpdateArchiveFileAsync | DownId: {DownId}", downId);
-
-            // ExecuteUpdateAsync performs an atomic conditional UPDATE.
-            // If another request replaced the file first, no row is changed.
-            var affectedRows = await context.SoftSkillsArchives
-                .Where(x =>
-                    x.DownID == downId &&
-                    x.Active == 1 &&
-                    x.FilePath == expectedFilePath)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(x => x.Filename, fileName)
-                    .SetProperty(x => x.FilePath, storedPath),
-                    cancellationToken);
-
-            logger.LogInformation("STEP:[2] | UpdateArchiveFileAsync | DownId: {DownId}, AffectedRows: {AffectedRows}", downId, affectedRows);
-
-            return affectedRows == 1;
         }
     }
 }
