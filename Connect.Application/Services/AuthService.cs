@@ -367,6 +367,7 @@ namespace Connect.Application.Services
 
             // New OTP replaces the old hash, so the previous code stops working.
             var otp = otpService.GenerateOtp();
+            c.Otp = otp;
             c.OtpHash = otpService.HashOtp(c.MfaChallengeId, c.UserId, otp);
             c.ExpiresOn = now.AddMinutes(o.ExpiryMinutes);
             c.LastSentOn = now;
@@ -481,7 +482,7 @@ namespace Connect.Application.Services
 
                 // 5b. OTP supplied: verify it.
                 var (consumed, otpError, otpCode) = await ConsumeOtpAsync(
-                    request.MfaChallengeId.Value, request.Otp.ToString(), MfaPurposes.ChangePassword, cancellationToken);
+                    request.MfaChallengeId.Value, request.Otp.ToString()!, MfaPurposes.ChangePassword, cancellationToken);
 
                 if (consumed is null)
                 {
@@ -667,6 +668,7 @@ namespace Connect.Application.Services
                 Purpose = purpose,
                 Channel = channel,
                 Destination = null,
+                Otp = otp,
                 OtpHash = otpService.HashOtp(challengeId, user.User_ID, otp),
                 ExpiresOn = now.AddMinutes(mfaOptions.Value.ExpiryMinutes),
                 LastSentOn = now,
