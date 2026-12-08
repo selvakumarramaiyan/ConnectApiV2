@@ -4,7 +4,6 @@ using Connect.Application.Common.Models;
 using Connect.Application.Common.Settings;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
-using Connect.Application.Interfaces;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Interfaces.Services;
 using Connect.Domain.Entities;
@@ -15,7 +14,7 @@ using System.Net;
 
 namespace Connect.Application.Services
 {
-    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IUnitOfWork unitOfWork, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings) : IUserService
+    public class UserService(IUserRepository userRepository, ILogger<UserService> logger, IPhotoStorage photoStorage, ITemplateRenderer templateRenderer, IMapper mapper,  ICommunicationFactory communicationFactory, IOptions<ConnectSettings> connectSettings, IUserClientAssignService userClientAssignService) : IUserService
     {
      
         public async Task<ServiceResultInfo<UserTimeSpendDetailsResponseDto>> GetUserTimeSpendAsync(int userId, CancellationToken cancellationToken = default)
@@ -151,6 +150,7 @@ namespace Connect.Application.Services
                     user.Updateddate = DateTime.UtcNow;
                 }
 
+               
                 await userRepository.SaveUserWithReportingManagerAsync(
                     user!,
                     request.ReportingManagerId,
@@ -182,6 +182,41 @@ namespace Connect.Application.Services
             {
                 DeletePhotoSafely(oldPhotoPath);
             }
+            // 9a. Client assignment (optional): create or update the user's CSV assignment.
+            bool clientsAssigned = false;
+            string? clientAssignError = null;
+
+            if (!string.IsNullOrWhiteSpace(request.ClientIds))
+            {
+                // Update the existing active row if there is one, otherwise create (Id = 0).
+                var assignId = 0;
+
+                if (!isNew)
+                {
+                    var existing = await userClientAssignService.GetAllAsync(savedUserId,0, true, ct);
+                    assignId = existing.Data?.FirstOrDefault()?.Id ?? 0;
+                }
+
+                // UpsertAsync expects the actor's username for CreatedBy.
+                var actor = await userRepository.GetUserByIdAsync(actorUserId, ct);
+
+                var assignResult = await userClientAssignService.UpsertAsync(
+                    new UserClientsAssignRequestDto
+                    {
+                        Id = assignId,
+                        UserId = savedUserId,
+                        ClientId = request.ClientIds
+                    },
+                    actor?.Username ?? actorUserId.ToString(),
+                    ct);
+
+                clientsAssigned = assignResult.Success;
+                clientAssignError = assignResult.Success ? null : assignResult.Message;
+
+                logger.LogInformation(
+                    "STEP:[9a] | {Operation} | Client assignment. UserId: {UserId}, Success: {Success}, Error: {Error}",
+                    operation, savedUserId, clientsAssigned, clientAssignError);
+            }
 
             // 10. Welcome email (Create only).
             bool emailSent = false;
@@ -200,7 +235,9 @@ namespace Connect.Application.Services
                 new UserSavedDto
                 {
                     UserId = savedUserId,
-                    WelcomeEmailSent = emailSent
+                    WelcomeEmailSent = emailSent,
+                    ClientsAssigned = clientsAssigned,
+                    ClientAssignError = clientAssignError
                 },
                 isNew ? HttpStatusCode.Created : HttpStatusCode.OK);
         }
@@ -214,7 +251,7 @@ namespace Connect.Application.Services
                 return ServiceResultInfo<UserResponseDto>.ErrorResult("Invalid user ID.", HttpStatusCode.BadRequest);
             }
 
-            var user = await userRepository.GetUserByValueAsync(id.ToString(), cancellationToken);
+            var user = await userRepository.GetUserByIdAsync(id, cancellationToken);
             if (user == null)
             {
                 logger.LogWarning("STEP:[3] | GetUserById | User not found. UserId: {UserId}", id);
@@ -223,7 +260,13 @@ namespace Connect.Application.Services
             logger.LogInformation("STEP:[3] | GetUserById | User found. UserId: {UserId}", id);
 
             var response = mapper.Map<UserResponseDto>(user);
-            logger.LogInformation("STEP:[4] | GetUserById | User retrieved successfully. UserId: {UserId}", id);
+          
+            // Fetch assigned clients
+            var clientResult = await userClientAssignService.GetAllAsync( userId: id,clientId:0, active: true,cancellationToken: cancellationToken);
+
+            response.ClientIDs = clientResult.Data?.FirstOrDefault(x => x.UserId == id)?.ClientId ?? string.Empty;
+            logger.LogInformation("STEP:[4] | GetUserById | Assigned clients retrieved. UserId: {UserId}, ClientCount: {ClientCount}", id, response.ClientIDs.Count());
+            logger.LogInformation("STEP:[5] | GetUserById | User retrieved successfully. UserId: {UserId}", id);
 
             return ServiceResultInfo<UserResponseDto>.SuccessResult("User retrieved successfully.", response, HttpStatusCode.OK);
         }
@@ -240,38 +283,6 @@ namespace Connect.Application.Services
 
             logger.LogInformation("STEP:[2] | DeleteUser | User deactivated successfully. UserId: {UserId}", userId);
             return ServiceResultInfo <bool>.SuccessResult("User deactivated successfully.", true, HttpStatusCode.OK);
-        }
-        public async Task<int> AssignClientAsync(int userId, UserClientAssignRequestDto request, int actorUserId, CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation(
-                "STEP:[1] | AssignClient | Request received. UserId: {UserId}, ClientId: {ClientId}, ActorUserId: {ActorUserId}",
-                userId, request.ClientID, actorUserId);
-
-            ValidateClientRequest(userId, actorUserId, request.ClientID, request.ClientAvailability);
-            logger.LogInformation("STEP:[2] | AssignClient | Validation passed. UserId: {UserId}", userId);
-
-            var result = await userRepository.AssignClientAsync(userId, request, actorUserId, cancellationToken);
-            logger.LogInformation(
-                "STEP:[3] | AssignClient | Client assigned. UserId: {UserId}, ClientId: {ClientId}, Result: {Result}",
-                userId, request.ClientID, result);
-
-            return result;
-        }
-        public async Task<int> UpdateClientAsync(int userId, UserClientUpdateRequestDto request, int actorUserId, CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation(
-                "STEP:[1] | UpdateClient | Request received. UserId: {UserId}, ClientId: {ClientId}, ActorUserId: {ActorUserId}",
-                userId, request.ClientID, actorUserId);
-
-            ValidateClientRequest(userId, actorUserId, request.ClientID, request.ClientAvailability);
-            logger.LogInformation("STEP:[2] | UpdateClient | Validation passed. UserId: {UserId}", userId);
-
-            var result = await userRepository.UpdateClientAsync(userId, request, actorUserId, cancellationToken);
-            logger.LogInformation(
-                "STEP:[3] | UpdateClient | Client updated. UserId: {UserId}, ClientId: {ClientId}, Result: {Result}",
-                userId, request.ClientID, result);
-
-            return result;
         }
         public async Task<ServiceResultInfo<PagedResponseDto<UserResponseDto>>> GetGridAsync(int page = 1, int pageSize = 10, string? search = null, string? sortBy = null, string? sortDirection = "asc", bool? Active =true, CancellationToken cancellationToken = default)
         {
@@ -344,87 +355,19 @@ namespace Connect.Application.Services
                     response,
                     HttpStatusCode.OK);
         }
-        public async Task<ServiceResultInfo<bool>> AssignAsync(AssignProcessRequestDto request, int createdBy)
-        {
-            logger.LogInformation(
-                "STEP:[1] | AssignProcess | Request received. UserId: {UserId}, ClientId: {ClientId}, ProcessCount: {Count}, CreatedBy: {CreatedBy}",
-                request.UserId, request.ClientId, request.Processes.Count, createdBy);
-
-            var processes = request.Processes;
-            if (processes.Count == 0)
-            {
-                logger.LogWarning("STEP:[2] | AssignProcess | No process selected. UserId: {UserId}", request.UserId);
-                return ServiceResultInfo<bool>.ErrorResult("Please select at least one process.");
-            }
-
-            if (await userRepository.UserProcessExistsAsync(request.UserId.ToString(), request.ClientId))
-            {
-                logger.LogWarning(
-                    "STEP:[3] | AssignProcess | Assignment already exists. UserId: {UserId}, ClientId: {ClientId}",
-                    request.UserId, request.ClientId);
-                return ServiceResultInfo<bool>.ErrorResult(
-                    "An assignment already exists for this user and client. Use update instead.");
-            }
-            logger.LogInformation("STEP:[3] | AssignProcess | No existing assignment. UserId: {UserId}", request.UserId);
-
-            var empId = await userRepository.GetUserByValueAsync(request.UserId.ToString());
-            if (empId is null)
-            {
-                logger.LogWarning("STEP:[4] | AssignProcess | Employee not found. UserId: {UserId}", request.UserId);
-                return ServiceResultInfo<bool>.ErrorResult("Employee not found for the given user.");
-            }
-            logger.LogInformation("STEP:[4] | AssignProcess | Employee found. UserId: {UserId}", request.UserId);
-
-            var entity = mapper.Map<UserProcessAssignment>(request);
-            entity.EmpID = empId.Username ?? string.Empty;
-
-            await userRepository.UserProcessAddAsync(entity);
-            await unitOfWork.SaveChangesAsync();
-            logger.LogInformation(
-                "STEP:[5] | AssignProcess | Processes assigned. UserId: {UserId}, ClientId: {ClientId}",
-                request.UserId, request.ClientId);
-
-            return ServiceResultInfo<bool>.SuccessResult("Processes assigned successfully!", true ,HttpStatusCode.Created);
-        }
-        public async Task<ServiceResultInfo<bool>> UpdateAsync(UpdateProcessRequestDto request, int updatedBy)
-        {
-            logger.LogInformation(
-                "STEP:[1] | UpdateProcess | Request received. UserId: {UserId}, ClientId: {ClientId}, ProcessCount: {Count}, UpdatedBy: {UpdatedBy}",
-                request.UserId, request.ClientId, request.Processes.Count, updatedBy);
-
-            if (request.Processes.Count == 0)
-            {
-                logger.LogWarning("STEP:[2] | UpdateProcess | No process selected. UserId: {UserId}", request.UserId);
-                return ServiceResultInfo<bool>.ErrorResult("Please select at least one process.");
-            }
-
-            var entity = await userRepository.GetActiveAsync(request.UserId, request.ClientId);
-            if (entity is null)
-            {
-                logger.LogWarning(
-                    "STEP:[3] | UpdateProcess | No existing assignment. UserId: {UserId}, ClientId: {ClientId}",
-                    request.UserId, request.ClientId);
-                return ServiceResultInfo<bool>.ErrorResult("No existing assignment found to update.");
-            }
-            logger.LogInformation("STEP:[3] | UpdateProcess | Assignment found. UserId: {UserId}", request.UserId);
-
-            entity.ProcessAssigned = string.Join(",", request.Processes);
-            entity.UpdatedDate = DateTime.Now;
-            entity.UpdatedBy = updatedBy.ToString();
-
-            userRepository.UserProcessUpdate(entity);
-            await unitOfWork.SaveChangesAsync();
-            logger.LogInformation(
-                "STEP:[4] | UpdateProcess | Processes updated. UserId: {UserId}, ClientId: {ClientId}",
-                request.UserId, request.ClientId);
-
-            return ServiceResultInfo<bool>.SuccessResult("Processes updated successfully!", true, HttpStatusCode.NoContent);
-        }
-        public async Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<List<UserLookupDto>>> GetManagersAsync(int ClientID  ,CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetManagers | Fetching managers from repository.");
+            List<UserLookupDto> managers = new List<UserLookupDto>();
+            if (ClientID > 0)
+            {
+                managers = await userRepository.GetClientManagersAsync(ClientID ,cancellationToken);
+            }
+            else {
+                managers = await userRepository.GetManagersAsync(cancellationToken);
+            }
 
-            var managers = await userRepository.GetManagersAsync(cancellationToken);
+           
 
             logger.LogInformation("STEP:[2] | GetManagers | Managers retrieved. Count: {Count}", managers.Count);
 
@@ -559,27 +502,8 @@ namespace Connect.Application.Services
                 values,
                 ct);
         }
-        private static void ValidateClientRequest(int userId, int actorUserId, string clientId, List<UserClientAvailabilityDto>? availability)
-        {
-            if (userId <= 0)
-                throw new ArgumentException("Invalid user ID.");
-
-            //if (actorUserId <= 0)
-            //    throw new ArgumentException("Invalid actor user ID.");
-
-            if (string.IsNullOrWhiteSpace(clientId))
-                throw new ArgumentException("ClientID is required.");
-
-            if (availability is null)
-                throw new ArgumentException("ClientAvailability is required.");
-
-            if (availability.Any(x => string.IsNullOrWhiteSpace(x.ClientID)))
-                throw new ArgumentException(
-                    "Every availability item must contain a ClientID.");
-        }
 
         // ---------- Photo helpers ----------
-
         private async Task<(string? Path, string? Error)> SavePhotoAsync(IFormFile? photo, CancellationToken ct)
         {
             if (photo is null)

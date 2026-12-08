@@ -19,9 +19,8 @@
         public static class Users
         {
             public const string SP_GetActiveUser_Dig = "[Conn].[SP_GetActiveUser_Dig]";
-            public const string SP_User_Client_Assign = "[Conn].[SP_User_Client_Assign]";
-            public const string SP_User_Client_Update = "[Conn].[SP_User_Client_Update]";
             public const string SP_GetUserGrid_Dig = "[Conn].[SP_GetUserGrid_Dig]";
+            public const string sp_GetClientManagers_Dig = "[Conn].[sp_GetClientManagers_Dig]";
         }
 
         public static class Production
@@ -51,6 +50,11 @@
             public const string sp_Complete_TDS_VideoPlayback_Dig = "LHub.sp_Complete_TDS_VideoPlayback_Dig";
             public const string sp_Get_TDS_VideoCertificateProgress_Dig = "LHub.sp_Get_TDS_VideoCertificateProgress_Dig";
             public const string sp_Get_TDS_Dashboard_Dig = "LHub.sp_Get_TDS_Dashboard_Dig";
+        }
+
+        public static class RoleTypes
+        {
+            public const string SP_GetRoleTypesGrid_Dig = "[Conn].[sp_Get_RoleTypes_Grid_Dig]";
         }
     }
 }
