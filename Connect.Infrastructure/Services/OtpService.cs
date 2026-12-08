@@ -1,8 +1,6 @@
 ﻿using Connect.Application.Common.Settings;
 using Connect.Application.Interfaces.Services;
 using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 
