@@ -1,5 +1,4 @@
-﻿using Connect.Application.DTOs.Requests;
-using Connect.Application.DTOs.Responses;
+﻿using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
@@ -162,126 +161,9 @@ namespace Connect.Infrastructure.Repositories
 
             return true;
         }
-        private static DataTable BuildClientAvailabilityTable(IEnumerable<UserClientAvailabilityDto> items)
-        {
-            var table = new DataTable();
-
-            // These names, order, and CLR types must match the SQL table type.
-            table.Columns.Add("ClientID", typeof(string));
-            table.Columns.Add("AvailabilityStatus", typeof(string));
-            table.Columns.Add("AvailabilityStatusCode", typeof(int));
-
-            foreach (var item in items)
-            {
-                table.Rows.Add(
-                    item.ClientID,
-                    item.AvailabilityStatus is null
-                        ? DBNull.Value
-                        : item.AvailabilityStatus,
-                    item.AvailabilityStatusCode.HasValue
-                        ? item.AvailabilityStatusCode.Value
-                        : DBNull.Value);
-            }
-
-            return table;
-        }
-        public async Task<int> AssignClientAsync(int userId, UserClientAssignRequestDto request, int createdBy, CancellationToken cancellationToken = default)
-        {
-            var availabilityTable =
-                BuildClientAvailabilityTable(request.ClientAvailability);
-
-            var parameters = new DynamicParameters();
-
-            parameters.Add("@UserID", userId, DbType.Int32);
-            parameters.Add(
-                "@ClientID",
-                request.ClientID,
-                DbType.String,
-                size: 700);
-
-            parameters.Add("@Active", request.Active, DbType.Int32);
-            parameters.Add("@CreatedBy", createdBy, DbType.Int32);
-
-            parameters.Add(
-                "@ClientAvailability",
-                availabilityTable.AsTableValuedParameter(
-                    "dbo.UserClientAvailabilityType"));
-
-            var result =
-                await dapperContext.ExecuteStoredProcedureSingleAsync
-                    <UserClientAssignmentResultDto>(
-                         StoredProcedureNames.Users.SP_User_Client_Assign,
-                        parameters,
-                        cancellationToken);
-
-            if (result is null || result.NewCID <= 0)
-            {
-                throw new InvalidOperationException(
-                    "The stored procedure did not return a valid assignment ID.");
-            }
-
-            return result.NewCID;
-        }
-        public async Task<int> UpdateClientAsync( int userId,  int clientId, bool isPermanent,   CancellationToken cancellationToken = default)
-        {
-            var parameters = new
-            {
-                UserId = userId,
-                ClientId = clientId,
-                IsPermanent = isPermanent
-            };
-
-            return await dapperContext.ExecuteStoredProcedureNonQueryAsync(
-                StoredProcedureNames.Users.SP_User_Client_Update,
-                parameters,
-                cancellationToken);
-        }
-        public async Task<int> UpdateClientAsync(int userId,UserClientUpdateRequestDto request, int updatedBy,CancellationToken cancellationToken = default)
-        {
-            var availabilityTable =
-                BuildClientAvailabilityTable(request.ClientAvailability);
-
-            var parameters = new DynamicParameters();
-
-            parameters.Add("@UserID", userId, DbType.Int32);
-            parameters.Add(
-                "@ClientID",
-                request.ClientID,
-                DbType.String,
-                size: 700);
-
-            parameters.Add("@UpdatedBy", updatedBy, DbType.Int32);
-
-            parameters.Add(
-                "@ClientAvailability",
-                availabilityTable.AsTableValuedParameter(
-                    "dbo.UserClientAvailabilityType"));
-
-            var result =
-                await dapperContext.ExecuteStoredProcedureSingleAsync
-                    <UserClientAssignmentResultDto>(
-                        "dbo.SP_User_Client_Update",
-                        parameters,
-                        cancellationToken);
-
-            if (result is null || result.CID <= 0)
-            {
-                throw new InvalidOperationException(
-                    "The stored procedure did not return a valid assignment ID.");
-            }
-
-            return result.CID;
-        }
-        public Task<bool> UserProcessExistsAsync(string userId, int clientId) =>
-           context.UserProcessAssignment
-                   .AnyAsync(x => x.UserID == userId && x.ClientID == clientId && x.Active);
         public Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId) =>
             context.UserProcessAssignment
                     .FirstOrDefaultAsync(x => x.UserID == userId && x.ClientID == clientId && x.Active);
-        public async Task UserProcessAddAsync(UserProcessAssignment entity) =>
-            await context.UserProcessAssignment.AddAsync(entity);
-        public void UserProcessUpdate(UserProcessAssignment entity) =>
-            context.UserProcessAssignment.Update(entity);
         public async Task<PagedResponseDto<UserResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active=true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetGridAsync | Fetching user grid. Page: {Page}, PageSize: {PageSize}, Active: {Active}",page, pageSize, active);
@@ -378,7 +260,7 @@ namespace Connect.Infrastructure.Repositories
                 throw;
             }
         }
-        public async Task<bool> UserActivationAsync( int userId, string emailAddress, CancellationToken cancellationToken = default)
+        public async Task<bool> UserActivationAsync(int userId, string emailAddress, CancellationToken cancellationToken = default)
         {
             var user = await context.Users.FirstOrDefaultAsync(
                 u => u.User_ID == userId && u.Email == emailAddress,

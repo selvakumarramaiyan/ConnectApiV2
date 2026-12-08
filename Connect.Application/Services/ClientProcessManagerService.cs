@@ -13,14 +13,70 @@ using System.Net;
 
 namespace Connect.Application.Services
 {
-    public class ClientProcessManagerService( IClientProcessManagerRepository repository, IUnitOfWork unitOfWork, IMapper mapper, ILogger<ClientProcessManagerService> logger) : IClientProcessManagerService
+    public class ClientProcessManagerService( IClientProcessManagerRepository repository, IUnitOfWork unitOfWork, IMapper mapper, ILogger<ClientProcessManagerService> logger , IClientService clientService, IClientCompiledService clientCompiledService, IUserService userService) : IClientProcessManagerService
     {
-        public async Task<ServiceResultInfo<List<ClientProcessManagerResponseDto>>> GetAllAsync(int? clientId, int? processId, int? managerUserId, int? userId, bool? active,CancellationToken cancellationToken = default)
+
+        public async Task<ServiceResultInfo<List<ClientProcessManagerResponseDto>>> GetAllAsync( int? clientId, int? processId, int? managerUserId,int? userId,bool? active,CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetAllAsync(clientId, processId, managerUserId, userId, active, ct),
-                resultHandler: data => ServiceResultInfo<List<ClientProcessManagerResponseDto>>
-                    .SuccessResult("Records retrieved successfully.", data),
+                dbCall: async ct =>
+                {
+                    var records = await repository.GetAllAsync(
+                        clientId, processId, managerUserId, userId, active, ct);
+
+                    if (records.Count == 0)
+                        return records;
+
+                    // STEP 1: Fetch clients
+                    var clientsResult = await clientService.GetAllAsync(ct);
+                    var clients = clientsResult.Data ?? [];
+
+                    // STEP 2: Fetch users
+                    var usersResult = await userService.GetAllAsync(ct);
+                    var users = usersResult.Data ?? [];
+
+                    // STEP 3: Fetch processes sequentially
+                    var processes = new List<ClientProcessResponseDto>();
+
+                    foreach (var currentClientId in records
+                        .Select(x => x.ClientId)
+                        .Distinct())
+                    {
+                        var processResult =
+                            await clientCompiledService.GetClientCompiledByClientIdAsync(
+                                currentClientId, false, ct);
+
+                        if (processResult.Data != null)
+                            processes.AddRange(processResult.Data);
+                    }
+
+                    // STEP 4: Create lookup dictionaries
+                    var clientLookup = clients
+                        .GroupBy(x => x.ClientId)
+                        .ToDictionary(g => g.Key, g => g.First().ClientName);
+
+                    var userLookup = users
+                        .GroupBy(x => x.User_ID)
+                        .ToDictionary(g => g.Key, g => g.First().FullName);
+
+                    var processLookup = processes
+                        .GroupBy(x => x.CompiledId)
+                        .ToDictionary(g => g.Key, g => g.First().Process);
+
+                    // STEP 5: Populate names
+                    foreach (var item in records)
+                    {
+                        item.ClientName = clientLookup.GetValueOrDefault(item.ClientId);
+                        item.ProcessName = processLookup.GetValueOrDefault(item.ProcessId);
+                        item.ManagerName = userLookup.GetValueOrDefault(item.ManagerUserId);
+                        item.UserName = userLookup.GetValueOrDefault(item.UserId);
+                    }
+
+                    return records;
+                },
+                resultHandler: data =>
+                    ServiceResultInfo<List<ClientProcessManagerResponseDto>>
+                        .SuccessResult("Records retrieved successfully.", data),
                 logger: logger,
                 operationName: nameof(GetAllAsync),
                 logContext: new { clientId, processId, managerUserId, userId, active },
