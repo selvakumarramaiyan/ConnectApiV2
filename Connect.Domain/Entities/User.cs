@@ -30,7 +30,6 @@
         public int? SuperManager { get; set; }
         public bool? IsMIS { get; set; }
         public string? Entity { get; set; }
-        public bool? IsSPLI { get; set; }
         public string? RoleName { get; set; } 
         public bool? IsMFA { get; set; }      
         public bool? EmailNotify { get; set; }

@@ -164,7 +164,9 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");
                 entity.Property(x => x.ContactName).HasMaxLength(500).IsRequired();
                 entity.Property(x => x.Designation).HasMaxLength(400);
+                entity.Property(x => x.Code).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.ContactNumber).HasMaxLength(20);
+                entity.Property(x => x.Extension).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.EmailId).HasColumnName("EmailID").HasMaxLength(150);
                 entity.Property(x => x.CreatedDate).HasColumnType("date");
                 entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");

@@ -84,9 +84,7 @@ namespace Connect.Application.Mappings
                        ? (int?)src.SuperManagerId
                        : null))
            .ForMember(dest => dest.IsMIS,
-               opt => opt.MapFrom(src => src.IsMis))
-           .ForMember(dest => dest.IsSPLI,
-               opt => opt.MapFrom(src => src.IsSpli))
+               opt => opt.MapFrom(src => src.IsMis))           
            .ForMember(dest => dest.Login_Status,
                opt => opt.Ignore())
            .ForMember(dest => dest.IsMFA,
@@ -149,8 +147,6 @@ namespace Connect.Application.Mappings
                             : null))
                 .ForMember(dest => dest.IsMIS,
                     opt => opt.MapFrom(src => src.IsMis))
-                .ForMember(dest => dest.IsSPLI,
-                    opt => opt.MapFrom(src => src.IsSpli))
                 .ForMember(dest => dest.Login_Status,
                     opt => opt.Ignore())
                 .ForMember(src => src.IsMFA,

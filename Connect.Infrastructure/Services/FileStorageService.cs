@@ -1,13 +1,14 @@
-﻿using Connect.Application.Interfaces.Services;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
+﻿using Connect.Application.Common.Settings;
+using Connect.Application.Interfaces.Services;
+using Microsoft.Extensions.Options;
 
 namespace Connect.Infrastructure.Services
 {
 
-    public sealed class FileStorageService(IWebHostEnvironment env, IConfiguration configuration) : IFileStorageService
+    public sealed class FileStorageService(IOptions<FileStorageSettings> options) : IFileStorageService
     {
-        private readonly string _root = Path.GetFullPath(configuration["FileStorage:RootPath"] ?? env.ContentRootPath);
+       
+        private readonly string _root = Path.GetFullPath(options.Value.RootPath);
 
         public async Task<string> SaveAsync(string folder, string fileName, Stream content, CancellationToken cancellationToken = default)
         {

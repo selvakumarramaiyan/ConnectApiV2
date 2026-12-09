@@ -1,6 +1,8 @@
-﻿using System;
+﻿using Connect.Application.Common.Converters;
+using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace Connect.Application.DTOs.Responses
 {
@@ -24,10 +26,13 @@ namespace Connect.Application.DTOs.Responses
         public string? Process { get; set; }
         public string? SubProcess { get; set; }
         public int? Active { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? EffDate { get; set; }
         public int? SubprocessCreatedBy { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? SubprocessCreatedDate { get; set; }
         public int? SubprocessUpdatedBy { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? SubprocessUpdatedDate { get; set; }
     }
 }
