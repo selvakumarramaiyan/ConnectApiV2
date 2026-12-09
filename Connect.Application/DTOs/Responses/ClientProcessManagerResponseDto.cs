@@ -1,4 +1,7 @@
-﻿namespace Connect.Application.DTOs.Responses
+﻿using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
+
+namespace Connect.Application.DTOs.Responses
 {
     public class ClientProcessManagerResponseDto
     {
@@ -12,7 +15,9 @@
         public int UserId { get; set; }
         public string? UserName { get; set; }
         public bool Active { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime CreatedOn { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? ModifiedOn { get; set; }
     }
 
