@@ -1,13 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
+﻿
 namespace Connect.Domain.Entities
 {
     public class MfaChallenge
     {
         public Guid MfaChallengeId { get; set; }
         public int UserId { get; set; }
+        public string? Otp { get; set; }
 
         public string Channel { get; set; } = default!;      // "EMAIL" | "SMS"
         public string OtpHash { get; set; } = default!;      // 64 hex chars

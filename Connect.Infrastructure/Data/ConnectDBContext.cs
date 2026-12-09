@@ -98,6 +98,7 @@ namespace Connect.Infrastructure.Data
                  e.ToTable("Tbl_MfaChallenge_Dig", "Conn");
                  e.HasKey(x => x.MfaChallengeId);
                  e.Property(x => x.Channel).HasMaxLength(20).IsUnicode(false).IsRequired();
+                 e.Property(x => x.Otp).HasMaxLength(6).IsUnicode(false).IsRequired(false);
                  e.Property(x => x.OtpHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
                  e.Property(x => x.Purpose).HasMaxLength(30).IsUnicode(false).IsRequired().HasDefaultValue("LOGIN");
                  e.HasIndex(x => new { x.UserId, x.Purpose, x.Active, x.IsUsed });   // replaces the old index
