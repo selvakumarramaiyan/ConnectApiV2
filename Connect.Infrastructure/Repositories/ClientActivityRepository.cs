@@ -113,5 +113,25 @@ namespace Connect.Infrastructure.Repositories
 
             return await query.ToListAsync(cancellationToken);
         }
+        public Task<bool> IsDuplicateActivityAsync( int clientId,int? processId,int? subProcessId, string activityName,int excludeAid = 0,CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | IsDuplicateActivityAsync | ClientId: {ClientId}, ProcessId: {ProcessId}, SubProcessId: {SubProcessId}, ExcludeAid: {ExcludeAid}",
+                clientId, processId, subProcessId, excludeAid);
+
+            string normalizedName = activityName.Trim();
+
+            return context.Activities
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.ClientId == clientId &&
+                    x.ProcessId == processId &&
+                    x.SubProcessId == subProcessId &&
+                    x.Active == 1 &&
+                    x.Aid != excludeAid &&
+                    x.ActivityName != null &&
+                    x.ActivityName.Trim() == normalizedName,
+                    cancellationToken);
+        }
     }
 }

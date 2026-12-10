@@ -33,7 +33,6 @@ namespace Connect.Application.DTOs.Responses
         public int? Active { get; set; }
         public string? Frequency { get; set; }
         public string? Description { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? EffDate { get; set; }
         public string? SlaTat { get; set; }
         public decimal? SlaAccuracy { get; set; }
@@ -45,13 +44,10 @@ namespace Connect.Application.DTOs.Responses
         public string? ClientSpocOne { get; set; }
         public string? ClientSpocTwo { get; set; }
         public string? ClientSpocThree { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? TermDate { get; set; }
         public int? AddedById { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? AddedDate { get; set; }
         public int? UpdatedById { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? UpdatedDate { get; set; }
     }
 }

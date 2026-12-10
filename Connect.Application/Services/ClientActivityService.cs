@@ -28,6 +28,24 @@ namespace Connect.Application.Services
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
+                    // Duplicate activity validation
+                    bool isDuplicate = await repository.IsDuplicateActivityAsync(
+                        ClientId,
+                        request.ProcessId,
+                        request.SubProcessId,
+                        request.ActivityName ?? string.Empty,
+                        request.Aid,
+                        ct);
+
+                    if (isDuplicate)
+                    {
+                        return new ClientActivitySaveResponseDto
+                        {
+                            Aid = -1,
+                            IsCreated = false
+                        };
+                    }
+
                     ActivityMaster? activity;
 
                     if (isCreated)
@@ -80,6 +98,14 @@ namespace Connect.Application.Services
                 },
                 resultHandler: data =>
                 {
+                    if (data.Aid == -1)
+                    {
+                        return ServiceResultInfo<ClientActivitySaveResponseDto>
+                            .ErrorResult(
+                                "An activity with the same name already exists under this Process and Sub-Process.",
+                                HttpStatusCode.Conflict);
+                    }
+
                     if (data.Aid <= 0)
                     {
                         return ServiceResultInfo<ClientActivitySaveResponseDto>

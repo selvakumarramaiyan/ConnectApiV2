@@ -26,13 +26,10 @@ namespace Connect.Application.DTOs.Responses
         public string? Process { get; set; }
         public string? SubProcess { get; set; }
         public int? Active { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? EffDate { get; set; }
         public int? SubprocessCreatedBy { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? SubprocessCreatedDate { get; set; }
         public int? SubprocessUpdatedBy { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? SubprocessUpdatedDate { get; set; }
     }
 }
