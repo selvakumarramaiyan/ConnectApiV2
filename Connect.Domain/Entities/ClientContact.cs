@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
 
 namespace Connect.Domain.Entities
 {
@@ -10,7 +8,9 @@ namespace Connect.Domain.Entities
         public int ClientId { get; set; }
         public string ContactName { get; set; } = null!;
         public string? Designation { get; set; }
+        public string? Code { get; set; }
         public string? ContactNumber { get; set; }
+        public string? Extension { get; set; }
         public string? EmailId { get; set; }
         public DateTime CreatedDate { get; set; }
         public int CreatedById { get; set; }

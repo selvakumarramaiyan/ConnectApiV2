@@ -1,6 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
+using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
 
 namespace Connect.Application.DTOs.Responses
 {
@@ -27,7 +27,7 @@ namespace Connect.Application.DTOs.Responses
         public string? ActivityName { get; set; }
 
         public string? TaskType { get; set; }
-
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? IssueDate { get; set; }
         public string? IssueDescription { get; set; }
         public string? RootCause { get; set; }
@@ -42,7 +42,7 @@ namespace Connect.Application.DTOs.Responses
 
         public int? ProcessorId { get; set; }
         public string? ProcessorName { get; set; }
-
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? IssueCorrectedDate { get; set; }
 
         public int? EmployeesAffected { get; set; }
@@ -51,10 +51,12 @@ namespace Connect.Application.DTOs.Responses
 
         public int? CreatedBy { get; set; }
         public string? CreatedByName { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? CreatedDate { get; set; }
 
         public int? ModifiedBy { get; set; }
         public string? ModifiedByName { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? ModifiedDate { get; set; }
     }
 
@@ -78,7 +80,7 @@ namespace Connect.Application.DTOs.Responses
         public int SortOrder { get; set; }
 
         public bool Active { get; set; }
-
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime CreatedDate { get; set; }
     }
 

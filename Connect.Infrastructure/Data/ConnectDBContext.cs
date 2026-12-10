@@ -98,6 +98,7 @@ namespace Connect.Infrastructure.Data
                  e.ToTable("Tbl_MfaChallenge_Dig", "Conn");
                  e.HasKey(x => x.MfaChallengeId);
                  e.Property(x => x.Channel).HasMaxLength(20).IsUnicode(false).IsRequired();
+                 e.Property(x => x.Otp).HasMaxLength(6).IsUnicode(false).IsRequired(false);
                  e.Property(x => x.OtpHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
                  e.Property(x => x.Purpose).HasMaxLength(30).IsUnicode(false).IsRequired().HasDefaultValue("LOGIN");
                  e.HasIndex(x => new { x.UserId, x.Purpose, x.Active, x.IsUsed });   // replaces the old index
@@ -163,7 +164,9 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");
                 entity.Property(x => x.ContactName).HasMaxLength(500).IsRequired();
                 entity.Property(x => x.Designation).HasMaxLength(400);
+                entity.Property(x => x.Code).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.ContactNumber).HasMaxLength(20);
+                entity.Property(x => x.Extension).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.EmailId).HasColumnName("EmailID").HasMaxLength(150);
                 entity.Property(x => x.CreatedDate).HasColumnType("date");
                 entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
