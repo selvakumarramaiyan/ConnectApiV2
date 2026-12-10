@@ -11,7 +11,7 @@ namespace Connect.Application.Interfaces.Services
 
         Task<ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>> GetGridAsync(int page = 1, 
             int pageSize = 10,string? search = null, string? sortBy = "RoleName", string? sortDirection = "asc",
-            bool? active = false, CancellationToken cancellationToken = default);
+            bool? active = true, CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<RoleTypeResponseDto>> GetByIdAsync(int roleId,
             CancellationToken cancellationToken = default);
