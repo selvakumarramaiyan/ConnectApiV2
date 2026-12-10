@@ -42,43 +42,71 @@ namespace Connect.Application.Services.LearnHub
                 cancellationToken: cancellationToken);
         }
 
-        public async Task<ServiceResultInfo<SoftSkillsProcessResponseDto>> SaveProcessAsync(SoftSkillsProcessRequestDto request,
+        public async Task<ServiceResultInfo<SoftSkillsProcessResponseDto>> SaveProcessAsync(
+            SoftSkillsProcessRequestDto request,
             CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(SaveProcessAsync);
 
             if (request is null)
-            {
-                return ServiceResultInfo<SoftSkillsProcessResponseDto>.ErrorResult("Process details are required.", HttpStatusCode.BadRequest);
-            }
+                return ServiceResultInfo<SoftSkillsProcessResponseDto>.ErrorResult(
+                    "Process details are required.", HttpStatusCode.BadRequest);
 
             if (request.VId < 0)
-            {
-                return ServiceResultInfo<SoftSkillsProcessResponseDto>.ErrorResult("Invalid Process ID.", HttpStatusCode.BadRequest);
-            }
+                return ServiceResultInfo<SoftSkillsProcessResponseDto>.ErrorResult(
+                    "Invalid Process ID.", HttpStatusCode.BadRequest);
 
             var training = request.Training?.Trim();
 
             if (string.IsNullOrWhiteSpace(training))
-            {
                 return ServiceResultInfo<SoftSkillsProcessResponseDto>.ErrorResult(
-                        "Process name is required.",
-                        HttpStatusCode.BadRequest);
-            }
+                    "Process name is required.", HttpStatusCode.BadRequest);
 
             bool isCreated = request.VId == 0;
 
             _logger.LogInformation(
                 "STEP:[1] | {Operation} | Validation completed. VId: {VId}, IsCreated: {IsCreated}",
-                operationName,
-                request.VId,
-                isCreated);
+                operationName, request.VId, isCreated);
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
                     TdsMenuListMaster? process;
 
+                    // STEP 2: Check existing record during update.
+                    if (!isCreated)
+                    {
+                        process = await _repository.GetTrackedProcessByIdAsync(
+                            request.VId, ct);
+
+                        if (process is null)
+                        {
+                            _logger.LogWarning(
+                                "STEP:[2] | {Operation} | Process not found. VId: {VId}",
+                                operationName, request.VId);
+
+                            return new SoftSkillsProcessResponseDto { VId = 0 };
+                        }
+                    }
+                    else
+                    {
+                        process = null;
+                    }
+
+                    // STEP 3: Validate duplicate process name.
+                    bool isDuplicate = await _repository.IsDuplicateProcessAsync(
+                        training, request.VId, ct);
+
+                    if (isDuplicate)
+                    {
+                        _logger.LogWarning(
+                            "STEP:[3] | {Operation} | Duplicate process detected. VId: {VId}",
+                            operationName, request.VId);
+
+                        return new SoftSkillsProcessResponseDto { VId = -1 };
+                    }
+
+                    // STEP 4: Add or update process.
                     if (isCreated)
                     {
                         process = new TdsMenuListMaster
@@ -93,37 +121,24 @@ namespace Connect.Application.Services.LearnHub
                         await _repository.AddProcessAsync(process, ct);
 
                         _logger.LogInformation(
-                            "STEP:[2] | {Operation} | New process added for tracking.",
+                            "STEP:[4] | {Operation} | New process added for tracking.",
                             operationName);
                     }
                     else
                     {
-                        process = await _repository.GetTrackedProcessByIdAsync(
-                            request.VId, ct);
-
-                        if (process is null)
-                        {
-                            return new SoftSkillsProcessResponseDto
-                            {
-                                VId = 0
-                            };
-                        }
-
-                        process.Training = training;
+                        process!.Training = training;
 
                         _logger.LogInformation(
-                            "STEP:[2] | {Operation} | Existing process updated. VId: {VId}",
-                            operationName,
-                            process.VId);
+                            "STEP:[4] | {Operation} | Existing process updated. VId: {VId}",
+                            operationName, process.VId);
                     }
 
+                    // STEP 5: Save changes.
                     int affectedRows = await _unitOfWork.SaveChangesAsync(ct);
 
                     _logger.LogInformation(
-                        "STEP:[3] | {Operation} | Save completed. VId: {VId}, AffectedRows: {AffectedRows}",
-                        operationName,
-                        process.VId,
-                        affectedRows);
+                        "STEP:[5] | {Operation} | Save completed. VId: {VId}, AffectedRows: {AffectedRows}",
+                        operationName, process!.VId, affectedRows);
 
                     return new SoftSkillsProcessResponseDto
                     {
@@ -132,28 +147,27 @@ namespace Connect.Application.Services.LearnHub
                         Active = process.Active
                     };
                 },
-
                 resultHandler: data =>
                 {
-                    if (data.VId <= 0)
-                    {
-                        return ServiceResultInfo<SoftSkillsProcessResponseDto>
-                            .ErrorResult(
-                                "Process not found.",
-                                HttpStatusCode.NotFound);
-                    }
+                    // Duplicate process.
+                    if (data.VId == -1)
+                        return ServiceResultInfo<SoftSkillsProcessResponseDto>.ErrorResult(
+                            "A process with the same name already exists.",
+                            HttpStatusCode.Conflict);
 
-                    return ServiceResultInfo<SoftSkillsProcessResponseDto>
-                        .SuccessResult(
-                            isCreated
-                                ? "Process created successfully."
-                                : "Process updated successfully.",
-                            data,
-                            isCreated
-                                ? HttpStatusCode.Created
-                                : HttpStatusCode.OK);
+                    // Process not found.
+                    if (data.VId == 0)
+                        return ServiceResultInfo<SoftSkillsProcessResponseDto>.ErrorResult(
+                            "Process not found.",
+                            HttpStatusCode.NotFound);
+
+                    return ServiceResultInfo<SoftSkillsProcessResponseDto>.SuccessResult(
+                        isCreated
+                            ? "Process created successfully."
+                            : "Process updated successfully.",
+                        data,
+                        isCreated ? HttpStatusCode.Created : HttpStatusCode.OK);
                 },
-
                 logger: _logger,
                 operationName: operationName,
                 logContext: new
@@ -163,8 +177,6 @@ namespace Connect.Application.Services.LearnHub
                 },
                 cancellationToken: cancellationToken);
         }
-
-
 
         public async Task<ServiceResultInfo<SoftSkillsProcessDeleteResultDto>>
             DeleteProcessAsync(
