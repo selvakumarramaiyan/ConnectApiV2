@@ -31,6 +31,17 @@ namespace Connect.Application.Services
                 {
                     ClientCompiled? compiled;
 
+                    var isDuplicate = await repository.ProcessExistsAsync(ClientId,request.Process,isCreated ? null : request.CompiledId,ct);
+
+                    if (isDuplicate)
+                    {
+                        return new ClientProcessSaveResponseDto
+                        {
+                            CompiledId = -1,
+                            IsCreated = false
+                        };
+                    }
+
                     if (isCreated)
                     {
                         compiled = mapper.Map<ClientCompiled>(request);
@@ -76,6 +87,14 @@ namespace Connect.Application.Services
                 },
                 resultHandler: data =>
                 {
+                    if (data.CompiledId == -1)
+                    {
+                        return ServiceResultInfo<ClientProcessSaveResponseDto>
+                            .ErrorResult(
+                                "A Process with this name already exists for this Client.",
+                                HttpStatusCode.Conflict);
+                    }
+
                     if (data.CompiledId <= 0)
                     {
                         return ServiceResultInfo<ClientProcessSaveResponseDto>
@@ -181,6 +200,16 @@ namespace Connect.Application.Services
                 dbCall: async ct =>
                 {
                     ClientCompiled? compiled;
+                    var isDuplicate = await repository.SubProcessExistsAsync(ClientId, request.ParentId,request.SubProcess,isCreated ? null : request.CompiledId,ct);
+
+                    if (isDuplicate)
+                    {
+                        return new ClientSubProcessSaveResponseDto
+                        {
+                            CompiledId = -1,
+                            IsCreated = false
+                        };
+                    }
 
                     if (isCreated)
                     {
@@ -225,6 +254,11 @@ namespace Connect.Application.Services
                 },
                 resultHandler: data =>
                 {
+                    if (data.CompiledId == -1)
+                    {
+                        return ServiceResultInfo<ClientSubProcessSaveResponseDto>
+                            .ErrorResult("Sub with this name already exists for this Client.", HttpStatusCode.Conflict);
+                    }
                     if (data.CompiledId <= 0)
                     {
                         return ServiceResultInfo<ClientSubProcessSaveResponseDto>

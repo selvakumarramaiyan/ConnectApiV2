@@ -1,0 +1,244 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Client Process Assignment</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f5f4fa;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #34245c;
+        }
+
+        .preheader {
+            display: none;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            color: transparent;
+        }
+
+        .outer-cell {
+            padding: 32px 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: #6a25de;
+            background-image: linear-gradient(100deg, #6a25de, #b12bbd, #f31c98);
+            padding: 26px 32px;
+            border-bottom: 4px solid #f51b98;
+        }
+
+        .header-sub {
+            font-size: 12px;
+            line-height: 18px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #e4d8ff;
+        }
+
+        .header-title {
+            padding-top: 4px;
+            font-size: 26px;
+            line-height: 32px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .content {
+            padding: 32px;
+        }
+
+        .greeting {
+            margin: 0 0 18px;
+            font-size: 16px;
+            line-height: 24px;
+            color: #34245c;
+        }
+
+        .intro {
+            margin: 0 0 20px;
+            font-size: 15px;
+            line-height: 24px;
+            color: #554a6e;
+        }
+
+        .details-panel {
+            background-color: #f9f5ff;
+            border: 1px solid #e9eaf5;
+            border-left: 4px solid #f51b98;
+            border-radius: 6px;
+        }
+
+        .details-cell {
+            padding: 18px;
+        }
+
+        .detail-label {
+            margin-bottom: 6px;
+            font-size: 12px;
+            line-height: 18px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #75658f;
+        }
+
+        .detail-value {
+            margin: 0 0 16px;
+            font-size: 15px;
+            line-height: 23px;
+            color: #6322db;
+            overflow-wrap: anywhere;
+        }
+
+            .detail-value:last-child {
+                margin-bottom: 0;
+            }
+
+        .note {
+            margin: 24px 0;
+            font-size: 14px;
+            line-height: 21px;
+            color: #554a6e;
+        }
+
+        .regards {
+            margin: 0 0 6px;
+            font-size: 15px;
+            line-height: 23px;
+            color: #34245c;
+        }
+
+        .team {
+            margin: 0;
+            font-size: 15px;
+            line-height: 23px;
+            font-weight: bold;
+            color: #6322db;
+        }
+
+        .footer {
+            padding: 16px 32px;
+            background-color: #faf9fc;
+            border-top: 1px solid #eeeaf5;
+        }
+
+        .footer-text {
+            margin: 0;
+            font-size: 12px;
+            line-height: 18px;
+            color: #817791;
+        }
+    </style>
+</head>
+<body>
+    <div class="preheader">
+        A new client process has been assigned to you.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0"
+           cellspacing="0" border="0" class="outer-table"
+           style="background-color:#f5f4fa;">
+        <tr>
+            <td align="center" class="outer-cell">
+                <table role="presentation" width="600" cellpadding="0"
+                       cellspacing="0" border="0" class="container">
+
+                    <tr>
+                        <td class="header">
+                            <div class="header-sub">
+                                New Assignment
+                            </div>
+                            <div class="header-title">
+                                Client Process Assigned!
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="content">
+
+                            <p class="greeting">
+                                <strong>Dear {{UserName}},</strong>
+                            </p>
+
+                            <p class="intro">
+                                A new client process has been assigned
+                                to you in Connect. Please find your
+                                assignment details below.
+                            </p>
+
+                            <table role="presentation" width="100%"
+                                   cellpadding="0" cellspacing="0"
+                                   border="0" class="details-panel">
+                                <tr>
+                                    <td class="details-cell">
+
+                                        <div class="detail-label">
+                                            Client Name
+                                        </div>
+                                        <p class="detail-value">
+                                            {{ClientName}}
+                                        </p>
+
+                                        <div class="detail-label">
+                                            Process Name
+                                        </div>
+                                        <p class="detail-value">
+                                            {{ProcessName}}
+                                        </p>
+
+                                        <div class="detail-label">
+                                            Reporting Manager
+                                        </div>
+                                        <p class="detail-value">
+                                            {{ManagerName}}
+                                        </p>
+
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <p class="note">
+                                Please coordinate with your reporting
+                                manager for any guidance or assistance
+                                related to this assignment.
+                            </p>
+
+                            <p class="regards">
+                                <strong>Regards,</strong>
+                            </p>
+                            <p class="team">Connect Team</p>
+
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="footer">
+                            <p class="footer-text">
+                                This is an automated notification
+                                from Connect. Please contact your
+                                administrator if you need assistance.
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

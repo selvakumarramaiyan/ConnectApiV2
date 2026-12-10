@@ -14,11 +14,11 @@ namespace Connect.API.Controllers
         [Produces("application/json")]
         public class ClientProcessManagersController(IClientProcessManagerService service) : ControllerBase
         {
-            private int ActorUserId =>
-                int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
+            private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
+            private string Username => User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
 
-            /// <summary>List mappings with optional filters.</summary>
-            [HttpGet]
+        /// <summary>List mappings with optional filters.</summary>
+        [HttpGet]
             public async Task<IActionResult> GetAllAsync( [FromQuery] int? clientId,[FromQuery] int? processId,[FromQuery] int? managerUserId,[FromQuery] int? userId,[FromQuery] bool? active,CancellationToken ct)
                 => (await service.GetAllAsync(clientId, processId, managerUserId, userId, active, ct)).ToActionResult();
             /// <summary>Get one mapping by id.</summary>
@@ -29,7 +29,7 @@ namespace Connect.API.Controllers
             [HttpPost]
             [Authorize(Roles = "500,505")]
             public async Task<IActionResult> UpsertAsync([FromBody] ClientProcessManagerRequestDto request, CancellationToken ct)
-                => (await service.UpsertAsync(request, ActorUserId, ct)).ToActionResult();
+                => (await service.UpsertAsync(request, ActorUserId, Username, ct)).ToActionResult();
             /// <summary>Delete (deactivate) a mapping.</summary>
             [HttpDelete("{id:int}")]
             [Authorize(Roles = "500")]

@@ -11,5 +11,6 @@ namespace Connect.Application.Interfaces.Repositories
         Task<string?> GetClientNameAsync(int clientId, CancellationToken cancellationToken = default);
         Task<PagedResponseDto<ClientDemographicsResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default);
         Task<List<ClientDropdownResponseDto>> GetAllAsync(CancellationToken cancellationToken = default);
+        Task<ClientHierarchyDeleteResponseDto?> DeleteClientHierarchyAsync( int clientId, int userId, string type, CancellationToken cancellationToken = default);
     }
 }

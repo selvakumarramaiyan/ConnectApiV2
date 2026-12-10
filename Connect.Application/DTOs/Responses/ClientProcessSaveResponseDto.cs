@@ -26,14 +26,11 @@ namespace Connect.Application.DTOs.Responses
         public int? Psid { get; set; }
         public string? Process { get; set; }
         public int? Active { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? EffDate { get; set; }
         public decimal? Fte { get; set; }
         public int? ProcessCreatedBy { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? ProcessCreatedDate { get; set; }
         public int? ProcessUpdatedBy { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? ProcessUpdatedDate { get; set; }
     }
 }

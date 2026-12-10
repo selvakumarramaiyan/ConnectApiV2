@@ -156,63 +156,83 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<ClientDeleteResponseDto>> ClientDeleteAsync(int clientId, int userId, string userName, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientDeleteResponseDto>> DeleteAsync(int id,int userId,string deleteType,CancellationToken cancellationToken = default)
         {
-            const string operationName = nameof(ClientDeleteAsync);
+            const string operationName = nameof(DeleteAsync);
 
-            if (clientId <= 0)
+            if (id <= 0)
             {
-                return ServiceResultInfo<ClientDeleteResponseDto>.ErrorResult("Valid Client ID is required.", HttpStatusCode.BadRequest);
+                return ServiceResultInfo<ClientDeleteResponseDto>.ErrorResult(
+                    "Valid ID is required.",
+                    HttpStatusCode.BadRequest);
             }
 
-            if (userId <= 0 || string.IsNullOrWhiteSpace(userName) || userName.Length > 500)
+            if (userId <= 0)
             {
-                return ServiceResultInfo<ClientDeleteResponseDto>.ErrorResult("Valid User ID and User Name are required.", HttpStatusCode.BadRequest);
+                return ServiceResultInfo<ClientDeleteResponseDto>.ErrorResult(
+                    "Valid User ID is required.",
+                    HttpStatusCode.BadRequest);
             }
+
+            var allowedTypes = new[] { "CLIENT", "PROCESS", "SUBPROCESS", "ACTIVITY" };
+
+            if (string.IsNullOrWhiteSpace(deleteType) ||
+                !allowedTypes.Contains(deleteType.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                return ServiceResultInfo<ClientDeleteResponseDto>.ErrorResult(
+                    "Invalid delete type.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            deleteType = deleteType.Trim().ToUpperInvariant();
 
             logger.LogInformation(
-                "STEP:[1] | {Operation} | Validation completed.  ClientId: {ClientId}",
-                operationName, clientId);
+                "STEP:[1] | {Operation} | Validation completed. Id: {Id}, DeleteType: {DeleteType}, UserId: {UserId}",
+                operationName, id, deleteType, userId);
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: async ct =>
                 {
-                    var Client = await repository.GetTrackedByIdAsync(clientId, ct);
+                    var deleteResult = await repository.DeleteClientHierarchyAsync(
+                        id,
+                        userId,
+                        deleteType,
+                        ct);
 
-                    if (Client is null)
+                    if (deleteResult is null || !deleteResult.Success)
                     {
                         return new ClientDeleteResponseDto { ClientId = 0 };
                     }
 
-                    // Soft delete
-                    Client.Active = 0;
-                    Client.Updatedby = userId;
-                    Client.Updateddate = DateTime.Now;
-
-                    int affectedRows = await unitOfWork.SaveChangesAsync(ct);
-
                     logger.LogInformation(
-                        "STEP:[2] | {Operation} | Contact deactivated. Ccid: {Ccid}, AffectedRows: {AffectedRows}",
-                        operationName, Client.ClientId, affectedRows);
+                        "STEP:[2] | {Operation} | Hierarchy deleted. Id: {Id}, DeleteType: {DeleteType}",
+                        operationName, id, deleteType);
 
-                    return new ClientDeleteResponseDto { ClientId = Client.ClientId };
+                    return new ClientDeleteResponseDto
+                    {
+                        ClientId = id
+                    };
                 },
                 resultHandler: data =>
                 {
                     if (data.ClientId <= 0)
                     {
                         return ServiceResultInfo<ClientDeleteResponseDto>
-                            .ErrorResult("Client contact not found.", HttpStatusCode.NotFound);
+                            .ErrorResult(
+                                "Record not found or already deleted.",
+                                HttpStatusCode.NotFound);
                     }
 
                     return ServiceResultInfo<ClientDeleteResponseDto>
-                        .SuccessResult("Client contact deleted successfully.", data);
+                        .SuccessResult(
+                            $"{deleteType} and related records deleted successfully.",
+                            data);
                 },
                 logger: logger,
                 operationName: operationName,
-                logContext: new { ClientId = clientId },
+                logContext: new { Id = id, UserId = userId, DeleteType = deleteType },
                 cancellationToken: cancellationToken);
-        }
+        }        
         public async Task<ServiceResultInfo<PagedResponseDto<ClientDemographicsResponseDto>>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, CancellationToken cancellationToken = default)
         {
             page = Math.Max(page, 1);

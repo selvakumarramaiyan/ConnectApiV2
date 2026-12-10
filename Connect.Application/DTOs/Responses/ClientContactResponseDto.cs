@@ -17,11 +17,9 @@ namespace Connect.Application.DTOs.Responses
         public string? Extension { get; set; }
         public string? EmailId { get; set; }
         public int Active { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime CreatedDate { get; set; }
         public int CreatedById { get; set; }
         public string? CreatedByName { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? UpdatedDate { get; set; }
         public int? UpdatedById { get; set; }
         public string? UpdatedByName { get; set; }

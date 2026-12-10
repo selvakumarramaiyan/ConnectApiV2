@@ -7,10 +7,8 @@ using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
+
 
 namespace Connect.Infrastructure.Repositories
 {
@@ -223,6 +221,38 @@ namespace Connect.Infrastructure.Repositories
 
             return processes;
         }
+        public Task<bool> ProcessExistsAsync(int clientId, string processName, int? excludeCompiledId, CancellationToken ct)
+        {
+            var name = processName.Trim();
+
+            return context.ClientCompiledRecords
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.ClientId == clientId &&
+                    x.ParentId == null &&
+                    x.Process != null &&
+                    x.Process.Trim() == name &&
+                    (!excludeCompiledId.HasValue ||
+                     x.CompiledId != excludeCompiledId.Value),
+                    ct);
+        }
+        public Task<bool> SubProcessExistsAsync(int clientId, int parentId, string subProcessName, int? excludeCompiledId, CancellationToken ct)
+        {
+            var name = subProcessName.Trim();
+
+            return context.ClientCompiledRecords
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.ClientId == clientId &&
+                    x.ParentId == parentId &&
+                    x.SubProcess != null &&
+                    x.SubProcess.Trim() == name &&
+                    (!excludeCompiledId.HasValue ||
+                     x.CompiledId != excludeCompiledId.Value),
+                    ct);
+        }
+
+
 
     }
 }
