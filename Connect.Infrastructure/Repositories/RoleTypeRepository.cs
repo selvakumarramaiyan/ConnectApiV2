@@ -43,7 +43,7 @@ namespace Connect.Infrastructure.Repositories
 
         public async Task<PagedResponseDto<RoleTypeResponseDto>> GetGridAsync(int page, 
             int pageSize, string? search, string? sortBy, string? sortDirection,
-            bool? active = false, CancellationToken cancellationToken = default)
+            bool? active = true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[6] | GetGridAsync | Fetching role types grid. " +
                 "Page: {Page}, PageSize: {PageSize}, Active: {Active}",
@@ -65,7 +65,7 @@ namespace Connect.Infrastructure.Repositories
                     string.IsNullOrWhiteSpace(sortDirection) ? "ASC" : sortDirection,
                     DbType.String, size: 4);
 
-                parameters.Add("@Active",
+                parameters.Add("@Active", 
                     active == true ? true : (object)DBNull.Value,
                     DbType.Boolean);
 
@@ -155,7 +155,7 @@ namespace Connect.Infrastructure.Repositories
 
             return context.RoleTypes
                 .AsNoTracking()
-                .Where(x => x.RoleId == roleId && x.Active == 1)
+                .Where(x => x.RoleId == roleId)
                 .ProjectTo<RoleTypeResponseDto>(mapper.ConfigurationProvider)
                 .FirstOrDefaultAsync(cancellationToken);
         }

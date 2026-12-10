@@ -95,7 +95,7 @@ namespace Connect.Application.Services
 
         public async Task<ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>> GetGridAsync(int page = 1, 
             int pageSize = 10, string? search = null, string? sortBy = "RoleName", string? sortDirection = "asc", 
-            bool? active = false, CancellationToken cancellationToken = default)
+            bool? active = true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[2] | GetGridAsync | Role types grid request received. " +
                 "Page: {Page}, PageSize: {PageSize}, HasSearch: {HasSearch}, " +
