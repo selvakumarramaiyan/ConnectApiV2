@@ -321,6 +321,7 @@ namespace Connect.Infrastructure.Repositories
                     Username = x.Username,
                     First_Name = x.First_Name,
                     Last_Name = x.Last_Name,
+                    Email=x.Email,
                     FullName = (
                         (x.First_Name ?? string.Empty) + " " +
                         (x.Last_Name ?? string.Empty)

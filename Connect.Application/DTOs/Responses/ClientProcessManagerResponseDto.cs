@@ -15,9 +15,7 @@ namespace Connect.Application.DTOs.Responses
         public int UserId { get; set; }
         public string? UserName { get; set; }
         public bool Active { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime CreatedOn { get; set; }
-        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? ModifiedOn { get; set; }
     }
 

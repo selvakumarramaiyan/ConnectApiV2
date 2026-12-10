@@ -1,4 +1,7 @@
-﻿namespace Connect.Application.DTOs.Responses
+﻿using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
+
+namespace Connect.Application.DTOs.Responses
 {
     public class UserResponseDto
     {
@@ -73,5 +76,6 @@
         public string? First_Name { get; set; }
         public string? Last_Name { get; set; }
         public string FullName { get; set; } = string.Empty;
+        public string? Email { get; set; }
     }
 }

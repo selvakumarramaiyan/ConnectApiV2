@@ -36,10 +36,29 @@ namespace Connect.Application.Common.Converters
                 if (string.IsNullOrWhiteSpace(value))
                     return default!;
 
-                var date = DateTime.ParseExact(
-                    value, DateFormat, CultureInfo.InvariantCulture);
+                if (DateTime.TryParseExact(
+                    value,
+                    DateFormat,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var date))
+                {
+                    return (T)(object)date;
+                }
 
-                return (T)(object)date;
+                // Also accept date-only values.
+                if (DateTime.TryParseExact(
+                    value,
+                    "MM-dd-yyyy",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out date))
+                {
+                    return (T)(object)date.Date;
+                }
+
+                throw new JsonException(
+                    $"Invalid date format. Expected {DateFormat}.");
             }
 
             public override void Write(

@@ -36,6 +36,7 @@
         public static class Clients
         {
             public const string SP_GetClientGrid_Dig = "[Conn].[SP_GetClientGrid_Dig]";
+            public const string SP_DeleteClientHierarchy_Dig = "[Conn].[SP_DeleteClientHierarchy_Dig]";
         }
         public static class CAPA
         {
