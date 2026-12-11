@@ -1,4 +1,7 @@
-﻿namespace Connect.Application.DTOs.Responses
+﻿using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
+
+namespace Connect.Application.DTOs.Responses
 {
     public class UserMasterResponseDto
     {
@@ -17,6 +20,7 @@
         public string? Location { get; set; }
         public double? PerUnit { get; set; }
         public string? PA { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? DOJ { get; set; }
         public string? ShiftType { get; set; }
         public int? SuperManager { get; set; }

@@ -1,7 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
+﻿
 using System.ComponentModel.DataAnnotations;
-using System.Text;
+
 
 namespace Connect.Application.DTOs.Requests
 {
@@ -18,10 +17,16 @@ namespace Connect.Application.DTOs.Requests
         [StringLength(400, ErrorMessage = "Designation cannot exceed 400 characters.")]
         public string? Designation { get; set; }
 
+        [StringLength(10, ErrorMessage = "Country/Area Code cannot exceed 10 characters.")]
+        public string? Code { get; set; }
+
         [Required(ErrorMessage = "Contact Number is required.")]
-        [RegularExpression(@"^(?:\d{3}-\d{3}-\d{4}\s+(?:ext|X)\s+\d+|\d{10})$",ErrorMessage = "Contact Number must be 10 digits or in the format 123-456-7890 ext 123.")]
+        [RegularExpression(@"^(?:\d{3}-\d{3}-\d{4}\s+(?:ext|X)\s+\d+|\d{10})$", ErrorMessage = "Contact Number must be 10 digits or in the format 123-456-7890 ext 123.")]
         [StringLength(20, ErrorMessage = "Contact Number cannot exceed 20 characters.")]
         public string? ContactNumber { get; set; }
+
+        [StringLength(10, ErrorMessage = "Extension cannot exceed 10 characters.")]
+        public string? Extension { get; set; }
 
         [Required(ErrorMessage = "Email ID is required.")]
         [StringLength(150, ErrorMessage = "Email ID cannot exceed 150 characters.")]

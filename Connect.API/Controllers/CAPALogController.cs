@@ -20,8 +20,7 @@ namespace Connect.API.Controllers
         [HttpGet("grid")]      
         public async Task<IActionResult> GetCAPAGridAsync([FromQuery] int month,[FromQuery] int year,[FromQuery] int page = 1,[FromQuery] int pageSize = 10,[FromQuery] string? search = null,[FromQuery] string? sortBy = "CAPAID",[FromQuery] string? sortDirection = "desc",[FromQuery] long? capaId = null,[FromQuery] long? referenceId = null,[FromQuery] string? status = null,CancellationToken cancellationToken = default)
         {
-            logger.LogInformation(
-                "STEP:[1] | GetCAPAGridAsync | Request received. UserId: {UserId}, RoleId: {RoleId}, Month: {Month}, Year: {Year}, Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
+            logger.LogInformation("STEP:[1] | GetCAPAGridAsync | Request received. UserId: {UserId}, RoleId: {RoleId}, Month: {Month}, Year: {Year}, Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
                 ActorUserId, RoleId, month, year, page, pageSize,
                 search, sortBy, sortDirection);
 

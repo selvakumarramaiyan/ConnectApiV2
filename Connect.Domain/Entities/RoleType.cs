@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Connect.Domain.Entities
+﻿namespace Connect.Domain.Entities
 {
     public class RoleType
     {
@@ -10,5 +6,4 @@ namespace Connect.Domain.Entities
         public string RoleName { get; set; } = string.Empty;
         public int Active { get; set; }
     }
-
 }

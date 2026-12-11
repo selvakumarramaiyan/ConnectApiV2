@@ -30,6 +30,9 @@ namespace Connect.Infrastructure.Data
         public DbSet<ClientSop> ClientSops => Set<ClientSop>();
         public DbSet<Agency> Agencies => Set<Agency>();
         public DbSet<Production> Productions => Set<Production>();
+        public DbSet<ClientProcessManager> ClientProcessManagers => Set<ClientProcessManager>();
+        public DbSet<UserClientAssign> UserClientAssigns => Set<UserClientAssign>();
+
 
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
@@ -95,6 +98,7 @@ namespace Connect.Infrastructure.Data
                  e.ToTable("Tbl_MfaChallenge_Dig", "Conn");
                  e.HasKey(x => x.MfaChallengeId);
                  e.Property(x => x.Channel).HasMaxLength(20).IsUnicode(false).IsRequired();
+                 e.Property(x => x.Otp).HasMaxLength(6).IsUnicode(false).IsRequired(false);
                  e.Property(x => x.OtpHash).HasMaxLength(64).IsFixedLength().IsUnicode(false).IsRequired();
                  e.Property(x => x.Purpose).HasMaxLength(30).IsUnicode(false).IsRequired().HasDefaultValue("LOGIN");
                  e.HasIndex(x => new { x.UserId, x.Purpose, x.Active, x.IsUsed });   // replaces the old index
@@ -160,7 +164,9 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");
                 entity.Property(x => x.ContactName).HasMaxLength(500).IsRequired();
                 entity.Property(x => x.Designation).HasMaxLength(400);
+                entity.Property(x => x.Code).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.ContactNumber).HasMaxLength(20);
+                entity.Property(x => x.Extension).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.EmailId).HasColumnName("EmailID").HasMaxLength(150);
                 entity.Property(x => x.CreatedDate).HasColumnType("date");
                 entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
@@ -318,18 +324,11 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<Agency>(entity =>
             {
-                entity.ToTable("tbl_PRS_Agency", "dbo");
-
-                entity.HasKey(x => x.AgencyId);
-
-                entity.Property(x => x.AgencyId)
-                    .HasColumnName("AgencyID")
-                    .ValueGeneratedOnAdd();
-
-                entity.Property(x => x.AgencyName)
-                    .HasColumnType("varchar(max)");
-
-                entity.Property(x => x.Active);
+                entity.ToTable("tbl_PRS_Agency", "Conn");
+                entity.HasKey(x => x.AgencyID);
+                entity.Property(x => x.AgencyID).HasColumnName("AgencyID").ValueGeneratedOnAdd();
+                entity.Property(x => x.AgencyName).HasColumnName("AgencyName").HasColumnType("varchar(max)");
+                entity.Property(x => x.Active).HasColumnName("Active").HasColumnType("int");
             });
 
             modelBuilder.Entity<Production>(entity =>
@@ -455,6 +454,24 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.Notes).HasColumnType("nvarchar(max)");
                 entity.Property(x => x.CreatedBy).HasMaxLength(100).IsUnicode();
                 entity.Property(x => x.Active);
+            });
+
+            modelBuilder.Entity<ClientProcessManager>(e =>
+            {
+                e.ToTable("tbl_ClientProcessManager_Dig", "Conn");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Id).ValueGeneratedOnAdd();
+                e.HasIndex(x => new { x.ClientId, x.ProcessId, x.Active });
+            });
+
+            modelBuilder.Entity<UserClientAssign>(e =>
+            {
+                e.ToTable("TBL_USER_CLIENT_ASSIGN", "Conn");
+                e.HasKey(x => x.Cid);
+                e.Property(x => x.Cid).HasColumnName("CID").ValueGeneratedOnAdd();
+                e.Property(x => x.UserId).HasColumnName("UserID");
+                e.Property(x => x.ClientId).HasColumnName("ClientID");
+                e.Property(x => x.CreatedDate).HasColumnName("Createddate");
             });
         }
     }

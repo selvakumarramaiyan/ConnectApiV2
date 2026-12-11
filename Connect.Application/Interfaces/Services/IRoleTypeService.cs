@@ -1,9 +1,6 @@
 ﻿using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Connect.Application.Interfaces.Services
 {
@@ -12,10 +9,11 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<RoleTypeSaveResponseDto>> UpsertAsync(RoleTypeRequestDto request,
             CancellationToken cancellationToken = default);
 
-        Task<ServiceResultInfo<RoleTypeResponseDto>> GetByIdAsync(int roleId,
-            CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>> GetGridAsync(int page = 1, 
+            int pageSize = 10,string? search = null, string? sortBy = "RoleName", string? sortDirection = "asc",
+            bool? active = true, CancellationToken cancellationToken = default);
 
-        Task<ServiceResultInfo<List<RoleTypeResponseDto>>> GetAllAsync(bool includeInactive = false,
+        Task<ServiceResultInfo<RoleTypeResponseDto>> GetByIdAsync(int roleId,
             CancellationToken cancellationToken = default);
 
         Task<ServiceResultInfo<RoleTypeDeleteResponseDto>> DeleteAsync(int roleId,

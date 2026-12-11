@@ -10,5 +10,6 @@ namespace Connect.Application.Interfaces.Repositories.LearnHub
         Task AddProcessAsync(TdsMenuListMaster process, CancellationToken cancellationToken = default);
         Task<bool> DeleteProcessAsync(int vId, CancellationToken cancellationToken = default);
         Task<bool> ProcessExistsAsync(int vId, CancellationToken cancellationToken = default);
+        Task<bool> IsDuplicateProcessAsync(string training, int excludeVId, CancellationToken cancellationToken = default);
     }
 }

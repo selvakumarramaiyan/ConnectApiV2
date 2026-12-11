@@ -8,5 +8,6 @@ namespace Connect.Application.Interfaces.Repositories.LearnHub
         Task<List<SoftSkillsModuleResponseDto>> GetModulesAsync(CancellationToken cancellationToken = default);
         Task<int> SaveModuleAsync(int vId, int processId, string training, CancellationToken cancellationToken = default);
         Task<TdsMenuListMaster?> GetTrackedModuleByIdAsync(int vId, CancellationToken cancellationToken = default);
+        Task<bool> IsDuplicateModuleAsync(int processId, string training, int excludeVId, CancellationToken cancellationToken = default);
     }
 }

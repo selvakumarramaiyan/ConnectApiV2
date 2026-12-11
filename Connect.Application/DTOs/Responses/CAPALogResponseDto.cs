@@ -1,6 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
+using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
 
 namespace Connect.Application.DTOs.Responses
 {
@@ -26,8 +26,7 @@ namespace Connect.Application.DTOs.Responses
         public int? ActivityId { get; set; }
         public string? ActivityName { get; set; }
 
-        public string? TaskType { get; set; }
-
+        public string? TaskType { get; set; }        
         public DateTime? IssueDate { get; set; }
         public string? IssueDescription { get; set; }
         public string? RootCause { get; set; }
@@ -42,7 +41,6 @@ namespace Connect.Application.DTOs.Responses
 
         public int? ProcessorId { get; set; }
         public string? ProcessorName { get; set; }
-
         public DateTime? IssueCorrectedDate { get; set; }
 
         public int? EmployeesAffected { get; set; }
@@ -78,7 +76,6 @@ namespace Connect.Application.DTOs.Responses
         public int SortOrder { get; set; }
 
         public bool Active { get; set; }
-
         public DateTime CreatedDate { get; set; }
     }
 

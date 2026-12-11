@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Connect.Application.DTOs.Responses
+﻿namespace Connect.Application.DTOs.Responses
 {
     public class UserTimeSpendResponseDto
     {

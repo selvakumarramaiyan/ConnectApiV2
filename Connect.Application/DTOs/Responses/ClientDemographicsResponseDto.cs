@@ -1,4 +1,7 @@
-﻿namespace Connect.Application.DTOs.Responses
+﻿using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
+
+namespace Connect.Application.DTOs.Responses
 {
     public class ClientDemographicsResponseDto
     {
@@ -20,6 +23,7 @@
         public DateTime? Createddate { get; set; }
         public int? Updatedby { get; set; }
         public DateTime? Updateddate { get; set; }
+        public string? FullName { get; set; }
 
     }
 

@@ -127,7 +127,7 @@ namespace Connect.API.Controllers
         {
             logger.LogInformation("STEP:[1] | ClientCompiledSubProcessDeleteAsync | Request received. CompiledId: {CompiledId}, ClientId: {ClientId}", compiledId, clientId);
 
-            var result = await compiledService.ClientCompiledDeleteAsync(compiledId, clientId, ActorUserId, cancellationToken);
+            var result = await compiledService.ClientSubProcessDeleteAsync(compiledId, clientId, ActorUserId, cancellationToken);
 
             return result.ToActionResult();
         }

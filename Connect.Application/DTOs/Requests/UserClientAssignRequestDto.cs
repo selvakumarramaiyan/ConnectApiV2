@@ -1,30 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.ComponentModel.DataAnnotations;
+
 
 namespace Connect.Application.DTOs.Requests
 {
-    public sealed class UserClientAvailabilityDto
+    public class UserClientsAssignRequestDto
     {
-        public string ClientID { get; set; } = string.Empty;
+        public int Id { get; set; }   // 0 = create, > 0 = update (set by the controller)
 
-        public string? AvailabilityStatus { get; set; }
+        [Required, Range(1, int.MaxValue)]
+        public int UserId { get; set; }
 
-        public int? AvailabilityStatusCode { get; set; }
-    }
-    public sealed class UserClientAssignRequestDto
-    {
-        public string ClientID { get; set; } = string.Empty;
-
-        public int Active { get; set; } = 1;
-
-        public List<UserClientAvailabilityDto> ClientAvailability { get; set; } = [];
+        [Required]
+        public string ClientId { get; set; } = string.Empty;   // CSV, e.g. "1,5,9"
     }
 
-    public sealed class UserClientUpdateRequestDto
-    {
-        public string ClientID { get; set; } = string.Empty;
-
-        public List<UserClientAvailabilityDto> ClientAvailability { get; set; } = [];
-    }
 }

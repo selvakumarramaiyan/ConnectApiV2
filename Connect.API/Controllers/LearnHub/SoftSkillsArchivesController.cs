@@ -8,8 +8,9 @@ using System.Security.Claims;
 
 namespace Connect.API.Controllers.LearnHub
 {
-    [Route("api/SoftSkills/archives")]
     [ApiController]
+    //[AllowAnonymous]
+    [Route("api/SoftSkills/archives")]
     public class SoftSkillsArchivesController(ISoftSkillsArchiveService archiveService,
         ILogger<SoftSkillsArchivesController> logger) : ControllerBase
     {
@@ -18,141 +19,78 @@ namespace Connect.API.Controllers.LearnHub
         [HttpGet]
         public async Task<IActionResult> GetArchives(CancellationToken cancellationToken)
         {
-            logger.LogInformation("STEP:[1] | GetArchives | Request received. ActorUserId: {ActorUserId}", ActorUserId);
-
+            logger.LogInformation("STEP:[1] | GetArchives | ActorUserId: {ActorUserId}", ActorUserId);
             var result = await archiveService.GetArchivesAsync(cancellationToken);
-
-            logger.LogInformation("STEP:[2] | GetArchives | Request processed. ActorUserId: {ActorUserId}", ActorUserId);
-
+            logger.LogInformation("STEP:[2] | GetArchives | Completed. Success: {Success}", result.Success);
             return result.ToActionResult();
         }
 
         [HttpGet("{downId:int}")]
         public async Task<IActionResult> GetArchiveById(int downId, CancellationToken cancellationToken)
         {
-            logger.LogInformation("STEP:[1] | GetArchiveById | ActorUserId: {ActorUserId}, DownId: {DownId}",
-                ActorUserId, downId);
-
+            logger.LogInformation("STEP:[1] | GetArchiveById | ActorUserId: {ActorUserId}, DownId: {DownId}", ActorUserId, downId);
             var result = await archiveService.GetByIdAsync(downId, cancellationToken);
-
-            logger.LogInformation("STEP:[2] | GetArchiveById | Completed. DownId: {DownId}", downId);
-
-            return result.ToActionResult();
-        }
-
-        [HttpPost]
-        [Authorize(Roles = "500")]
-        public async Task<IActionResult> SaveArchive([FromBody] SaveSoftSkillsArchiveRequestDto request, CancellationToken cancellationToken)
-        {
-            var actorUserId = ActorUserId;
-
-            if (actorUserId <= 0)
-            {
-                return Unauthorized();
-            }
-
-            logger.LogInformation("STEP:[1] | SaveArchive | ActorUserId: {ActorUserId}, DownId: {DownId}, OrderNo: {OrderNo}",
-                actorUserId, request.DownId, request.OrderNo);
-
-            var actorUserName = User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
-
-            var result = await archiveService.SaveArchiveAsync(request, actorUserName, cancellationToken);
-
-            logger.LogInformation("STEP:[2] | SaveArchive | Completed. ActorUserId: {ActorUserId}", actorUserId);
-
+            logger.LogInformation("STEP:[2] | GetArchiveById | Completed. Success: {Success}", result.Success);
             return result.ToActionResult();
         }
 
         [HttpDelete("{downId:int}")]
-        [Authorize(Roles = "500")]
+        [Authorize(Roles = "500,507")]
         public async Task<IActionResult> DeleteArchive(int downId, CancellationToken cancellationToken)
         {
-            var actorUserId = ActorUserId;
-
-            if (actorUserId <= 0)
-            {
-                return Unauthorized();
-            }
-
-            logger.LogInformation("STEP:[1] | DeleteArchive | ActorUserId: {ActorUserId}, DownId: {DownId}", actorUserId, downId);
-
-            if (downId <= 0)
-            {
-                return BadRequest(new
-                {
-                    success = false,
-                    message = "A valid Archive ID is required."
-                });
-            }
-
+            logger.LogInformation("STEP:[1] | DeleteArchive | ActorUserId: {ActorUserId}, DownId: {DownId}", ActorUserId, downId);
             var result = await archiveService.DeleteArchiveAsync(downId, cancellationToken);
-
-            logger.LogInformation("STEP:[2] | DeleteArchive | Completed. ActorUserId: {ActorUserId}, DownId: {DownId}",
-                actorUserId, downId);
-
+            logger.LogInformation("STEP:[2] | DeleteArchive | Completed. Success: {Success}", result.Success);
             return result.ToActionResult();
         }
 
-        [HttpPut("{downId:int}/file")]
-        [Authorize(Roles = "500")]
+        [HttpPost]
+        [Authorize(Roles = "500,507")]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(22 * 1024 * 1024)]
         [RequestFormLimits(MultipartBodyLengthLimit = 22 * 1024 * 1024)]
-        public async Task<IActionResult> UploadArchiveFile(int downId, [FromForm] IFormFile file, CancellationToken cancellationToken)
+        public async Task<IActionResult> SaveArchive([FromForm] SaveSoftSkillsArchiveForm form, CancellationToken cancellationToken)
         {
-            var actorUserId = ActorUserId;
+            logger.LogInformation("STEP:[1] | SaveArchive | ActorUserId: {ActorUserId}, DownId: {DownId}, FileSize: {FileSize}",
+                ActorUserId, form.DownId, form.File?.Length);
+            var actorUserName = User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
+            var request = new SaveSoftSkillsArchiveRequestDto
+            {
+                DownId = form.DownId,
+                MeetingName = form.MeetingName,
+                SubjectName = form.SubjectName,
+                OrderNo = form.OrderNo,
+                Notes = form.Notes,
+                Active = form.Active
+            };
+            if (form.File is null)
+            {
+                var result = await archiveService.SaveArchiveAsync(request, actorUserName, null, cancellationToken);
+                logger.LogInformation("STEP:[2] | SaveArchive | Completed. Success: {Success}", result.Success);
+                return result.ToActionResult();
+            }
 
-            logger.LogInformation(
-                "STEP:[1] | UploadArchiveFile | ActorUserId: {ActorUserId}, DownId: {DownId}, FileSize: {FileSize}",
-                actorUserId, downId, file?.Length);
-
-            if (actorUserId <= 0)
-                return Unauthorized();
-
-            if (downId <= 0)
-                return BadRequest(new { message = "Invalid archive ID." });
-
-            if (file is null || file.Length == 0)
-                return BadRequest(new { message = "Please select a PDF file." });
-
-            if (file.Length > 20L * 1024 * 1024)
-                return BadRequest(new { message = "PDF size cannot exceed 20 MB." });
-
-            await using var stream = file.OpenReadStream();
-
-            var uploadRequest = new SoftSkillsArchiveUploadRequest(stream, file.FileName, file.Length);
-
-            var result = await archiveService.UploadArchiveFileAsync(downId, uploadRequest, cancellationToken);
-
-            logger.LogInformation("STEP:[2] | UploadArchiveFile | Completed. ActorUserId: {ActorUserId}, DownId: {DownId}", actorUserId, downId);
-
-            return result.ToActionResult();
+            await using var stream = form.File.OpenReadStream();
+            var upload = new SoftSkillsArchiveUploadRequest(stream, form.File.FileName, form.File.Length);
+            var saved = await archiveService.SaveArchiveAsync(request, actorUserName, upload, cancellationToken);
+            logger.LogInformation("STEP:[2] | SaveArchive | Completed. Success: {Success}", saved.Success);
+            return saved.ToActionResult();
         }
 
         [HttpGet("{downId:int}/file")]
-        public async Task<IActionResult> GetArchiveFile(int downId, [FromQuery] bool download = false, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetArchiveFile(int downId, [FromQuery] bool download = false,
+            CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetArchiveFile | ActorUserId: {ActorUserId}, DownId: {DownId}, Download: {Download}",
                 ActorUserId, downId, download);
-
-            if (downId <= 0)
-                return BadRequest(new { message = "Invalid archive ID." });
-
-            var result = await archiveService.GetArchiveFileAsync(downId, cancellationToken);
-
+            var result = await archiveService.GetArchiveFileResultAsync(downId, cancellationToken);
+            if (!result.Success || result.Data is null) return result.ToActionResult();
             Response.Headers["X-Content-Type-Options"] = "nosniff";
             Response.Headers["Cache-Control"] = "private, no-store";
-
-            logger.LogInformation("STEP:[2] | GetArchiveFile | PDF ready. DownId: {DownId}, Download: {Download}", downId, download);
-
-            if (download)
-            {
-                return File(result.Content, "application/pdf", result.FileName, enableRangeProcessing: true);
-            }
-
+            logger.LogInformation("STEP:[2] | GetArchiveFile | PDF ready. DownId: {DownId}", downId);
+            if (download) return File(result.Data.Content, "application/pdf", result.Data.FileName, enableRangeProcessing: true);
             Response.Headers["Content-Disposition"] = "inline";
-
-            return File(result.Content, "application/pdf", enableRangeProcessing: true);
+            return File(result.Data.Content, "application/pdf", enableRangeProcessing: true);
         }
     }
 }

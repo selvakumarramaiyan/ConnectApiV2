@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
+﻿using Connect.Application.Common.Converters;
 namespace Connect.Application.DTOs.Responses
 {
     public class ClientActivitySaveResponseDto
