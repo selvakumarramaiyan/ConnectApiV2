@@ -42,6 +42,24 @@
             public const string SP_GetClientOtherDocGrid_Dig = "[Conn].[SP_GetClientOtherDocGrid_Dig]";
             public const string SP_DeleteClientHierarchy_Dig = "[Conn].[SP_DeleteClientHierarchy_Dig]";
         }
+        public static class ClientContacts
+        {
+            public const string SP_GetClientContactGrid_Dig = "[Conn].[sp_GetClientContactGrid_Dig]";
+        }
+        // Add to the matching nested class in StoredProcedureNames
+        public static class ClientComplied
+        {
+            public const string SP_GetClientProcessGrid_Dig = "[Conn].[sp_GetClientProcessGrid_Dig]";
+            public const string SP_GetClientSubProcessGrid_Dig = "[Conn].[sp_GetClientSubProcessGrid_Dig]";
+        }
+        public static class ClientProcessManagers
+        {
+            public const string SP_GetClientProcessManagerGrid_Dig = "[Conn].[sp_GetClientProcessManagerGrid_Dig]";
+        }
+        public static class Activities
+        {
+            public const string SP_GetClientActivityGrid_Dig = "[Conn].[sp_GetClientActivityGrid_Dig]";
+        }
         public static class CAPA
         {
             public const string SP_GetCAPALogGrid_Dig = "[Conn].[SP_GetCAPALogGrid_Dig]";
