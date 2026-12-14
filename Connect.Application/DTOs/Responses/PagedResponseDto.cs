@@ -49,20 +49,31 @@ namespace Connect.Application.DTOs.Responses
     /// <summary>One row button/link. Angular calls the parent component method named in Method, passing the row.</summary>
     public class GridActionDto
     {
+        public string FieldName { get; set; } = "";
+
         public string Label { get; set; } = "";
 
-        /// <summary>button | link</summary>
+        /// <summary>
+        /// button | link | badge | format
+        /// </summary>
         public string Type { get; set; } = "button";
 
-        /// <summary>Name of the method in the Angular page component, e.g. "editClient"</summary>
         public string Method { get; set; } = "";
 
-        /// <summary>default | danger</summary>
+        /// <summary>
+        /// default | danger | warning
+        /// </summary>
         public string Variant { get; set; } = "default";
+
         public string? Icon { get; set; }
 
-        /// <summary>Hide this action on rows where row[Field] == Value</summary>
         public ActionHideWhenDto? HideWhen { get; set; }
+
+        public string? CssClass { get; set; }
+
+        public string? Width { get; set; }
+
+        public string? DateFormat { get; set; }
     }
 
     public class ActionHideWhenDto
@@ -75,15 +86,28 @@ namespace Connect.Application.DTOs.Responses
 
     public sealed class GridActionRow
     {
-        public string Label { get; set; } = string.Empty;
-        public string Type { get; set; } = string.Empty;
-        public string Method { get; set; } = string.Empty;
-        public string? Variant { get; set; }
-        public string? HideWhenField { get; set; }
-        public object? HideWhenEquals { get; set; }
-        public string? Icon { get; set; }
-    }
+        public string FieldName { get; set; } = string.Empty;
 
+        public string Label { get; set; } = string.Empty;
+
+        public string Type { get; set; } = string.Empty;
+
+        public string Method { get; set; } = string.Empty;
+
+        public string? Variant { get; set; }
+
+        public string? HideWhenField { get; set; }
+
+        public object? HideWhenEquals { get; set; }
+
+        public string? Icon { get; set; }
+
+        public string? CssClass { get; set; }
+
+        public string? Width { get; set; }
+
+        public string? DateFormat { get; set; }
+    }
 
     public class GridFilterRow
     {

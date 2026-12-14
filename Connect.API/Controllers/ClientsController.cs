@@ -38,8 +38,7 @@ namespace Connect.API.Controllers
         {
             logger.LogInformation("STEP:[1] | ClientDeleteAsync | Request received. ClientId: {ClientId}",  clientId);
 
-            var result = await clientService.DeleteAsync(clientId, ActorUserId, "CLIENT", cancellationToken);
-
+            var result = await clientService.DeleteAsync(clientId, ActorUserId, "CLIENT", cancellationToken);           
             return result.ToActionResult();
         }
         [HttpGet("grid")]       

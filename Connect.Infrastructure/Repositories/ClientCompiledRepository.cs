@@ -109,7 +109,7 @@ namespace Connect.Infrastructure.Repositories
 
                     // Self join to get parent Process name
                 join process in context.ClientCompiledRecords.AsNoTracking()
-                    on subProcess.ParentId equals (int?)process.CompiledId into processJoin
+                    on subProcess.ParentId equals (int?)process.Psid into processJoin
                 from process in processJoin.DefaultIfEmpty()
 
                 where subProcess.ClientId == clientId
@@ -228,6 +228,7 @@ namespace Connect.Infrastructure.Repositories
             return context.ClientCompiledRecords
                 .AsNoTracking()
                 .AnyAsync(x =>
+                    x.Active==1 &&
                     x.ClientId == clientId &&
                     x.ParentId == null &&
                     x.Process != null &&
@@ -243,6 +244,7 @@ namespace Connect.Infrastructure.Repositories
             return context.ClientCompiledRecords
                 .AsNoTracking()
                 .AnyAsync(x =>
+                     x.Active == 1 &&
                     x.ClientId == clientId &&
                     x.ParentId == parentId &&
                     x.SubProcess != null &&
