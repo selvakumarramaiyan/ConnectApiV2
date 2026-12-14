@@ -36,6 +36,10 @@
         public static class Clients
         {
             public const string SP_GetClientGrid_Dig = "[Conn].[SP_GetClientGrid_Dig]";
+            public const string SP_GetClientMsaGrid_Dig = "[Conn].[SP_GetClientMsaGrid_Dig]";
+            public const string SP_GetClientSowGrid_Dig = "[Conn].[SP_GetClientSowGrid_Dig]";
+            public const string SP_GetClientSopGrid_Dig = "[Conn].[SP_GetClientSopGrid_Dig]";
+            public const string SP_GetClientOtherDocGrid_Dig = "[Conn].[SP_GetClientOtherDocGrid_Dig]";
             public const string SP_DeleteClientHierarchy_Dig = "[Conn].[SP_DeleteClientHierarchy_Dig]";
         }
         public static class CAPA

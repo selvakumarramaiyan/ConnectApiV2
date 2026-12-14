@@ -19,6 +19,46 @@ namespace Connect.API.Controllers
         private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
         private string ActorUsername => User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
 
+        [HttpGet("grid")]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> GetClientOtherDocGridAsync(
+            [FromRoute, Range(1, int.MaxValue)] int clientId,
+            [FromQuery] int page = 1,
+         [FromQuery] int pageSize = 10,
+         [FromQuery, StringLength(200)] string? search = null,
+         [FromQuery, StringLength(50)] string? sortBy = "CreatedDate",
+         [FromQuery] string? sortDirection = "DESC",
+         [FromQuery] bool includeInactive = false,
+         CancellationToken cancellationToken = default)
+            {
+                if (ActorUserId <= 0)
+                {
+                   return Unauthorized();
+                }
+
+                logger.LogInformation(
+                    "STEP:[1] | GetClientOtherDocGridAsync | " +
+                    "ActorUserId: {ActorUserId}, ClientId: {ClientId}, " +
+                    "Page: {Page}, PageSize: {PageSize}, TraceId: {TraceId}",
+                    ActorUserId,
+                    clientId,
+                    page,
+                    pageSize,
+                    HttpContext.TraceIdentifier);
+
+                var result = await clientService.GetGridAsync(
+                    clientId,
+                    page,
+                    pageSize,
+                    search,
+                    sortBy,
+                    sortDirection,
+                    includeInactive,
+                    cancellationToken);
+
+            return result.ToActionResult();
+        }
+
         [HttpPost]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(104_857_600)]
