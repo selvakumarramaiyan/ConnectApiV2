@@ -26,7 +26,6 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
-
         [HttpGet("{aid:int}")]
         public async Task<IActionResult> GetClientActivityByIdAsync([FromRoute, Range(1, int.MaxValue)] int aid, CancellationToken cancellationToken)
         {
@@ -36,7 +35,6 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
-
         [HttpGet]
         public async Task<IActionResult> GetClientActivityByClientIdAsync([FromRoute, Range(1, int.MaxValue)] int clientId, [FromQuery, Range(1, int.MaxValue)] int? processId = null, [FromQuery, Range(1, int.MaxValue)] int? subProcessId = null, [FromQuery] bool includeInactive = false, CancellationToken cancellationToken = default)
         {
@@ -47,7 +45,6 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
-
         [HttpDelete("{aid:int}")]
         [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientActivityDeleteAsync([FromRoute, Range(1, int.MaxValue)] int aid, [FromRoute, Range(1, int.MaxValue)] int clientId, [FromQuery, Range(1, int.MaxValue)] int userId, CancellationToken cancellationToken)
@@ -55,6 +52,17 @@ namespace Connect.API.Controllers
             logger.LogInformation("STEP:[1] | ClientActivityDeleteAsync | Request received. Aid: {Aid}, ClientId: {ClientId}", aid, clientId);
 
             var result = await clientService.ClientActivityDeleteAsync(aid, clientId, userId, cancellationToken);
+
+            return result.ToActionResult();
+        }
+        [HttpGet("grid")]
+        public async Task<IActionResult> GetActivityGridAsync( [FromRoute, Range(1, int.MaxValue)] int clientId,[FromQuery, Range(1, int.MaxValue)] int? processId = null,[FromQuery, Range(1, int.MaxValue)] int? subProcessId = null,[FromQuery] int page = 1,[FromQuery] int pageSize = 10,[FromQuery] string? search = null,[FromQuery] string? sortBy = "ActivityName",[FromQuery] string? sortDirection = "asc",[FromQuery] bool? active = null,CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetActivityGridAsync | ClientId: {ClientId}, ProcessId: {ProcessId}, SubProcessId: {SubProcessId}, Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}, Active: {Active}",
+                clientId, processId, subProcessId, page, pageSize, search, sortBy, sortDirection, active);
+
+            var result = await clientService.GetActivityGridAsync(clientId, processId, subProcessId, page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
 
             return result.ToActionResult();
         }

@@ -54,5 +54,18 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
+        [HttpGet("grid")]
+        [Authorize(Roles = "500,504,505")]
+        public async Task<IActionResult> GetGridAsync( [FromRoute, Range(1, int.MaxValue)] int clientId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "ContactName", [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetGridAsync | Request received. ClientId: {ClientId}, Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}",
+                clientId, page, pageSize, search, sortBy, sortDirection);
+
+            var result = await clientContactService.GetGridAsync(clientId, page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
+
+            return result.ToActionResult();
+        }
+
     }
 }

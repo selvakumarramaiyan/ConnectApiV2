@@ -12,5 +12,14 @@ namespace Connect.Application.Interfaces.Repositories
         Task<ClientMsa?> GetTrackedClientMsaByIdAsync(int msaId, int clientId, bool activeOnly, CancellationToken cancellationToken = default);
         Task<ClientMsaResponseDto?> GetClientMsaByIdAsync(int msaId, CancellationToken cancellationToken = default);
         Task<List<ClientMsaResponseDto>> GetClientMsasAsync(int clientId, bool includeInactive, CancellationToken cancellationToken = default);
+        Task<PagedResponseDto<ClientMsaResponseDto>> GetGridAsync(
+    int clientId,
+    int page,
+    int pageSize,
+    string? search,
+    string? sortBy,
+    string? sortDirection,
+    bool includeInactive,
+    CancellationToken cancellationToken = default);
     }
 }

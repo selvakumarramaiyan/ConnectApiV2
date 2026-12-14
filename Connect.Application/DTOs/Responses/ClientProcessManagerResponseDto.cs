@@ -1,6 +1,4 @@
-﻿using Connect.Application.Common.Converters;
-using System.Text.Json.Serialization;
-
+﻿
 namespace Connect.Application.DTOs.Responses
 {
     public class ClientProcessManagerResponseDto
