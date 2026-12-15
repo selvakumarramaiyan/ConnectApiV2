@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using Connect.Application.DTOs.Responses;
+using System.Net;
 
 namespace Connect.Application.Common.Models
 {
@@ -32,5 +33,40 @@ namespace Connect.Application.Common.Models
                 StatusCode = statusCode
             };
         }
+    }
+
+    //Production Specific Result
+    public sealed class ProductionWriteResult
+    {
+        public HttpStatusCode StatusCode { get; init; }
+        public string Message { get; init; } = string.Empty;
+        public ProductionUpsertResponseDto? Data { get; init; }
+
+        public bool IsSuccess =>
+            (int)StatusCode >= 200 && (int)StatusCode < 300;
+
+        public static ProductionWriteResult Success(int productionId, bool isCreated, string operation)
+        => new()
+        {
+            StatusCode = isCreated
+                ? HttpStatusCode.Created
+                : HttpStatusCode.OK,
+            Message = isCreated
+                ? "Production created successfully."
+                : "Production updated successfully.",
+            Data = new ProductionUpsertResponseDto
+            {
+                ProductionId = productionId,
+                IsCreated = isCreated,
+                Operation = operation
+            }
+        };
+
+        public static ProductionWriteResult Failure(HttpStatusCode statusCode, string message)
+        => new()
+        {
+            StatusCode = statusCode,
+            Message = message
+        };
     }
 }
