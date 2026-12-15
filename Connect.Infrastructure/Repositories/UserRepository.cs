@@ -161,9 +161,6 @@ namespace Connect.Infrastructure.Repositories
 
             return true;
         }
-        public Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId) =>
-            context.UserProcessAssignment
-                    .FirstOrDefaultAsync(x => x.UserID == userId && x.ClientID == clientId && x.Active);
         public async Task<PagedResponseDto<UserResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active=true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetGridAsync | Fetching user grid. Page: {Page}, PageSize: {PageSize}, Active: {Active}",page, pageSize, active);
@@ -207,11 +204,23 @@ namespace Connect.Infrastructure.Repositories
 
                 var actions = actionRows.Select(x => new GridActionDto
                 {
+                    FieldName = x.FieldName,
+
                     Label = x.Label,
+
                     Type = x.Type,
+
                     Method = x.Method,
+
                     Variant = x.Variant ?? string.Empty,
+
                     Icon = x.Icon ?? string.Empty,
+
+                    CssClass = x.CssClass,
+
+                    Width = x.Width,
+
+                    DateFormat = x.DateFormat,
                     HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
                         ? null
                         : new ActionHideWhenDto
@@ -321,6 +330,7 @@ namespace Connect.Infrastructure.Repositories
                     Username = x.Username,
                     First_Name = x.First_Name,
                     Last_Name = x.Last_Name,
+                    Email=x.Email,
                     FullName = (
                         (x.First_Name ?? string.Empty) + " " +
                         (x.Last_Name ?? string.Empty)

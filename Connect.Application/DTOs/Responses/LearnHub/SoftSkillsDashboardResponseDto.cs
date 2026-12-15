@@ -1,4 +1,7 @@
-﻿namespace Connect.Application.DTOs.Responses.LearnHub
+﻿using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
+
+namespace Connect.Application.DTOs.Responses.LearnHub
 {
     public class SoftSkillsDashboardResponseDto
     {
@@ -9,9 +12,8 @@
         public int CertificatesEarned { get; set; }
         public bool CertificateEligible { get; set; }
         public string EmployeeName { get; set; } = string.Empty;
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? CompletionDate { get; set; }
-
-        public List<SoftSkillsDashboardVideoResponseDto> Videos { get; set; } = [];
     }
 
     public sealed class SoftSkillsDashboardVideoResponseDto
@@ -20,6 +22,7 @@
         public string VideoTitle { get; set; } = string.Empty;
         public int OrderId { get; set; }
         public bool IsCompleted { get; set; }
+        [JsonConverter(typeof(CustomDateTimeConverter))]
         public DateTime? CompletedOn { get; set; }
     }
 }

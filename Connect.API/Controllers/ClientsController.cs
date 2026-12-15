@@ -13,7 +13,6 @@ namespace Connect.API.Controllers
     public class ClientsController(IClientService clientService, ILogger<ClientsController> logger) : ControllerBase
     {
         private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
-        private string ActorUsername => User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
         [HttpPost]
         [Authorize(Roles = "500")]
         public async Task<IActionResult> UpsertAsync([FromBody] ClientDemographicsRequestDto request, CancellationToken cancellationToken)
@@ -39,8 +38,7 @@ namespace Connect.API.Controllers
         {
             logger.LogInformation("STEP:[1] | ClientDeleteAsync | Request received. ClientId: {ClientId}",  clientId);
 
-            var result = await clientService.ClientDeleteAsync(clientId, ActorUserId, ActorUsername, cancellationToken);
-
+            var result = await clientService.DeleteAsync(clientId, ActorUserId, "CLIENT", cancellationToken);           
             return result.ToActionResult();
         }
         [HttpGet("grid")]       

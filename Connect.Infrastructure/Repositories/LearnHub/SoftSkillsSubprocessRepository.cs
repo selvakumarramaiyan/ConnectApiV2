@@ -1,11 +1,11 @@
-﻿using Connect.Application.DTOs.Responses.LearnHub;
+﻿
+using Connect.Application.DTOs.Responses.LearnHub;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Domain.Entities.LearnHub;
 using Connect.Infrastructure.Data;
 using Connect.Infrastructure.StoredProcedures;
 using Dapper;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
 
 namespace Connect.Infrastructure.Repositories.LearnHub
 {
@@ -14,7 +14,9 @@ namespace Connect.Infrastructure.Repositories.LearnHub
         private readonly ConnectDBContext _context;
         private readonly DapperContext _dapperContext;
 
-        public SoftSkillsSubprocessRepository(ConnectDBContext context, DapperContext dapperContext)
+        public SoftSkillsSubprocessRepository(
+            ConnectDBContext context,
+            DapperContext dapperContext)
         {
             _context = context;
             _dapperContext = dapperContext;
@@ -27,6 +29,8 @@ namespace Connect.Infrastructure.Repositories.LearnHub
                 .AsNoTracking()
                 .Where(x =>
                     x.ProcessTraining != null &&
+                    x.ParentId != null &&
+                    x.ParentId != x.ProcessTraining &&
                     x.Active == 1)
                 .OrderBy(x => x.Training)
                 .Select(x => new SoftSkillsSubprocessResponseDto
@@ -53,8 +57,8 @@ namespace Connect.Infrastructure.Repositories.LearnHub
                 .Where(x =>
                     x.ProcessTraining == processId &&
                     x.ParentId == processId &&
-                    x.Path == null &&
                     x.VideoId == null &&
+                    (x.VFlag == null || x.VFlag == 0) &&
                     x.Active == 1)
                 .OrderBy(x => x.Training)
                 .Select(x => new SoftSkillsModuleResponseDto
@@ -68,8 +72,14 @@ namespace Connect.Infrastructure.Repositories.LearnHub
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<SoftSkillsSubprocessResultDto> SaveSubprocessAsync(int vId, int processId, int? moduleId, string training,
-            bool isVideo, string? videoId, CancellationToken cancellationToken = default)
+        public async Task<SoftSkillsSubprocessResultDto> SaveSubprocessAsync(
+            int vId,
+            int processId,
+            int? moduleId,
+            string training,
+            bool isVideo,
+            string? videoId,
+            CancellationToken cancellationToken = default)
         {
             var parameters = new DynamicParameters();
 
@@ -93,18 +103,45 @@ namespace Connect.Infrastructure.Repositories.LearnHub
             };
         }
 
-        public async Task<TdsMenuListMaster?> GetTrackedSubprocessByIdAsync(int vId, CancellationToken cancellationToken = default)
+        public async Task<TdsMenuListMaster?> GetTrackedSubprocessByIdAsync(
+            int vId,
+            CancellationToken cancellationToken = default)
         {
             return await _context.TdsMenuListsMaster
                 .AsTracking()
-                .FirstOrDefaultAsync(
-                    x =>
-                        x.VId == vId &&
-                        x.ProcessTraining != null &&
-                        x.ParentId != null &&
-                        x.Path != null &&
-                        x.VFlag != null,
+                .FirstOrDefaultAsync(x =>
+                    x.VId == vId &&
+                    x.ProcessTraining != null &&
+                    x.ParentId != null &&
+                    x.ParentId != x.ProcessTraining,
                     cancellationToken);
         }
+
+
+        public async Task<bool> IsDuplicateSubprocessAsync(
+            int processId,
+            int? moduleId,
+            string training,
+            int excludeVId,
+            CancellationToken cancellationToken = default)
+        {
+            if (processId <= 0 || moduleId.GetValueOrDefault() <= 0)
+                return false;
+
+            var normalizedName = training.Trim().ToUpperInvariant();
+
+            return await _context.TdsMenuListsMaster
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.ProcessTraining == processId &&
+                    x.ParentId != null &&
+                    x.ParentId != x.ProcessTraining &&
+                    x.Active == 1 &&
+                    x.VId != excludeVId &&
+                    x.Training != null &&
+                    x.Training.Trim().ToUpper() == normalizedName,
+                    cancellationToken);
+        }
+
     }
 }

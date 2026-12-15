@@ -23,7 +23,6 @@ namespace Connect.Application.DTOs.Requests
         [StringLength(50)] public string? ShiftType { get; set; }             // text, as the old form sent it
         public bool IsManager { get; set; }
         public bool IsMis { get; set; }
-        public bool IsSpli { get; set; }
         public bool? IsMFA { get; set; }
         public bool? EmailNotify { get; set; }
 

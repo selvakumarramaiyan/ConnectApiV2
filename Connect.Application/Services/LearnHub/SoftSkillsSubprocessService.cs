@@ -76,92 +76,127 @@ namespace Connect.Application.Services.LearnHub
                 cancellationToken: cancellationToken);
         }
 
+
         public async Task<ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>> SaveSubprocessAsync(
-                SoftSkillsSubprocessRequestDto request, CancellationToken cancellationToken = default)
+            SoftSkillsSubprocessRequestDto request,
+            CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(SaveSubprocessAsync);
 
+            // STEP 1: Validate request.
             if (request is null)
-            {
-                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                    .ErrorResult(
-                        "Subprocess details are required.",
-                        HttpStatusCode.BadRequest);
-            }
+                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                    "Subprocess details are required.", HttpStatusCode.BadRequest);
 
-            if (request.VId < 0 ||
-                request.ProcessId <= 0 ||
-                request.ModuleId < 0)
-            {
-                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                    .ErrorResult(
-                        "Invalid Process, Module, or Subprocess ID.",
-                        HttpStatusCode.BadRequest);
-            }
+            if (request.VId < 0 || request.ProcessId <= 0 || request.ModuleId < 0)
+                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                    "Invalid Process, Module, or Subprocess ID.", HttpStatusCode.BadRequest);
 
             var training = request.Training?.Trim();
             var videoId = request.VideoId?.Trim();
 
             if (string.IsNullOrWhiteSpace(training))
-            {
-                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                    .ErrorResult(
-                        "Subprocess name is required.",
-                        HttpStatusCode.BadRequest);
-            }
+                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                    "Subprocess name is required.", HttpStatusCode.BadRequest);
 
             if (training.Length > 200)
-            {
-                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                    .ErrorResult(
-                        "Subprocess name cannot exceed 200 characters.",
-                        HttpStatusCode.BadRequest);
-            }
+                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                    "Subprocess name cannot exceed 200 characters.", HttpStatusCode.BadRequest);
 
             if (request.IsVideo && string.IsNullOrWhiteSpace(videoId))
-            {
-                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                    .ErrorResult(
-                        "Video ID is required when Is Video is selected.",
-                        HttpStatusCode.BadRequest);
-            }
+                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                    "Video ID is required when Is Video is selected.", HttpStatusCode.BadRequest);
 
             if (request.IsVideo && videoId!.Length > 200)
-            {
-                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                    .ErrorResult(
-                        "Video ID cannot exceed 200 characters.",
-                        HttpStatusCode.BadRequest);
-            }
+                return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                    "Video ID cannot exceed 200 characters.", HttpStatusCode.BadRequest);
 
             bool isCreated = request.VId == 0;
 
-            _logger.LogInformation(
-                "STEP:[1] | {Operation} | VId: {VId}, ProcessId: {ProcessId}, ModuleId: {ModuleId}, IsCreated: {IsCreated}",
-                operationName,
-                request.VId,
-                request.ProcessId,
-                request.ModuleId,
-                isCreated);
+            int? moduleId = request.ModuleId > 0
+                ? request.ModuleId
+                : null;
 
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync<
-                SoftSkillsSubprocessSaveResponseDto>(
+            int expectedParentId = moduleId ?? request.ProcessId;
+
+            _logger.LogInformation(
+                "STEP:[1] | {Operation} | Validation completed. VId: {VId}, ProcessId: {ProcessId}, ModuleId: {ModuleId}, IsCreated: {IsCreated}",
+                operationName, request.VId, request.ProcessId, moduleId, isCreated);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<SoftSkillsSubprocessSaveResponseDto>(
                 dbCall: async ct =>
                 {
+                    // STEP 2: Verify the existing subprocess on update.
+                    if (!isCreated)
+                    {
+                        var existingSubprocess = await _repository.GetTrackedSubprocessByIdAsync(
+                            request.VId, ct);
+
+                        if (existingSubprocess is null)
+                        {
+                            _logger.LogWarning(
+                                "STEP:[2] | {Operation} | Subprocess not found. VId: {VId}",
+                                operationName, request.VId);
+
+                            return new SoftSkillsSubprocessSaveResponseDto
+                            {
+                                VId = request.VId,
+                                IsCreated = false,
+                                ResultCode = -2
+                            };
+                        }
+
+                        if (existingSubprocess.ProcessTraining != request.ProcessId ||
+                            existingSubprocess.ParentId != expectedParentId)
+                        {
+                            _logger.LogWarning(
+                                "STEP:[2] | {Operation} | Subprocess hierarchy mismatch. VId: {VId}, ProcessId: {ProcessId}, ModuleId: {ModuleId}",
+                                operationName, request.VId, request.ProcessId, moduleId);
+
+                            return new SoftSkillsSubprocessSaveResponseDto
+                            {
+                                VId = request.VId,
+                                IsCreated = false,
+                                ResultCode = -3
+                            };
+                        }
+                    }
+
+                    // STEP 3: Check duplicates under the same parent.
+                    bool isDuplicate = await _repository.IsDuplicateSubprocessAsync(
+                        request.ProcessId,
+                        moduleId,
+                        training,
+                        request.VId,
+                        ct);
+
+                    if (isDuplicate)
+                    {
+                        _logger.LogWarning(
+                            "STEP:[3] | {Operation} | Duplicate subprocess detected. VId: {VId}, ProcessId: {ProcessId}, ModuleId: {ModuleId}",
+                            operationName, request.VId, request.ProcessId, moduleId);
+
+                        return new SoftSkillsSubprocessSaveResponseDto
+                        {
+                            VId = request.VId,
+                            IsCreated = isCreated,
+                            ResultCode = -1
+                        };
+                    }
+
+                    // STEP 4: Save through the existing Dapper SP.
                     var saved = await _repository.SaveSubprocessAsync(
                         request.VId,
                         request.ProcessId,
-                        request.ModuleId,
+                        moduleId,
                         training,
                         request.IsVideo,
                         request.IsVideo ? videoId : null,
                         ct);
 
                     _logger.LogInformation(
-                        "STEP:[2] | {Operation} | VId: {VId}, ResultCode: {ResultCode}",
-                        operationName,
-                        saved.VId,
-                        saved.ResultCode);
+                        "STEP:[4] | {Operation} | Save SP executed. VId: {VId}, ResultCode: {ResultCode}",
+                        operationName, saved.VId, saved.ResultCode);
 
                     return new SoftSkillsSubprocessSaveResponseDto
                     {
@@ -170,54 +205,52 @@ namespace Connect.Application.Services.LearnHub
                         ResultCode = saved.ResultCode
                     };
                 },
-
                 resultHandler: data =>
                 {
-                    if (data.ResultCode != 1 || data.VId <= 0)
-                    {
-                        _logger.LogWarning(
-                            "STEP:[3] | {Operation} | Subprocess save failed. VId: {VId}, ProcessId: {ProcessId}, ModuleId: {ModuleId}, ResultCode: {ResultCode}",
-                            operationName,
-                            request.VId,
-                            request.ProcessId,
-                            request.ModuleId,
-                            data.ResultCode);
+                    if (data.ResultCode == -1)
+                        return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                            "A subprocess with the same name already exists under this module.",
+                            HttpStatusCode.Conflict);
 
-                        return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                            .ErrorResult(
-                                "Unable to save subprocess. Verify the process, module, and subprocess details.",
-                                HttpStatusCode.BadRequest);
-                    }
+                    if (data.ResultCode == -2)
+                        return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                            "Subprocess not found.",
+                            HttpStatusCode.NotFound);
+
+                    if (data.ResultCode == -3)
+                        return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                            "The subprocess does not belong to the selected process or module.",
+                            HttpStatusCode.BadRequest);
+
+                    if (data.ResultCode != 1 || data.VId <= 0)
+                        return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.ErrorResult(
+                            "Unable to save subprocess. Verify the process, module, and subprocess details.",
+                            HttpStatusCode.BadRequest);
 
                     _logger.LogInformation(
-                        "STEP:[3] | {Operation} | Subprocess saved successfully. VId: {VId}, IsCreated: {IsCreated}",
-                        operationName,
-                        data.VId,
-                        data.IsCreated);
+                        "STEP:[5] | {Operation} | Subprocess saved successfully. VId: {VId}, IsCreated: {IsCreated}",
+                        operationName, data.VId, data.IsCreated);
 
-                    return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>
-                        .SuccessResult(
-                            data.IsCreated
-                                ? "Subprocess created successfully."
-                                : "Subprocess updated successfully.",
-                            data,
-                            data.IsCreated
-                                ? HttpStatusCode.Created
-                                : HttpStatusCode.OK);
+                    return ServiceResultInfo<SoftSkillsSubprocessSaveResponseDto>.SuccessResult(
+                        isCreated
+                            ? "Subprocess created successfully."
+                            : "Subprocess updated successfully.",
+                        data,
+                        isCreated
+                            ? HttpStatusCode.Created
+                            : HttpStatusCode.OK);
                 },
-
                 logger: _logger,
                 operationName: operationName,
                 logContext: new
                 {
                     request.VId,
                     request.ProcessId,
-                    request.ModuleId,
+                    ModuleId = moduleId,
                     IsCreated = isCreated
                 },
                 cancellationToken: cancellationToken);
         }
-
 
         public async Task<ServiceResultInfo<SoftSkillsSubprocessDeleteResponseDto>>
             DeleteSubprocessAsync(

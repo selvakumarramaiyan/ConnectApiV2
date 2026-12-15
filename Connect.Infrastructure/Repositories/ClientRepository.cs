@@ -90,11 +90,24 @@ namespace Connect.Infrastructure.Repositories
 
                 var actions = actionRows.Select(x => new GridActionDto
                 {
+                    FieldName = x.FieldName,
+
                     Label = x.Label,
+
                     Type = x.Type,
+
                     Method = x.Method,
+
                     Variant = x.Variant ?? string.Empty,
+
                     Icon = x.Icon ?? string.Empty,
+
+                    CssClass = x.CssClass,
+
+                    Width = x.Width,
+
+                    DateFormat = x.DateFormat,
+
                     HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
                         ? null
                         : new ActionHideWhenDto
@@ -156,7 +169,31 @@ namespace Connect.Infrastructure.Repositories
                 })
                 .ToListAsync(cancellationToken);
         }
+        public async Task<ClientHierarchyDeleteResponseDto?> DeleteClientHierarchyAsync(int Id, int userId, string type, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | DeleteClientHierarchyAsync | Executing client hierarchy deletion. Id: {Id}",
+                Id);
 
+            var parameters = new DynamicParameters();
+
+            parameters.Add("@DeleteType", type, DbType.String, size: 20);
+            parameters.Add("@Id", Id, DbType.Int32);
+            parameters.Add("@UserId", userId, DbType.Int32);
+            parameters.Add("@TermDate", null, DbType.DateTime);
+
+            var result = await dapperContext.ExecuteStoredProcedureSingleAsync<ClientHierarchyDeleteResponseDto>(
+                StoredProcedureNames.Clients.SP_DeleteClientHierarchy_Dig,
+                parameters,
+                cancellationToken);
+
+            logger.LogInformation(
+                "STEP:[2] | DeleteClientHierarchyAsync | Stored procedure execution completed. Id: {Id}, Success: {Success}",
+                Id,
+                result?.Success);
+
+            return result;
+        }
 
     }
 }

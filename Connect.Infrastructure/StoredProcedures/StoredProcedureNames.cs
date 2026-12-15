@@ -36,6 +36,29 @@
         public static class Clients
         {
             public const string SP_GetClientGrid_Dig = "[Conn].[SP_GetClientGrid_Dig]";
+            public const string SP_GetClientMsaGrid_Dig = "[Conn].[SP_GetClientMsaGrid_Dig]";
+            public const string SP_GetClientSowGrid_Dig = "[Conn].[SP_GetClientSowGrid_Dig]";
+            public const string SP_GetClientSopGrid_Dig = "[Conn].[SP_GetClientSopGrid_Dig]";
+            public const string SP_GetClientOtherDocGrid_Dig = "[Conn].[SP_GetClientOtherDocGrid_Dig]";
+            public const string SP_DeleteClientHierarchy_Dig = "[Conn].[SP_DeleteClientHierarchy_Dig]";
+        }
+        public static class ClientContacts
+        {
+            public const string SP_GetClientContactGrid_Dig = "[Conn].[sp_GetClientContactGrid_Dig]";
+        }
+        // Add to the matching nested class in StoredProcedureNames
+        public static class ClientComplied
+        {
+            public const string SP_GetClientProcessGrid_Dig = "[Conn].[sp_GetClientProcessGrid_Dig]";
+            public const string SP_GetClientSubProcessGrid_Dig = "[Conn].[sp_GetClientSubProcessGrid_Dig]";
+        }
+        public static class ClientProcessManagers
+        {
+            public const string SP_GetClientProcessManagerGrid_Dig = "[Conn].[sp_GetClientProcessManagerGrid_Dig]";
+        }
+        public static class Activities
+        {
+            public const string SP_GetClientActivityGrid_Dig = "[Conn].[sp_GetClientActivityGrid_Dig]";
         }
         public static class CAPA
         {
@@ -49,7 +72,8 @@
             public const string sp_Update_TDS_VideoPlayback_Dig = "LHub.sp_Update_TDS_VideoPlayback_Dig";
             public const string sp_Complete_TDS_VideoPlayback_Dig = "LHub.sp_Complete_TDS_VideoPlayback_Dig";
             public const string sp_Get_TDS_VideoCertificateProgress_Dig = "LHub.sp_Get_TDS_VideoCertificateProgress_Dig";
-            public const string sp_Get_TDS_Dashboard_Dig = "LHub.sp_Get_TDS_Dashboard_Dig";
+            public const string sp_Get_TDS_Dashboard_Dig = "[LHub].[sp_Get_TDS_Dashboard_Dig]";
+            public const string sp_Get_TDS_DashboardVideoGrid_Dig = "[LHub].[sp_Get_TDS_DashboardVideoGrid_Dig]";
         }
 
         public static class RoleTypes

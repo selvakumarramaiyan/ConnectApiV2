@@ -15,6 +15,102 @@ namespace Connect.Application.Services
 {
     public class ClientSowService(IClientSowRepository repository, IClientRepository clientRepository ,IClientCompiledRepository clientCompiledRepository, IFileStorageService fileStorage, IUnitOfWork unitOfWork, ILogger<ClientSowService> logger, IMapper mapper) : IClientSowService
     {
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientSowResponseDto>>> GetGridAsync(
+    int clientId,
+    int page,
+    int pageSize,
+    string? search,
+    string? sortBy,
+    string? sortDirection,
+    bool includeInactive,
+    int? processId,
+    CancellationToken cancellationToken = default)
+        {
+            const string operationName = "GetClientSowGridAsync";
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | ClientId: {ClientId}, Page: {Page}, PageSize: {PageSize}",
+                operationName, clientId, page, pageSize);
+
+            if (clientId <= 0)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientSowResponseDto>>
+                    .ErrorResult(
+                        "Invalid client ID.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            if (processId.HasValue && processId.Value <= 0)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientSowResponseDto>>
+                    .ErrorResult(
+                        "Invalid process ID.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            search = string.IsNullOrWhiteSpace(search)
+                ? null
+                : search.Trim();
+
+            if (search?.Length > 200)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientSowResponseDto>>
+                    .ErrorResult(
+                        "Search cannot exceed 200 characters.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            sortBy = string.IsNullOrWhiteSpace(sortBy)
+                ? "CreatedDate"
+                : sortBy.Trim();
+
+            sortDirection = string.Equals(
+                sortDirection,
+                "ASC",
+                StringComparison.OrdinalIgnoreCase)
+                    ? "ASC"
+                    : "DESC";
+
+            logger.LogInformation(
+                "STEP:[2] | {Operation} | Validation completed.",
+                operationName);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: ct => repository.GetGridAsync(
+                    clientId,
+                    page,
+                    pageSize,
+                    search,
+                    sortBy,
+                    sortDirection,
+                    includeInactive,
+                    processId,
+                    ct),
+
+                resultHandler: data =>
+                    ServiceResultInfo<PagedResponseDto<ClientSowResponseDto>>
+                        .SuccessResult(
+                            "SOW grid retrieved successfully.",
+                            data),
+
+                logger: logger,
+
+                operationName: operationName,
+
+                logContext: new
+                {
+                    ClientId = clientId,
+                    Page = page,
+                    PageSize = pageSize,
+                    IncludeInactive = includeInactive,
+                    ProcessId = processId
+                },
+
+                cancellationToken: cancellationToken);
+        }
         public async Task<ServiceResultInfo<ClientSowSaveResponseDto>> ClientSowUpsertAsync(ClientSowRequestDto request, IReadOnlyList<ClientFileDto> files,int ClientId, int SowId, int UserID, string Username, CancellationToken cancellationToken = default)
         {
             string SowFolder = "SOW_PDF";

@@ -16,7 +16,6 @@ namespace Connect.Infrastructure.Data
         public DbSet<Client> Clients => Set<Client>();
         public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
         public DbSet<ReportingManagerMaster> ReportingManagers => Set<ReportingManagerMaster>();
-        public DbSet<UserProcessAssignment> UserProcessAssignment => Set<UserProcessAssignment>();
         public DbSet<ClientCompiled> ClientCompiledRecords => Set<ClientCompiled>();
         public DbSet<ClientSow> ClientSows => Set<ClientSow>();
         public DbSet<ClientMsa> ClientMsas => Set<ClientMsa>();
@@ -111,22 +110,6 @@ namespace Connect.Infrastructure.Data
                 entity.Property(e => e.Reporting_manager).IsRequired();
                 entity.Property(e => e.Active).IsRequired();
             });
-            modelBuilder.Entity<UserProcessAssignment>(entity =>
-            {
-                entity.ToTable("TBL_USER_PROCESS_ASSIGN", "Conn");
-                entity.HasKey(x => x.ID);
-                entity.Property(x => x.ID).UseIdentityColumn();
-                entity.Property(x => x.EmpID).HasMaxLength(50).IsUnicode(false).IsRequired();
-                entity.Property(x => x.UserID).HasMaxLength(50).IsUnicode(false).IsRequired();
-                entity.Property(x => x.ClientID).IsRequired();
-                entity.Property(x => x.ClientName).HasMaxLength(200).IsUnicode(false).IsRequired();
-                entity.Property(x => x.ProcessAssigned).HasColumnType("varchar(max)").IsUnicode(false).IsRequired();
-                entity.Property(x => x.Active).HasDefaultValue(true);
-                entity.Property(x => x.CreatedDate).HasColumnType("datetime");
-                entity.Property(x => x.CreatedBy).HasMaxLength(50).IsUnicode(false);
-                entity.Property(x => x.UpdatedDate).HasColumnType("datetime");
-                entity.Property(x => x.UpdatedBy).HasMaxLength(50).IsUnicode(false);
-            });
             modelBuilder.Entity<Client>(entity =>
             {
                 entity.ToTable("TBL_CLIENT_DETAILS_LIST", "Conn");
@@ -164,7 +147,9 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ClientId).HasColumnName("ClientID");
                 entity.Property(x => x.ContactName).HasMaxLength(500).IsRequired();
                 entity.Property(x => x.Designation).HasMaxLength(400);
+                entity.Property(x => x.Code).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.ContactNumber).HasMaxLength(20);
+                entity.Property(x => x.Extension).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.EmailId).HasColumnName("EmailID").HasMaxLength(150);
                 entity.Property(x => x.CreatedDate).HasColumnType("date");
                 entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
@@ -331,7 +316,7 @@ namespace Connect.Infrastructure.Data
 
             modelBuilder.Entity<Production>(entity =>
             {
-                entity.ToTable("TBL_PRODUCTION", "dbo");
+                entity.ToTable("TBL_PRODUCTION", "Conn");
                 entity.HasKey(x => x.ProductionId);
 
                 entity.Property(x => x.ProductionId).HasColumnName("ProductionID").ValueGeneratedOnAdd();
@@ -365,40 +350,23 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.AuditStatus).HasColumnName("Audit_Status").HasMaxLength(50).IsUnicode(false);
                 entity.Property(x => x.AuditPauseComments).HasColumnName("Audit_Pause_Comments").HasMaxLength(100).IsUnicode(false);
                 entity.Property(x => x.AuditPrevProdId).HasColumnName("AuditPrevProdID").HasColumnType("varchar(max)");
-                entity.Property(x => x.RootCause).HasColumnName("Root_Cause").HasColumnType("varchar(max)");
-                entity.Property(x => x.CorrectivePreventiveAction).HasColumnName("Corrective_Preventive_Action").HasColumnType("varchar(max)");
-                entity.Property(x => x.CorrectedOn).HasColumnName("Corrected_On").HasMaxLength(50).IsUnicode(false);
-                entity.Property(x => x.NoOfErrors).HasColumnName("No_of_Errors").HasMaxLength(50).IsUnicode(false);
-                entity.Property(x => x.InternalError).HasColumnName("Internal_Error").HasMaxLength(50).IsUnicode(false);
-                entity.Property(x => x.ExternalError).HasColumnName("External_Error").HasMaxLength(50).IsUnicode(false);
-                entity.Property(x => x.NoOfEmployeeAffected).HasColumnName("No_of_Employee_Affected").HasMaxLength(50).IsUnicode(false);
 
                 // Common Fields
                 entity.Property(x => x.Comments).HasColumnType("varchar(max)");
                 entity.Property(x => x.Active);
                 entity.Property(x => x.CreatedBy).HasColumnName("Createdby").HasMaxLength(50).IsUnicode(false);
                 entity.Property(x => x.CreatedDate).HasColumnName("Createddate").HasColumnType("datetime");
-                entity.Property(x => x.InsuredPayrollDate).HasColumnName("Insured_Payroll_Date").HasColumnType("datetime");
                 entity.Property(x => x.EeName).HasColumnName("EE_Name").HasColumnType("varchar(max)");
-                entity.Property(x => x.FileName).HasColumnName("File_Name").HasColumnType("varchar(max)");
-                entity.Property(x => x.Queries).HasColumnType("varchar(max)");
 
                 // SPLI Historical and Current Fields
-                entity.Property(x => x.TaskType).HasColumnName("Task_Type").HasMaxLength(250).IsUnicode(false);
+                entity.Property(x => x.Agency);
                 entity.Property(x => x.Bdm).HasColumnName("BDM").HasMaxLength(300).IsUnicode();
                 entity.Property(x => x.EstimatedPayroll).HasColumnName("Estimated_Payroll").HasPrecision(18, 2);
-                entity.Property(x => x.Agency);
 
                 // Additional Production Fields
-                entity.Property(x => x.SpStdTime).HasColumnName("SP_Std_Time").HasColumnType("varchar(max)");
-                entity.Property(x => x.AuditCount).HasColumnName("Audit_Count");
-                entity.Property(x => x.QcDate).HasColumnName("QC_Date").HasColumnType("datetime");
-                entity.Property(x => x.ProcessMin).HasColumnName("Process_Min");
-                entity.Property(x => x.StdMin).HasColumnName("Std_Min");
                 entity.Property(x => x.ActivityId).HasColumnName("Activity_ID").HasMaxLength(50).IsUnicode(false);
                 entity.Property(x => x.PracticeArea).HasMaxLength(100).IsUnicode(false);
                 entity.Property(x => x.Shift).HasMaxLength(20).IsUnicode(false);
-                entity.Property(x => x.ProcessMinDecimal).HasColumnName("Process_Min_Decimal").HasPrecision(18, 2);
             });
 
             modelBuilder.Entity<ClientSop>(entity =>

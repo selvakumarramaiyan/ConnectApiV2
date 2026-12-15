@@ -388,10 +388,7 @@ namespace Connect.Application.Services
             if (user is null || string.IsNullOrWhiteSpace(user.Photo))
                 return null;
 
-            var (content, contentType) = await photoStorage.GetAsync(user.Photo, ct);
-
-            if (content is null)
-                return null;
+            var (content, contentType) = await photoStorage.GetAsync(user.Photo, ct);           
 
             return new UserPhotoDto
             {

@@ -1,4 +1,5 @@
-﻿namespace Connect.Application.DTOs.Responses
+﻿
+namespace Connect.Application.DTOs.Responses
 {
     public class ClientProcessManagerResponseDto
     {

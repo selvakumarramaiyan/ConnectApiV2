@@ -237,7 +237,7 @@ try
 
     builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
     builder.Services.Configure<AwsSmsSettings>(builder.Configuration.GetSection(AwsSmsSettings.SectionName));
-    
+    builder.Services.Configure<FileStorageSettings>(builder.Configuration.GetSection(FileStorageSettings.SectionName));
     builder.Services.Configure<MailSettings>(builder.Configuration.GetSection(MailSettings.SectionName));
 
     builder.Services
@@ -298,7 +298,7 @@ try
         app.MapScalarApiReference("/scalar", options =>
         {
             options.WithTitle("CONNECT API").WithClassicLayout()
-            .AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication();
+            .AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication().SortOperationsByMethod();
         }).AllowAnonymous();
     }
 

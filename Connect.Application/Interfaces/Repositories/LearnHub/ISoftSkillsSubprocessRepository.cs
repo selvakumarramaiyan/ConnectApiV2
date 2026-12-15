@@ -15,5 +15,6 @@ namespace Connect.Application.Interfaces.Repositories.LearnHub
         Task<SoftSkillsSubprocessResultDto> SaveSubprocessAsync(int vId, int processId, int? moduleId, string training,
             bool isVideo, string? videoId, CancellationToken cancellationToken = default);
         Task<TdsMenuListMaster?> GetTrackedSubprocessByIdAsync(int vId, CancellationToken cancellationToken = default);
+        Task<bool> IsDuplicateSubprocessAsync(int processId, int? moduleId, string training, int excludeVId, CancellationToken cancellationToken = default);
     }
 }

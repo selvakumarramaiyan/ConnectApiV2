@@ -1,4 +1,7 @@
-﻿namespace Connect.Application.DTOs.Responses
+﻿using Connect.Application.Common.Converters;
+using System.Text.Json.Serialization;
+
+namespace Connect.Application.DTOs.Responses
 {
     public class UserResponseDto
     {
@@ -33,7 +36,6 @@
         public int? SuperManager { get; set; }
         public bool? IsMIS { get; set; }
         public string? Entity { get; set; }
-        public bool? IsSPLI { get; set; }
         public string? RoleName { get; set; }
         public bool? IsMFA { get; set; }
         public bool? TextNotify { get; set; }
@@ -60,7 +62,7 @@
 
     public class UserPhotoDto
     {
-        public byte[] Content { get; set; } = [];
+        public byte[]? Content { get; set; } = [];
         public string ContentType { get; set; } = "application/octet-stream";
         public string? First_Name { get; set; }
         public string? Last_Name { get; set; }
@@ -74,5 +76,6 @@
         public string? First_Name { get; set; }
         public string? Last_Name { get; set; }
         public string FullName { get; set; } = string.Empty;
+        public string? Email { get; set; }
     }
 }

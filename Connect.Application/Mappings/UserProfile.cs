@@ -9,30 +9,7 @@ namespace Connect.Application.Mappings
     {
         public UserProfile()
         {
-            CreateMap<USERS_MASTERS, UserResponseDto>();
-            CreateMap<AssignProcessRequestDto, UserProcessAssignment>()
-            .ForMember(
-                dest => dest.ProcessAssigned,
-                opt => opt.MapFrom(src => string.Join(",", src.Processes)))
-            .ForMember(
-                dest => dest.UserID,
-                opt => opt.MapFrom(src => src.UserId.ToString()))
-            .ForMember(
-                dest => dest.ClientID,
-                opt => opt.MapFrom(src => src.ClientId))
-            .ForMember(
-                dest => dest.ClientName,
-                opt => opt.MapFrom(src => src.ClientName))
-            .ForMember(dest => dest.ID, opt => opt.Ignore())
-            .ForMember(dest => dest.EmpID, opt => opt.Ignore())
-            .ForMember(dest => dest.Active, opt => opt.Ignore())
-            .ForMember(dest => dest.CreatedDate, opt => opt.Ignore())
-            .ForMember(dest => dest.CreatedBy, opt => opt.Ignore())
-            .ForMember(dest => dest.UpdatedDate, opt => opt.Ignore())
-            .ForMember(dest => dest.UpdatedBy, opt => opt.Ignore());
-        
-
-
+            CreateMap<USERS_MASTERS, UserResponseDto>();   
         CreateMap<CreateUserRequestDto, USERS_MASTERS>()
            .ForMember(dest => dest.User_ID,
                opt => opt.Ignore())
@@ -84,9 +61,7 @@ namespace Connect.Application.Mappings
                        ? (int?)src.SuperManagerId
                        : null))
            .ForMember(dest => dest.IsMIS,
-               opt => opt.MapFrom(src => src.IsMis))
-           .ForMember(dest => dest.IsSPLI,
-               opt => opt.MapFrom(src => src.IsSpli))
+               opt => opt.MapFrom(src => src.IsMis))           
            .ForMember(dest => dest.Login_Status,
                opt => opt.Ignore())
            .ForMember(dest => dest.IsMFA,
@@ -149,8 +124,6 @@ namespace Connect.Application.Mappings
                             : null))
                 .ForMember(dest => dest.IsMIS,
                     opt => opt.MapFrom(src => src.IsMis))
-                .ForMember(dest => dest.IsSPLI,
-                    opt => opt.MapFrom(src => src.IsSpli))
                 .ForMember(dest => dest.Login_Status,
                     opt => opt.Ignore())
                 .ForMember(src => src.IsMFA,

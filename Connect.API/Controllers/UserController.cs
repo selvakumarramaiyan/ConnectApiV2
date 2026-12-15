@@ -87,7 +87,7 @@ namespace Connect.API.Controllers
             var result = await userService.GetUserPhotoAsync(userId, ct);
 
             if (result is null)
-                return NotFound("User photo not found.");
+                return NotFound("User not found.");
 
             return Ok(new
             {
@@ -96,7 +96,9 @@ namespace Connect.API.Controllers
                 result.Title,
                 result.Email,
                 result.ContentType,
-                Photo = Convert.ToBase64String(result.Content)
+                Photo = result.Content is not null
+                    ? Convert.ToBase64String(result.Content)
+                    : null
             });
         }
         [HttpGet] 
