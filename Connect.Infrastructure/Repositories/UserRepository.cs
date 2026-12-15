@@ -161,9 +161,6 @@ namespace Connect.Infrastructure.Repositories
 
             return true;
         }
-        public Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId) =>
-            context.UserProcessAssignment
-                    .FirstOrDefaultAsync(x => x.UserID == userId && x.ClientID == clientId && x.Active);
         public async Task<PagedResponseDto<UserResponseDto>> GetGridAsync(int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active=true, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetGridAsync | Fetching user grid. Page: {Page}, PageSize: {PageSize}, Active: {Active}",page, pageSize, active);
