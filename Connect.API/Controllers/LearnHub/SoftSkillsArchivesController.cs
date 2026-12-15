@@ -9,7 +9,6 @@ using System.Security.Claims;
 namespace Connect.API.Controllers.LearnHub
 {
     [ApiController]
-    //[AllowAnonymous]
     [Route("api/SoftSkills/archives")]
     public class SoftSkillsArchivesController(ISoftSkillsArchiveService archiveService,
         ILogger<SoftSkillsArchivesController> logger) : ControllerBase
@@ -17,11 +16,14 @@ namespace Connect.API.Controllers.LearnHub
         private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
 
         [HttpGet]
-        public async Task<IActionResult> GetArchives(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "DownId", [FromQuery] string? sortDirection = "DESC",
+            [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
         {
-            logger.LogInformation("STEP:[1] | GetArchives | ActorUserId: {ActorUserId}", ActorUserId);
-            var result = await archiveService.GetArchivesAsync(cancellationToken);
-            logger.LogInformation("STEP:[2] | GetArchives | Completed. Success: {Success}", result.Success);
+            logger.LogInformation("STEP:[1] | GetGridAsync | ActorUserId: {ActorUserId}, Page: {Page}, PageSize: {PageSize}, SortBy: {SortBy}, SortDirection: {SortDirection}",
+                ActorUserId, page, pageSize, sortBy, sortDirection);
+
+            var result = await archiveService.GetGridAsync(page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
+
             return result.ToActionResult();
         }
 
