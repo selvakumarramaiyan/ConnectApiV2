@@ -311,6 +311,21 @@ namespace Connect.Application.Services
                 logContext: new { Id = id },
                 cancellationToken: cancellationToken);
         }
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientProcessManagerResponseDto>>> GetGridAsync(int? clientId, int? processId, int? managerUserId, int? userId,int page, int pageSize, string? search, string? sortBy,string? sortDirection, bool? active, CancellationToken cancellationToken = default)
+        {
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            sortDirection = string.Equals(sortDirection, "ASC", StringComparison.OrdinalIgnoreCase) ? "ASC" : "DESC";
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<PagedResponseDto<ClientProcessManagerResponseDto>>(
+                dbCall: ct => repository.GetGridAsync(clientId, processId, managerUserId, userId, page, pageSize,search, sortBy, sortDirection, active, ct),
+                resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientProcessManagerResponseDto>>
+                    .SuccessResult("Records retrieved successfully.", data, HttpStatusCode.OK),
+                logger: logger,
+                operationName: nameof(GetGridAsync),
+                logContext: new { clientId, processId, managerUserId, userId, page, pageSize, search, sortBy, sortDirection, active },
+                cancellationToken: cancellationToken);
+        }
 
 
         //Helper Methods

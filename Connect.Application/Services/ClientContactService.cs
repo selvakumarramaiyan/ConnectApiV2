@@ -213,6 +213,38 @@ namespace Connect.Application.Services
                 logContext: new { Ccid = ccid, ClientId = clientId },
                 cancellationToken: cancellationToken);
         }
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientContactResponseDto>>> GetGridAsync(int clientId,int page,int pageSize,string? search,string? sortBy,string? sortDirection, bool? active ,CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(GetGridAsync);
+
+            if (clientId <= 0)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientContactResponseDto>>
+                    .ErrorResult("Invalid Client ID.", HttpStatusCode.BadRequest);
+            }
+
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            sortDirection = string.Equals(
+                sortDirection, "DESC", StringComparison.OrdinalIgnoreCase)
+                    ? "DESC"
+                    : "ASC";
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<
+                PagedResponseDto<ClientContactResponseDto>>(
+                dbCall: ct => repository.GetGridAsync(
+                    clientId, page, pageSize, search, sortBy, sortDirection, active, ct),
+
+                resultHandler: data =>
+                    ServiceResultInfo<PagedResponseDto<ClientContactResponseDto>>
+                        .SuccessResult("Client contacts retrieved successfully.", data, HttpStatusCode.OK),
+
+                logger: logger,
+                operationName: operationName,
+                logContext: new { ClientId = clientId, page, pageSize, search, sortBy, sortDirection },
+                cancellationToken: cancellationToken);
+        }
 
     }
 }

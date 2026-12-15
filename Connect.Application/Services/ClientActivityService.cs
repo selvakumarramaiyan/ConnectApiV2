@@ -13,9 +13,9 @@ using System.Net;
 
 namespace Connect.Application.Services
 {
-    public class ClientActivityService(IClientActivityRepository repository,IUnitOfWork unitOfWork, ILogger<ClientActivityService> logger, IMapper mapper , IClientService clientService) : IClientActivityService
+    public class ClientActivityService(IClientActivityRepository repository, IUnitOfWork unitOfWork, ILogger<ClientActivityService> logger, IMapper mapper, IClientService clientService) : IClientActivityService
     {
-        public async Task<ServiceResultInfo<ClientActivitySaveResponseDto>> ClientActivityUpsertAsync(ClientActivityRequestDto request,int ClientId, int userId, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientActivitySaveResponseDto>> ClientActivityUpsertAsync(ClientActivityRequestDto request, int ClientId, int userId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientActivityUpsertAsync);
 
@@ -158,9 +158,9 @@ namespace Connect.Application.Services
         {
             const string operationName = nameof(ClientActivityDeleteAsync);
 
-            logger.LogInformation( "STEP:[1] | {Operation} | Activity deletion requested. ActivityId: {ActivityId}, ClientId: {ClientId}",  operationName, aid, clientId);
+            logger.LogInformation("STEP:[1] | {Operation} | Activity deletion requested. ActivityId: {ActivityId}, ClientId: {ClientId}", operationName, aid, clientId);
 
-            var result = await clientService.DeleteAsync(aid,userId,"ACTIVITY",cancellationToken);
+            var result = await clientService.DeleteAsync(aid, userId, "ACTIVITY", cancellationToken);
 
             if (!result.Success)
             {
@@ -173,8 +173,30 @@ namespace Connect.Application.Services
                     "Activity and related records deleted successfully.",
                     new ClientActivityDeleteResponseDto
                     {
-                        Aid =aid
+                        Aid = aid
                     });
+        }
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientActivityResponseDto>>> GetActivityGridAsync(int clientId, int? processId, int? subProcessId, int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active,CancellationToken cancellationToken = default)
+        {
+            if (clientId <= 0)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientActivityResponseDto>>
+                    .ErrorResult("Invalid Client ID.", HttpStatusCode.BadRequest);
+            }
+
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            sortDirection = string.Equals(sortDirection, "DESC", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<PagedResponseDto<ClientActivityResponseDto>>(
+                dbCall: ct => repository.GetActivityGridAsync(
+                    clientId, processId, subProcessId, page, pageSize, search, sortBy, sortDirection, active, ct),
+                resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientActivityResponseDto>>
+                    .SuccessResult("Activities retrieved successfully.", data, HttpStatusCode.OK),
+                logger: logger,
+                operationName: nameof(GetActivityGridAsync),
+                logContext: new { ClientId = clientId, processId, subProcessId, page, pageSize, search, sortBy, sortDirection, active },
+                cancellationToken: cancellationToken);
         }
     }
 }
