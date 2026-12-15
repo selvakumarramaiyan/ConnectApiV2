@@ -154,76 +154,7 @@ namespace Connect.Infrastructure.Repositories
                 .Select(x => x.Process)
                 .FirstOrDefaultAsync(cancellationToken);
         }
-        public async Task<List<DropdownItemDto>> GetUserAssignedProcessesAsync(int clientId, int actorUserId, CancellationToken cancellationToken = default)
-        {
-            const string operation = nameof(GetUserAssignedProcessesAsync);
-
-            logger.LogInformation(
-                "STEP:[1] | {Operation} | ClientId: {ClientId}, UserId: {UserId}",
-                operation, clientId, actorUserId);
-
-            // STEP 2 - Fetch active user assignments
-            string userId = actorUserId.ToString(CultureInfo.InvariantCulture);
-
-            var assignments = await context.UserProcessAssignment
-                .AsNoTracking()
-                .Where(x =>
-                    x.ClientID == clientId &&
-                    x.UserID == userId &&
-                    x.Active)
-                .Select(x => x.ProcessAssigned)
-                .ToListAsync(cancellationToken);
-
-            // STEP 3 - Convert comma-separated CompiledIDs into integers
-            int[] assignedIds = assignments
-                .Where(x => !string.IsNullOrWhiteSpace(x))
-                .SelectMany(x => x.Split(
-                    ',',
-                    StringSplitOptions.RemoveEmptyEntries |
-                    StringSplitOptions.TrimEntries))
-                .Select(x => int.TryParse(
-                    x,
-                    NumberStyles.Integer,
-                    CultureInfo.InvariantCulture,
-                    out int id) ? id : 0)
-                .Where(id => id > 0)
-                .Distinct()
-                .ToArray();
-
-            if (assignedIds.Length == 0)
-            {
-                logger.LogInformation(
-                    "STEP:[3] | {Operation} | No assigned processes found.",
-                    operation);
-
-                return [];
-            }
-
-            // STEP 4 - Fetch matching processes for the selected client
-            var processes = await context.ClientCompiledRecords
-                .AsNoTracking()
-                .Where(x =>
-                    x.ClientId == clientId &&
-                    assignedIds.Contains(x.CompiledId) &&
-                    x.ParentId == null &&
-                    x.Psid != null &&
-                    x.Process != null &&
-                    x.Process != "" &&
-                    (x.Active == null || x.Active == 1))
-                .OrderBy(x => x.Process)
-                .Select(x => new DropdownItemDto
-                {
-                    Id = x.CompiledId,
-                    Item = x.Process!
-                })
-                .ToListAsync(cancellationToken);
-
-            logger.LogInformation(
-                "STEP:[4] | {Operation} | RetrievedCount: {Count}",
-                operation, processes.Count);
-
-            return processes;
-        }
+ 
         public Task<bool> ProcessExistsAsync(int clientId, string processName, int? excludeCompiledId, CancellationToken ct)
         {
             var name = processName.Trim();

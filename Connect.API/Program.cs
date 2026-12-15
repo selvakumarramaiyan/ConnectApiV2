@@ -298,7 +298,7 @@ try
         app.MapScalarApiReference("/scalar", options =>
         {
             options.WithTitle("CONNECT API").WithClassicLayout()
-            .AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication();
+            .AddPreferredSecuritySchemes("Bearer").EnablePersistentAuthentication().SortOperationsByMethod();
         }).AllowAnonymous();
     }
 
