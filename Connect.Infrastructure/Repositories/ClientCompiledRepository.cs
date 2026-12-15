@@ -5,14 +5,17 @@ using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
+using Connect.Infrastructure.StoredProcedures;
+using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Data;
 using System.Globalization;
 
 
 namespace Connect.Infrastructure.Repositories
 {
-    public class ClientCompiledRepository(ConnectDBContext context, ILogger<ClientCompiledRepository> logger, IMapper mapper) : IClientCompiledRepository
+    public class ClientCompiledRepository(ConnectDBContext context, ILogger<ClientCompiledRepository> logger, IMapper mapper, DapperContext dapperContext) : IClientCompiledRepository
     {
 
         public async Task AddClientCompiledAsync(ClientCompiled compiled, CancellationToken cancellationToken = default)
@@ -109,7 +112,7 @@ namespace Connect.Infrastructure.Repositories
 
                     // Self join to get parent Process name
                 join process in context.ClientCompiledRecords.AsNoTracking()
-                    on subProcess.ParentId equals (int?)process.CompiledId into processJoin
+                    on subProcess.ParentId equals (int?)process.Psid into processJoin
                 from process in processJoin.DefaultIfEmpty()
 
                 where subProcess.ClientId == clientId
@@ -228,6 +231,7 @@ namespace Connect.Infrastructure.Repositories
             return context.ClientCompiledRecords
                 .AsNoTracking()
                 .AnyAsync(x =>
+                    x.Active == 1 &&
                     x.ClientId == clientId &&
                     x.ParentId == null &&
                     x.Process != null &&
@@ -243,6 +247,7 @@ namespace Connect.Infrastructure.Repositories
             return context.ClientCompiledRecords
                 .AsNoTracking()
                 .AnyAsync(x =>
+                     x.Active == 1 &&
                     x.ClientId == clientId &&
                     x.ParentId == parentId &&
                     x.SubProcess != null &&
@@ -251,6 +256,121 @@ namespace Connect.Infrastructure.Repositories
                      x.CompiledId != excludeCompiledId.Value),
                     ct);
         }
+        public async Task<PagedResponseDto<ClientProcessResponseDto>> GetProcessGridAsync(int clientId, int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetProcessGridAsync | ClientId: {ClientId}, Page: {Page}, PageSize: {PageSize}",
+                clientId, page, pageSize);
+
+            try
+            {
+                var parameters = new DynamicParameters();
+                parameters.Add("@ClientId", clientId, DbType.Int32);
+                parameters.Add("@Page", page, DbType.Int32);
+                parameters.Add("@PageSize", pageSize, DbType.Int32);
+                parameters.Add("@Search", search, DbType.String);
+                parameters.Add("@SortBy", sortBy, DbType.String);
+                parameters.Add("@SortDirection", sortDirection, DbType.String);
+                parameters.Add("@Active", active == true ? 1 : (int?)null, DbType.Int32);
+
+                DefaultTypeMap.MatchNamesWithUnderscores = true;
+
+                using var result = await dapperContext.ExecuteStoredProcedureMultipleAsync(
+                    StoredProcedureNames.ClientComplied.SP_GetClientProcessGrid_Dig,
+                    parameters,
+                    cancellationToken);
+
+                return await ReadGridAsync<ClientProcessResponseDto>(result, page, pageSize);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "GetProcessGridAsync | Error. ClientId: {ClientId}", clientId);
+                throw;
+            }
+        }
+        public async Task<PagedResponseDto<ClientSubProcessResponseDto>> GetSubProcessGridAsync(int clientId, int? parentId, int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetSubProcessGridAsync | ClientId: {ClientId}, ParentId: {ParentId}, Page: {Page}, PageSize: {PageSize}",
+                clientId, parentId, page, pageSize);
+
+            try
+            {
+                var parameters = new DynamicParameters();
+                parameters.Add("@ClientId", clientId, DbType.Int32);
+                parameters.Add("@ParentId", parentId, DbType.Int32);
+                parameters.Add("@Page", page, DbType.Int32);
+                parameters.Add("@PageSize", pageSize, DbType.Int32);
+                parameters.Add("@Search", search, DbType.String);
+                parameters.Add("@SortBy", sortBy, DbType.String);
+                parameters.Add("@SortDirection", sortDirection, DbType.String);
+                parameters.Add("@Active", active == true ? 1 : (int?)null, DbType.Int32);
+
+                DefaultTypeMap.MatchNamesWithUnderscores = true;
+
+                using var result = await dapperContext.ExecuteStoredProcedureMultipleAsync(
+                    StoredProcedureNames.ClientComplied.SP_GetClientSubProcessGrid_Dig,
+                    parameters,
+                    cancellationToken);
+
+                return await ReadGridAsync<ClientSubProcessResponseDto>(result, page, pageSize);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "GetSubProcessGridAsync | Error. ClientId: {ClientId}", clientId);
+                throw;
+            }
+        }
+
+
+        //helper
+        private static async Task<PagedResponseDto<T>> ReadGridAsync<T>(SqlMapper.GridReader result, int page, int pageSize)
+        {
+            var items = (await result.ReadAsync<T>()).ToList();                 // Result 1
+            var totalCount = await result.ReadFirstAsync<int>();                // Result 2
+            var columns = (await result.ReadAsync<GridColumnDto>()).ToList();   // Result 3
+            var actionRows = (await result.ReadAsync<GridActionRow>()).ToList();// Result 4
+            var filterRows = (await result.ReadAsync<GridFilterRow>()).ToList();// Result 5
+
+            var actions = actionRows.Select(x => new GridActionDto
+            {
+                FieldName = x.FieldName,
+                Label = x.Label,
+                Type = x.Type,
+                Method = x.Method,
+                Variant = x.Variant ?? string.Empty,
+                Icon = x.Icon ?? string.Empty,
+                CssClass = x.CssClass,
+                Width = x.Width,
+                DateFormat = x.DateFormat,
+                HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
+                    ? null
+                    : new ActionHideWhenDto { Field = x.HideWhenField, Value = x.HideWhenEquals }
+            }).ToList();
+
+            var filters = filterRows.Select(x => new GridFilterDto
+            {
+                Field = x.Field,
+                Label = x.Label,
+                InputType = x.InputType,
+                Format = x.Format,
+                DropdownFunction = x.DropdownFunction,
+                IsRequired = x.IsRequired,
+                DefaultValue = x.DefaultValue
+            }).ToList();
+
+            return new PagedResponseDto<T>
+            {
+                Items = items,
+                Columns = columns,
+                Actions = actions,
+                Filters = filters,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            };
+        }
+
 
 
 

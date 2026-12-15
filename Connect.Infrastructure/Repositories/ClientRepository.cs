@@ -90,11 +90,24 @@ namespace Connect.Infrastructure.Repositories
 
                 var actions = actionRows.Select(x => new GridActionDto
                 {
+                    FieldName = x.FieldName,
+
                     Label = x.Label,
+
                     Type = x.Type,
+
                     Method = x.Method,
+
                     Variant = x.Variant ?? string.Empty,
+
                     Icon = x.Icon ?? string.Empty,
+
+                    CssClass = x.CssClass,
+
+                    Width = x.Width,
+
+                    DateFormat = x.DateFormat,
+
                     HideWhen = string.IsNullOrWhiteSpace(x.HideWhenField)
                         ? null
                         : new ActionHideWhenDto
