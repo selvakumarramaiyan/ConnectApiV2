@@ -58,36 +58,6 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet("user-assigned-processes")]
-        public async Task<IActionResult> GetUserAssignedProcessesAsync([FromRoute] int clientId, CancellationToken cancellationToken)
-        {
-            const string operation = nameof(GetUserAssignedProcessesAsync);
-
-            if (ActorUserId <= 0)
-            {
-                logger.LogWarning(
-                    "STEP:[1] | {Operation} | Invalid authenticated UserId.",
-                    operation);
-
-                return Unauthorized();
-            }
-
-            logger.LogInformation(
-                "STEP:[1] | {Operation} | ClientId: {ClientId}, UserId: {UserId}",
-                operation, clientId, ActorUserId);
-
-            var result = await compiledService.GetUserAssignedProcessesAsync(
-                clientId,
-                ActorUserId,
-                cancellationToken);
-
-            logger.LogInformation(
-                "STEP:[2] | {Operation} | Success: {Success}",
-                operation, result.Success);
-
-            return result.ToActionResult();
-        }
-
         [HttpGet("processes/grid")]
         [Authorize(Roles = "500,504,505")]
         public async Task<IActionResult> GetProcessGridAsync([FromRoute, Range(1, int.MaxValue)] int clientId,[FromQuery] int page = 1,[FromQuery] int pageSize = 10,[FromQuery] string? search = null,[FromQuery] string? sortBy = "Process",[FromQuery] string? sortDirection = "asc",[FromQuery] bool? active = null,CancellationToken cancellationToken = default)

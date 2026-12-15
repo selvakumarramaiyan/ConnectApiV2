@@ -7,5 +7,34 @@ namespace Connect.Application.Interfaces.Services
     public interface IProductionService
     {
         Task<ServiceResultInfo<PagedResponseDto<ProductionListResponseDto>>> GetGridAsync(ProductionListRequestDto request, int actorUserId, string roleId, int page, int pageSize, CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ProductionDetailsResponseDto>> GetByIdAsync(int productionId, int actorUserId, string roleId, CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ProductionUpsertResponseDto>> CreateAsync(
+            ProductionSaveRequestDto request,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ProductionUpsertResponseDto>> UpdateAsync(
+            int productionId,
+            ProductionEditRequestDto request,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ProductionUpsertResponseDto>> PatchAsync(
+            int productionId,
+            ProductionPatchRequestDto request,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<ProductionUpsertResponseDto>> UpdateAuditAsync(
+            int productionId,
+            ProductionAuditEditRequestDto request,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken = default);
     }
 }

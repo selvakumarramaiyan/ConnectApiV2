@@ -15,7 +15,6 @@ namespace Connect.Application.Interfaces.Repositories
         Task<bool> EmailExistsAsync(string email, int? excludeUserId = null, CancellationToken cancellationToken = default);
         Task SaveUserWithReportingManagerAsync(USERS_MASTERS user, int reportingManagerId, bool isNew, CancellationToken cancellationToken = default);
         Task<bool> DeleteUserAsync(int userId, CancellationToken cancellationToken = default);
-        Task<UserProcessAssignment?> GetActiveAsync(string userId, int clientId);
         Task<bool> UserActivationAsync(int userId, string emailAddress, CancellationToken cancellationToken = default);
         Task<List<UserLookupDto>> GetManagersAsync(CancellationToken cancellationToken = default);
         Task<List<UserLookupDto>?> GetClientManagersAsync(int ClientId, CancellationToken cancellationToken = default);

@@ -1,7 +1,6 @@
-﻿
-namespace Connect.Application.DTOs.Responses
+﻿namespace Connect.Application.DTOs.Responses
 {
-    public sealed class ProductionListResponseDto 
+    public class ProductionListResponseDto 
     {
         public int ProductionId { get; set; }
         public int? ClientId { get; set; }
@@ -27,7 +26,6 @@ namespace Connect.Application.DTOs.Responses
         public string? PauseComments { get; set; }
 
         // SPLI Details
-        public string? TaskType { get; set; }
         public string? Bdm { get; set; }
         public string? BdmName { get; set; }
         public decimal? EstimatedPayroll { get; set; }
