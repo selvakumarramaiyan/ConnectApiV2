@@ -489,8 +489,7 @@ namespace Connect.Application.Services
                     ? "User"
                     : fullName,
                 ["UserId"] = user.Username ?? string.Empty,
-                ["ConnectUrl"] = connectSettings.Value.LoginUrl,
-                ["LearnHubUrl"] = connectSettings.Value.LearnHubUrl ,
+                ["ConnectUrl"] = connectSettings.Value.LoginUrl,               
                 ["ActivationUrl"] = activationUrl
             };
 
