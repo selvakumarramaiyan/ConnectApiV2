@@ -35,6 +35,26 @@ namespace Connect.API.Controllers.LearnHub
             _trainingGridService = trainingGridService;
         }
 
+        [HttpGet("processes")]
+        public async Task<IActionResult> GetProcesses(CancellationToken cancellationToken)
+        {
+            _logger.LogInformation("START | {Operation} | Fetching Soft Skills processes.",
+                nameof(GetProcesses));
+
+            var result = await _processService.GetProcessesAsync(cancellationToken);
+
+            var response = result.ToActionResult();
+
+            _logger.LogInformation(
+                "END | {Operation} | StatusCode: {StatusCode}",
+                nameof(GetProcesses),
+                HttpContext.Response.StatusCode == 200
+                    ? (response as ObjectResult)?.StatusCode
+                    : HttpContext.Response.StatusCode);
+
+            return response;
+        }
+
         [HttpGet("processes/grid")]
         public async Task<IActionResult> GetProcessGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,
             [FromQuery] string? sortBy = "Training", [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
@@ -71,6 +91,25 @@ namespace Connect.API.Controllers.LearnHub
             return response;
         }
 
+        [HttpGet("modules")]
+        public async Task<IActionResult> GetModules(CancellationToken cancellationToken)
+        {
+            _logger.LogInformation(
+                "START | {Operation} | Fetching Soft Skills modules.",
+                nameof(GetModules));
+
+            var result = await _moduleService.GetModulesAsync(cancellationToken);
+
+            var response = result.ToActionResult();
+
+            _logger.LogInformation(
+                "END | {Operation} | StatusCode: {StatusCode}",
+                nameof(GetModules),
+                (response as ObjectResult)?.StatusCode);
+
+            return response;
+        }
+
         [HttpGet("modules/grid")]
         public async Task<IActionResult> GetModuleGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Training",
             [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
@@ -99,6 +138,25 @@ namespace Connect.API.Controllers.LearnHub
             _logger.LogInformation(
                 "END | {Operation} | StatusCode: {StatusCode}",
                 nameof(SaveModule),
+                (response as ObjectResult)?.StatusCode);
+
+            return response;
+        }
+
+        [HttpGet("subprocesses")]
+        public async Task<IActionResult> GetSubprocesses(CancellationToken cancellationToken)
+        {
+            _logger.LogInformation(
+                "START | {Operation} | Fetching Soft Skills subprocesses.",
+                nameof(GetSubprocesses));
+
+            var result = await _subprocessService.GetSubprocessesAsync(cancellationToken);
+
+            var response = result.ToActionResult();
+
+            _logger.LogInformation(
+                "END | {Operation} | StatusCode: {StatusCode}",
+                nameof(GetSubprocesses),
                 (response as ObjectResult)?.StatusCode);
 
             return response;
