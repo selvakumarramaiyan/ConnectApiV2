@@ -83,5 +83,10 @@
         {
             public const string SP_GetRoleTypesGrid_Dig = "[Conn].[sp_Get_RoleTypes_Grid_Dig]";
         }
+
+        public static class AnalyticsByProcessor
+        {
+            public const string sp_Get_EmployeeMonitorProductionReport_Dig = "[PConn].[sp_Get_EmployeeMonitorProductionReport_Dig]";
+        }
     }
 }
