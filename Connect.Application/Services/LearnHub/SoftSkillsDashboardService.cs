@@ -95,7 +95,7 @@ namespace Connect.Application.Services.LearnHub
             var targetUserId = isSuperAdmin ? selectedUserId!.Value : actorUserId;
 
             page = Math.Max(page, 1);
-            pageSize = Math.Clamp(pageSize, 1, 100);
+            pageSize = Math.Clamp(pageSize, 1, 1000);
             search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
             if (search?.Length > 200)
