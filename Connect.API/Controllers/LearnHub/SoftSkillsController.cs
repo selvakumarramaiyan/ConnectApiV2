@@ -16,13 +16,15 @@ namespace Connect.API.Controllers.LearnHub
         private readonly ISoftSkillsSidebarService _sidebarService;
         private readonly ISoftSkillsSlideService _slideService;
         private readonly ILogger<SoftSkillsController> _logger;
+        private readonly ISoftSkillsTrainingGridService _trainingGridService;
 
         public SoftSkillsController(ISoftSkillsProcessService processService,
             ISoftSkillsModuleService moduleService,
             ISoftSkillsSidebarService sidebarService,
             ILogger<SoftSkillsController> logger,
             ISoftSkillsSlideService slideService,
-            ISoftSkillsSubprocessService subprocessService)
+            ISoftSkillsSubprocessService subprocessService,
+            ISoftSkillsTrainingGridService trainingGridService)
         {
             _processService = processService;
             _moduleService = moduleService;
@@ -30,8 +32,8 @@ namespace Connect.API.Controllers.LearnHub
             _sidebarService = sidebarService;
             _slideService = slideService;
             _subprocessService = subprocessService;
+            _trainingGridService = trainingGridService;
         }
-
 
         [HttpGet("processes")]
         public async Task<IActionResult> GetProcesses(CancellationToken cancellationToken)
@@ -51,6 +53,19 @@ namespace Connect.API.Controllers.LearnHub
                     : HttpContext.Response.StatusCode);
 
             return response;
+        }
+
+        [HttpGet("processes/grid")]
+        public async Task<IActionResult> GetProcessGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,
+            [FromQuery] string? sortBy = "Training", [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
+        {
+            _logger.LogInformation(
+                "STEP:[1] | GetProcessGridAsync | Page: {Page}, PageSize: {PageSize}",
+                page, pageSize);
+
+            var result = await _trainingGridService.GetGridAsync<SoftSkillsProcessGridDto>("PROCESS", page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
+
+            return result.ToActionResult();
         }
 
         [HttpPost("processes")]
@@ -95,6 +110,17 @@ namespace Connect.API.Controllers.LearnHub
             return response;
         }
 
+        [HttpGet("modules/grid")]
+        public async Task<IActionResult> GetModuleGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Training",
+            [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
+        {
+            _logger.LogInformation("STEP:[1] | GetModuleGridAsync | Page: {Page}, PageSize: {PageSize}", page, pageSize);
+
+            var result = await _trainingGridService.GetGridAsync<SoftSkillsModuleGridDto>("MODULE", page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
+
+            return result.ToActionResult();
+        }
+
         [HttpPost("modules")]
         [Authorize(Roles = "500, 507")]
         public async Task<IActionResult> SaveModule([FromBody] SoftSkillsModuleRequestDto request, CancellationToken cancellationToken)
@@ -134,6 +160,17 @@ namespace Connect.API.Controllers.LearnHub
                 (response as ObjectResult)?.StatusCode);
 
             return response;
+        }
+
+        [HttpGet("subprocesses/grid")]
+        public async Task<IActionResult> GetSubprocessGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Training",
+            [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
+        {
+            _logger.LogInformation("STEP:[1] | GetSubprocessGridAsync | Page: {Page}, PageSize: {PageSize}", page, pageSize);
+
+            var result = await _trainingGridService.GetGridAsync<SoftSkillsSubprocessGridDto>("SUBPROCESS", page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
+
+            return result.ToActionResult();
         }
 
         [HttpGet("subprocesses/modules/{processId:int}")]

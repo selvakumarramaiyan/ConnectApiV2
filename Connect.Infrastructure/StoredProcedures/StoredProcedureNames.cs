@@ -74,6 +74,8 @@
             public const string sp_Get_TDS_VideoCertificateProgress_Dig = "LHub.sp_Get_TDS_VideoCertificateProgress_Dig";
             public const string sp_Get_TDS_Dashboard_Dig = "[LHub].[sp_Get_TDS_Dashboard_Dig]";
             public const string sp_Get_TDS_DashboardVideoGrid_Dig = "[LHub].[sp_Get_TDS_DashboardVideoGrid_Dig]";
+            public const string sp_GetSoftSkillsTrainingGrid_Dig = "LHub.sp_GetSoftSkillsTrainingGrid_Dig";
+            public const string sp_GetSoftSkillsArchivesGrid_Dig = "[LHub].[sp_GetSoftSkillsArchivesGrid_Dig]";
         }
 
         public static class RoleTypes

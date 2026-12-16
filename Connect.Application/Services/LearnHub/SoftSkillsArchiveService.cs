@@ -1,5 +1,7 @@
-﻿using Connect.Application.Common.Models;
+﻿using Connect.Application.Common.Helpers;
+using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Requests.LearnHub;
+using Connect.Application.DTOs.Responses;
 using Connect.Application.DTOs.Responses.LearnHub;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Application.Interfaces.Services;
@@ -16,13 +18,86 @@ namespace Connect.Application.Services.LearnHub
         private const long MaxPdfSize = 20L * 1024 * 1024;
         private readonly string _archivesFolder = GetConfiguredArchivesFolder(configuration);
 
-        public async Task<ServiceResultInfo<List<SoftSkillsArchiveResponseDto>>> GetArchivesAsync(CancellationToken cancellationToken = default)
+
+        public async Task<ServiceResultInfo<PagedResponseDto<SoftSkillsArchiveResponseDto>>>
+            GetGridAsync(
+                int page,
+                int pageSize,
+                string? search,
+                string? sortBy,
+                string? sortDirection,
+                bool? active,
+                CancellationToken cancellationToken = default)
         {
-            logger.LogInformation("STEP:[1] | GetArchivesAsync | Started");
-            var archives = await archiveRepository.GetArchivesAsync(cancellationToken);
-            logger.LogInformation("STEP:[2] | GetArchivesAsync | Count: {Count}", archives.Count);
-            return ServiceResultInfo<List<SoftSkillsArchiveResponseDto>>.SuccessResult("Soft Skills archives retrieved successfully.", archives);
+            const string operationName = nameof(GetGridAsync);
+
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            search = string.IsNullOrWhiteSpace(search)
+                ? null
+                : search.Trim();
+
+            if (search?.Length > 200)
+                return ServiceResultInfo<PagedResponseDto<SoftSkillsArchiveResponseDto>>.ErrorResult("Search cannot exceed 200 characters.", HttpStatusCode.BadRequest);
+
+            string[] allowedSortColumns =
+            [
+                "DownId",
+                "MeetingName",
+                "SubjectName",
+                "FileName",
+                "OrderNo",
+                "CreatedDate",
+                "CreatedBy",
+                "HasFile",
+                "Active"
+            ];
+
+            sortBy = allowedSortColumns.FirstOrDefault(x =>
+                string.Equals(x, sortBy, StringComparison.OrdinalIgnoreCase))
+                ?? "DownId";
+
+            sortDirection = string.Equals(
+                sortDirection, "DESC", StringComparison.OrdinalIgnoreCase)
+                ? "DESC"
+                : "ASC";
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | Page: {Page}, PageSize: {PageSize}, SortBy: {SortBy}, SortDirection: {SortDirection}, Active: {Active}",
+                operationName, page, pageSize, sortBy, sortDirection, active);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<
+                PagedResponseDto<SoftSkillsArchiveResponseDto>>(
+                dbCall: ct => archiveRepository.GetGridAsync(
+                    page,
+                    pageSize,
+                    search,
+                    sortBy,
+                    sortDirection,
+                    active,
+                    ct),
+
+                resultHandler: data =>
+                    ServiceResultInfo<PagedResponseDto<SoftSkillsArchiveResponseDto>>
+                        .SuccessResult(
+                            "Soft Skills archives grid retrieved successfully.",
+                            data,
+                            HttpStatusCode.OK),
+
+                logger: logger,
+                operationName: operationName,
+                logContext: new
+                {
+                    Page = page,
+                    PageSize = pageSize,
+                    SortBy = sortBy,
+                    SortDirection = sortDirection,
+                    Active = active
+                },
+                cancellationToken: cancellationToken);
         }
+
 
         public async Task<ServiceResultInfo<SoftSkillsArchiveResponseDto>> GetByIdAsync(int downId, CancellationToken cancellationToken = default)
         {
