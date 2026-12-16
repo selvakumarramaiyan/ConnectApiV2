@@ -177,31 +177,34 @@ namespace Connect.Application.Services.LearnHub
                 },
                 cancellationToken: cancellationToken);
         }
-
-        public async Task<ServiceResultInfo<SoftSkillsProcessDeleteResultDto>>
-            DeleteProcessAsync(
-                int vId,
-                CancellationToken cancellationToken = default)
+                
+        public async Task<ServiceResultInfo<SoftSkillsDeleteResultDto>> DeleteAsync(string deleteType, int vId,CancellationToken cancellationToken = default)
         {
-            const string operationName = nameof(DeleteProcessAsync);
+            const string operationName = nameof(DeleteAsync);
 
-            // STEP 1: Validate Process ID
+            // STEP 1: Validate parameters
             if (vId <= 0)
             {
-                _logger.LogWarning(
-                    "VALIDATION FAILED | {Operation} | Invalid VId: {VId}",
-                    operationName,
-                    vId);
-
-                return ServiceResultInfo<SoftSkillsProcessDeleteResultDto>
+                return ServiceResultInfo<SoftSkillsDeleteResultDto>
                     .ErrorResult(
-                        "Invalid Process ID.",
+                        "Invalid record ID.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            var normalizedDeleteType = deleteType?.Trim().ToUpperInvariant();
+
+            if (normalizedDeleteType is not ("PROCESS" or "MODULE" or "SUBPROCESS"))
+            {
+                return ServiceResultInfo<SoftSkillsDeleteResultDto>
+                    .ErrorResult(
+                        "Invalid DeleteType. Use PROCESS, MODULE or SUBPROCESS.",
                         HttpStatusCode.BadRequest);
             }
 
             _logger.LogInformation(
-                "STEP:[1] | {Operation} | Validation completed. VId: {VId}",
+                "STEP:[1] | {Operation} | Validation completed. DeleteType: {DeleteType}, VId: {VId}",
                 operationName,
+                normalizedDeleteType,
                 vId);
 
             // STEP 2: Execute repository operation
@@ -210,62 +213,51 @@ namespace Connect.Application.Services.LearnHub
                 {
                     ct.ThrowIfCancellationRequested();
 
-                    // Soft delete using EF Core
-                    bool isDeleted = await _repository.DeleteProcessAsync(
+                    var result = await _repository.DeleteAsync(
+                        normalizedDeleteType,
                         vId,
                         ct);
 
-                    if (isDeleted)
+                    if (result?.Success == true)
                     {
                         _logger.LogInformation(
-                            "STEP:[2] | {Operation} | Process deactivated. VId: {VId}",
+                            "STEP:[2] | {Operation} | Record deleted successfully. DeleteType: {DeleteType}, VId: {VId}",
                             operationName,
+                            normalizedDeleteType,
                             vId);
 
-                        return new SoftSkillsProcessDeleteResultDto
-                        {
-                            VId = vId,
-                            IsDeleted = true
-                        };
+                        return result;
                     }
 
-                    // Check whether the Process exists
-                    bool exists = await _repository.ProcessExistsAsync(
-                        vId,
-                        ct);
-
                     _logger.LogWarning(
-                        "STEP:[2] | {Operation} | Delete unsuccessful. VId: {VId}, Exists: {Exists}",
+                        "STEP:[2] | {Operation} | Delete unsuccessful. DeleteType: {DeleteType}, VId: {VId}",
                         operationName,
-                        vId,
-                        exists);
+                        normalizedDeleteType,
+                        vId);
 
-                    return new SoftSkillsProcessDeleteResultDto
+                    return result ?? new SoftSkillsDeleteResultDto
                     {
-                        VId = vId,
-                        IsDeleted = false,
-                        ProcessExists = exists
+                        Success = false,
+                        Message = "Record not found or already deleted.",
+                        DeleteType = normalizedDeleteType,
+                        VId = vId
                     };
                 },
 
                 // STEP 3: Prepare API response
                 resultHandler: data =>
                 {
-                    if (!data.IsDeleted)
+                    if (!data.Success)
                     {
-                        return ServiceResultInfo<SoftSkillsProcessDeleteResultDto>
+                        return ServiceResultInfo<SoftSkillsDeleteResultDto>
                             .ErrorResult(
-                                data.ProcessExists
-                                    ? "Process is already inactive."
-                                    : "Process not found.",
-                                data.ProcessExists
-                                    ? HttpStatusCode.Conflict
-                                    : HttpStatusCode.NotFound);
+                                data.Message,
+                                HttpStatusCode.NotFound);
                     }
 
-                    return ServiceResultInfo<SoftSkillsProcessDeleteResultDto>
+                    return ServiceResultInfo<SoftSkillsDeleteResultDto>
                         .SuccessResult(
-                            "Process deleted successfully.",
+                            data.Message,
                             data,
                             HttpStatusCode.OK);
                 },
@@ -274,11 +266,11 @@ namespace Connect.Application.Services.LearnHub
                 operationName: operationName,
                 logContext: new
                 {
+                    DeleteType = normalizedDeleteType,
                     VId = vId
                 },
                 cancellationToken: cancellationToken);
         }
-
 
     }
 }

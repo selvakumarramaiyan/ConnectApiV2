@@ -302,7 +302,7 @@ namespace Connect.Application.Services
                         HttpStatusCode.BadRequest);
             }
 
-            if (pageSize < 1 || pageSize > 100)
+            if (pageSize < 1)
             {
                 logger.LogWarning(
                     "STEP:[2] | GetAllUsers | Invalid page size. PageSize: {PageSize}",
@@ -310,7 +310,7 @@ namespace Connect.Application.Services
 
                 return ServiceResultInfo<PagedResponseDto<UserResponseDto>>
                     .ErrorResult(
-                        "Page size must be between 1 and 100.",
+                        "Page size must be between 1 and 200.",
                         HttpStatusCode.BadRequest);
             }
 
@@ -489,8 +489,7 @@ namespace Connect.Application.Services
                     ? "User"
                     : fullName,
                 ["UserId"] = user.Username ?? string.Empty,
-                ["ConnectUrl"] = connectSettings.Value.LoginUrl,
-                ["LearnHubUrl"] = connectSettings.Value.LearnHubUrl ,
+                ["ConnectUrl"] = connectSettings.Value.LoginUrl,               
                 ["ActivationUrl"] = activationUrl
             };
 

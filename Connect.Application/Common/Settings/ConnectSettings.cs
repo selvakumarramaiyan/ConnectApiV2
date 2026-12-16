@@ -8,8 +8,7 @@ namespace Connect.Application.Common.Settings
     {
         public const string SectionName = "ConnectSettings";
 
-        public string LoginUrl { get; set; } = string.Empty;
-        public string LearnHubUrl { get; set; } = string.Empty;
+        public string LoginUrl { get; set; } = string.Empty;        
 
         public string[] AllowedOrigins { get; set; } = Array.Empty<string>();
 
