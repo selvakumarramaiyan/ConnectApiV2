@@ -8,8 +8,7 @@ namespace Connect.Application.Interfaces.Services.LearnHub
     {
         Task<ServiceResultInfo<List<SoftSkillsProcessResponseDto>>> GetProcessesAsync(CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<SoftSkillsProcessResponseDto>> SaveProcessAsync(
-            SoftSkillsProcessRequestDto request, CancellationToken cancellationToken = default);
-        Task<ServiceResultInfo<SoftSkillsProcessDeleteResultDto>> DeleteProcessAsync(int vId,
-            CancellationToken cancellationToken = default);
+            SoftSkillsProcessRequestDto request, CancellationToken cancellationToken = default);      
+        Task<ServiceResultInfo<SoftSkillsDeleteResultDto>> DeleteAsync( string deleteType, int vId, CancellationToken cancellationToken = default);
     }
 }

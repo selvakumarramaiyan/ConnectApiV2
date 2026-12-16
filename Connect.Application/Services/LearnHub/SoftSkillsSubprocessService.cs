@@ -6,10 +6,7 @@ using Connect.Application.Interfaces;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Application.Interfaces.Services.LearnHub;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
 using System.Net;
-using System.Text;
 
 namespace Connect.Application.Services.LearnHub
 {
@@ -249,114 +246,6 @@ namespace Connect.Application.Services.LearnHub
                     ModuleId = moduleId,
                     IsCreated = isCreated
                 },
-                cancellationToken: cancellationToken);
-        }
-
-        public async Task<ServiceResultInfo<SoftSkillsSubprocessDeleteResponseDto>>
-            DeleteSubprocessAsync(
-                int vId,
-                CancellationToken cancellationToken = default)
-        {
-            const string operationName = nameof(DeleteSubprocessAsync);
-
-            // STEP 1: Validate SubProcess ID
-            if (vId <= 0)
-            {
-                return ServiceResultInfo<SoftSkillsSubprocessDeleteResponseDto>
-                    .ErrorResult(
-                        "Invalid SubProcess ID.",
-                        HttpStatusCode.BadRequest);
-            }
-
-            // STEP 2: Execute database operation
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync<
-                SoftSkillsSubprocessDeleteResponseDto>(
-                dbCall: async ct =>
-                {
-                    var subprocess =
-                        await _repository.GetTrackedSubprocessByIdAsync(
-                            vId,
-                            ct);
-
-                    if (subprocess is null)
-                    {
-                        _logger.LogWarning(
-                            "STEP:[1] | {Operation} | SubProcess not found. VId: {VId}",
-                            operationName,
-                            vId);
-
-                        return new SoftSkillsSubprocessDeleteResponseDto
-                        {
-                            VId = vId,
-                            IsDeleted = false,
-                            SubprocessExists = false
-                        };
-                    }
-
-                    if (subprocess.Active == 0)
-                    {
-                        _logger.LogWarning(
-                            "STEP:[2] | {Operation} | SubProcess already inactive. VId: {VId}",
-                            operationName,
-                            vId);
-
-                        return new SoftSkillsSubprocessDeleteResponseDto
-                        {
-                            VId = vId,
-                            IsDeleted = false,
-                            SubprocessExists = true
-                        };
-                    }
-
-                    // STEP 3: Soft delete
-                    subprocess.Active = 0;
-
-                    int affectedRows =
-                        await _unitOfWork.SaveChangesAsync(ct);
-
-                    _logger.LogInformation(
-                        "STEP:[3] | {Operation} | SubProcess deactivated. VId: {VId}, AffectedRows: {AffectedRows}",
-                        operationName,
-                        vId,
-                        affectedRows);
-
-                    return new SoftSkillsSubprocessDeleteResponseDto
-                    {
-                        VId = vId,
-                        IsDeleted = affectedRows > 0,
-                        SubprocessExists = true
-                    };
-                },
-
-                // STEP 4: Convert result to API response
-                resultHandler: data =>
-                {
-                    if (!data.SubprocessExists)
-                    {
-                        return ServiceResultInfo<SoftSkillsSubprocessDeleteResponseDto>
-                            .ErrorResult(
-                                "SubProcess not found.",
-                                HttpStatusCode.NotFound);
-                    }
-
-                    if (!data.IsDeleted)
-                    {
-                        return ServiceResultInfo<SoftSkillsSubprocessDeleteResponseDto>
-                            .ErrorResult(
-                                "SubProcess is already inactive or could not be updated.",
-                                HttpStatusCode.Conflict);
-                    }
-
-                    return ServiceResultInfo<SoftSkillsSubprocessDeleteResponseDto>
-                        .SuccessResult(
-                            "SubProcess deleted successfully.",
-                            data,
-                            HttpStatusCode.OK);
-                },
-
-                logger: _logger,
-                operationName: operationName,
-                logContext: new { VId = vId },
                 cancellationToken: cancellationToken);
         }
 

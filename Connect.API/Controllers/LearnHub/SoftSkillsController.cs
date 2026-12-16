@@ -247,7 +247,8 @@ namespace Connect.API.Controllers.LearnHub
                 operationName,
                 vId);
 
-            var result = await _processService.DeleteProcessAsync(vId, cancellationToken);
+           // var result = await _processService.DeleteProcessAsync(vId, cancellationToken);
+            var result = await _processService.DeleteAsync("PROCESS", vId, cancellationToken); 
 
             var response = result.ToActionResult();
 
@@ -268,7 +269,8 @@ namespace Connect.API.Controllers.LearnHub
 
             _logger.LogInformation("START | {Operation} | VId: {VId}", operationName, vId);
 
-            var result = await _moduleService.DeleteModuleAsync(vId, cancellationToken);
+           // var result = await _moduleService.DeleteModuleAsync(vId, cancellationToken);
+            var result = await _processService.DeleteAsync("MODULE", vId, cancellationToken);
 
             var response = result.ToActionResult();
 
@@ -286,7 +288,8 @@ namespace Connect.API.Controllers.LearnHub
 
             _logger.LogInformation("START | {Operation} | VId: {VId}", operationName, vId);
 
-            var result = await _subprocessService.DeleteSubprocessAsync(vId, cancellationToken);
+           // var result = await _subprocessService.DeleteSubprocessAsync(vId, cancellationToken);
+            var result = await _processService.DeleteAsync("SUBPROCESS", vId, cancellationToken);
 
             var response = result.ToActionResult();
 

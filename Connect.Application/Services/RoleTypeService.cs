@@ -111,12 +111,12 @@ namespace Connect.Application.Services
                     .ErrorResult( "Page must be greater than zero.", HttpStatusCode.BadRequest);
             }
 
-            if (pageSize < 1 || pageSize > 100)
+            if (pageSize < 1)
             {
                 logger.LogWarning("STEP:[4] | GetGridAsync | Invalid page size. PageSize: {PageSize}", pageSize);
 
                 return ServiceResultInfo<PagedResponseDto<RoleTypeResponseDto>>
-                    .ErrorResult("Page size must be between 1 and 100.", HttpStatusCode.BadRequest);
+                    .ErrorResult("Page size must be between 1 and 200.", HttpStatusCode.BadRequest);
             }
 
             sortDirection = string.IsNullOrWhiteSpace(sortDirection) ? "asc" : sortDirection.Trim();
