@@ -314,7 +314,7 @@ namespace Connect.Application.Services
         public async Task<ServiceResultInfo<PagedResponseDto<ClientProcessManagerResponseDto>>> GetGridAsync(int? clientId, int? processId, int? managerUserId, int? userId,int page, int pageSize, string? search, string? sortBy,string? sortDirection, bool? active, CancellationToken cancellationToken = default)
         {
             page = Math.Max(page, 1);
-            pageSize = Math.Clamp(pageSize, 1, 100);
+            pageSize = Math.Clamp(pageSize, 1, 1000);
             sortDirection = string.Equals(sortDirection, "ASC", StringComparison.OrdinalIgnoreCase) ? "ASC" : "DESC";
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<PagedResponseDto<ClientProcessManagerResponseDto>>(
