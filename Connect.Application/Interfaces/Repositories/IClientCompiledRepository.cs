@@ -14,11 +14,11 @@ namespace Connect.Application.Interfaces.Repositories
         Task<ClientSubProcessResponseDto?> GetClientCompiledSubProcessByIdAsync(int compiledId, CancellationToken cancellationToken = default);
         Task<List<ClientSubProcessResponseDto>> GetClientCompiledSubProcessesAsync(int clientId, int? parentId, bool includeInactive, CancellationToken cancellationToken = default);
         Task<string?> GetClientCompiledProcessNameAsync(int compiledId, int clientId, CancellationToken cancellationToken = default);
-        Task<List<DropdownItemDto>> GetUserAssignedProcessesAsync(int clientId, int actorUserId, CancellationToken cancellationToken = default);
         Task<bool> ProcessExistsAsync(int clientId, string processName, int? excludeCompiledId, CancellationToken ct);
         Task<bool> SubProcessExistsAsync(int clientId,int parentId,string subProcessName,int? excludeCompiledId,CancellationToken ct);
-        //Task<ClientHierarchyDeleteResponseDto?> DeleteProcessAsync(int compiledId,int clientId,int userId,DateTime? termDate,CancellationToken cancellationToken = default);
-        //Task<ClientHierarchyDeleteResponseDto?> DeleteSubProcessAsync(int compiledId,int clientId,int userId,DateTime? termDate,CancellationToken cancellationToken = default);
+        Task<PagedResponseDto<ClientProcessResponseDto>> GetProcessGridAsync(int clientId, int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active, CancellationToken cancellationToken = default);
+        Task<PagedResponseDto<ClientSubProcessResponseDto>> GetSubProcessGridAsync(int clientId, int? parentId, int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active, CancellationToken cancellationToken = default);
+
 
     }
 }

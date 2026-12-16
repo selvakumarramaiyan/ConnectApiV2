@@ -58,38 +58,33 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet("user-assigned-processes")]
-        public async Task<IActionResult> GetUserAssignedProcessesAsync([FromRoute] int clientId, CancellationToken cancellationToken)
+        [HttpGet("processes/grid")]
+        [Authorize(Roles = "500,504,505")]
+        public async Task<IActionResult> GetProcessGridAsync([FromRoute, Range(1, int.MaxValue)] int clientId,[FromQuery] int page = 1,[FromQuery] int pageSize = 10,[FromQuery] string? search = null,[FromQuery] string? sortBy = "Process",[FromQuery] string? sortDirection = "asc",[FromQuery] bool? active = null,CancellationToken cancellationToken = default)
         {
-            const string operation = nameof(GetUserAssignedProcessesAsync);
-
-            if (ActorUserId <= 0)
-            {
-                logger.LogWarning(
-                    "STEP:[1] | {Operation} | Invalid authenticated UserId.",
-                    operation);
-
-                return Unauthorized();
-            }
-
             logger.LogInformation(
-                "STEP:[1] | {Operation} | ClientId: {ClientId}, UserId: {UserId}",
-                operation, clientId, ActorUserId);
+                "STEP:[1] | GetProcessGridAsync | ClientId: {ClientId}, Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}, Active: {Active}",
+                clientId, page, pageSize, search, sortBy, sortDirection, active);
 
-            var result = await compiledService.GetUserAssignedProcessesAsync(
-                clientId,
-                ActorUserId,
-                cancellationToken);
-
-            logger.LogInformation(
-                "STEP:[2] | {Operation} | Success: {Success}",
-                operation, result.Success);
+            var result = await compiledService.GetProcessGridAsync(
+                clientId, page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
 
             return result.ToActionResult();
         }
-
-
         // ---------- Client SubProcess Assign ----------
+
+        [HttpGet("subprocesses/grid")]
+        public async Task<IActionResult> GetSubProcessGridAsync([FromRoute, Range(1, int.MaxValue)] int clientId,[FromQuery, Range(1, int.MaxValue)] int? parentId = null,[FromQuery] int page = 1,[FromQuery] int pageSize = 10,[FromQuery] string? search = null,[FromQuery] string? sortBy = "SubProcess",[FromQuery] string? sortDirection = "asc",[FromQuery] bool? active = null,CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetSubProcessGridAsync | ClientId: {ClientId}, ParentId: {ParentId}, Page: {Page}, PageSize: {PageSize}, Search: {Search}, SortBy: {SortBy}, SortDirection: {SortDirection}, Active: {Active}",
+                clientId, parentId, page, pageSize, search, sortBy, sortDirection, active);
+
+            var result = await compiledService.GetSubProcessGridAsync(
+                clientId, parentId, page, pageSize, search, sortBy, sortDirection, active, cancellationToken);
+
+            return result.ToActionResult();
+        }
         [HttpPost("subprocesses")]
         [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientCompiledSubProcessUpsertAsync([FromBody] ClientSubProcessRequestDto request, [FromRoute, Range(1, int.MaxValue)] int clientId, CancellationToken cancellationToken)

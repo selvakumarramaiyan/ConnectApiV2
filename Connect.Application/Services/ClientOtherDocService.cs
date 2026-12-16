@@ -14,6 +14,79 @@ namespace Connect.Application.Services
 {
     public class ClientOtherDocService(IClientOtherDocRepository repository, IClientRepository clientRepository, IFileStorageService fileStorage, IUnitOfWork unitOfWork, ILogger<ClientOtherDocService> logger, IMapper mapper) : IClientOtherDocService
     {
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientOtherDocResponseDto>>> GetGridAsync(int clientId, int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool includeInactive, CancellationToken cancellationToken = default)
+        {
+            const string operationName = "GetClientOtherDocGridAsync";
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | ClientId: {ClientId}, Page: {Page}, PageSize: {PageSize}",
+                operationName, clientId, page, pageSize);
+
+            if (clientId <= 0)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientOtherDocResponseDto>>
+                    .ErrorResult(
+                        "Invalid client ID.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            search = string.IsNullOrWhiteSpace(search)
+                ? null
+                : search.Trim();
+
+            if (search?.Length > 200)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientOtherDocResponseDto>>
+                    .ErrorResult(
+                        "Search cannot exceed 200 characters.",
+                        HttpStatusCode.BadRequest);
+            }
+
+            sortBy = string.IsNullOrWhiteSpace(sortBy)
+                ? "CreatedDate"
+                : sortBy.Trim();
+
+            sortDirection = string.Equals(
+                sortDirection,
+                "ASC",
+                StringComparison.OrdinalIgnoreCase)
+                    ? "ASC"
+                    : "DESC";
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: ct => repository.GetGridAsync(
+                    clientId,
+                    page,
+                    pageSize,
+                    search,
+                    sortBy,
+                    sortDirection,
+                    includeInactive,
+                    ct),
+
+                resultHandler: data =>
+                    ServiceResultInfo<PagedResponseDto<ClientOtherDocResponseDto>>
+                        .SuccessResult(
+                            "Other documents retrieved successfully.",
+                            data),
+
+                logger: logger,
+
+                operationName: operationName,
+
+                logContext: new
+                {
+                    ClientId = clientId,
+                    Page = page,
+                    PageSize = pageSize,
+                    IncludeInactive = includeInactive
+                },
+
+                cancellationToken: cancellationToken);
+        }
         public async Task<ServiceResultInfo<ClientOtherDocSaveResponseDto>> ClientOtherDocUpsertAsync(ClientOtherDocRequestDto request, IReadOnlyList<ClientFileDto> files,int ClientId, int OdsId, int userId, string userName, CancellationToken cancellationToken = default)
         {
             string OtherDocsFolder = "OtherDocs_PDF";

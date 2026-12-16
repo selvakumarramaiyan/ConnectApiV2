@@ -11,6 +11,7 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<ClientMsaResponseDto>> GetClientMsaByIdAsync(int msaId,CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<List<ClientMsaResponseDto>>> GetClientMsaByClientIdAsync(int clientId, bool includeInactive = false,CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<ClientMsaDeleteResponseDto>> ClientMsaDeleteAsync(int msaId, int clientId, int userId, string userName,CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<PagedResponseDto<ClientMsaResponseDto>>> GetGridAsync(int clientId,int page,int pageSize,string? search,string? sortBy,string? sortDirection,bool includeInactive,CancellationToken cancellationToken = default);
 
     }
 }

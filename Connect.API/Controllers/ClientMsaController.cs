@@ -77,6 +77,41 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
+        [HttpGet("grid")]
+        [Authorize(Roles = "500")]
+        public async Task<IActionResult> GetClientMsaGridAsync(
+    [FromRoute, Range(1, int.MaxValue)] int clientId,
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 10,
+    [FromQuery] string? search = null,
+    [FromQuery] string? sortBy = "CreatedDate",
+    [FromQuery] string? sortDirection = "DESC",
+    [FromQuery] bool includeInactive = false,
+    CancellationToken cancellationToken = default)
+        {
+            if (ActorUserId <= 0)
+                return Unauthorized();
+
+            logger.LogInformation(
+                "STEP:[1] | GetClientMsaGridAsync | " +
+                "ActorUserId: {ActorUserId}, ClientId: {ClientId}, " +
+                "Page: {Page}, PageSize: {PageSize}, TraceId: {TraceId}",
+                ActorUserId, clientId, page, pageSize,
+                HttpContext.TraceIdentifier);
+
+            var result = await clientService.GetGridAsync(
+                clientId,
+                page,
+                pageSize,
+                search,
+                sortBy,
+                sortDirection,
+                includeInactive,
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
         [HttpDelete("{msaId:int}")]
         [Authorize(Roles = "500")]
         public async Task<IActionResult> ClientMsaDeleteAsync([FromRoute, Range(1, int.MaxValue)] int msaId, [FromRoute, Range(1, int.MaxValue)] int clientId, CancellationToken cancellationToken)

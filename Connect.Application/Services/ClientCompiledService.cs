@@ -9,7 +9,6 @@ using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Interfaces.Services;
 using Connect.Domain.Entities;
 using Microsoft.Extensions.Logging;
-using System.Diagnostics;
 using System.Net;
 
 namespace Connect.Application.Services
@@ -264,46 +263,6 @@ namespace Connect.Application.Services
                 logContext: new { ClientId = clientId, ParentId = parentId, IncludeInactive = includeInactive },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<List<DropdownItemDto>>> GetUserAssignedProcessesAsync(int clientId, int actorUserId, CancellationToken cancellationToken = default)
-        {
-            const string operation = nameof(GetUserAssignedProcessesAsync);
-
-            logger.LogInformation(
-                "STEP:[1] | {Operation} | ClientId: {ClientId}, UserId: {UserId}",
-                operation, clientId, actorUserId);
-
-            if (clientId <= 0 || actorUserId <= 0)
-            {
-                logger.LogWarning(
-                    "STEP:[2] | {Operation} | Invalid ClientId or UserId.",
-                    operation);
-
-                return ServiceResultInfo<List<DropdownItemDto>>.ErrorResult(
-                    "Invalid Client ID or User ID.",
-                    HttpStatusCode.BadRequest);
-            }
-
-            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                dbCall: ct => repository.GetUserAssignedProcessesAsync(
-                    clientId,
-                    actorUserId,
-                    ct),
-
-                resultHandler: data =>
-                    ServiceResultInfo<List<DropdownItemDto>>.SuccessResult(
-                        "User assigned processes retrieved successfully.",
-                        data,
-                        HttpStatusCode.OK),
-
-                logger: logger,
-                operationName: operation,
-                logContext: new
-                {
-                    ClientId = clientId,
-                    UserId = actorUserId
-                },
-                cancellationToken: cancellationToken);
-        }
         public async Task<ServiceResultInfo<ClientProcessDeleteResponseDto>> ClientCompiledDeleteAsync(int compiledId, int clientId, int userId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientCompiledDeleteAsync);
@@ -328,7 +287,7 @@ namespace Connect.Application.Services
                         CompiledId = compiledId
                     });
         }
-        public async Task<ServiceResultInfo<ClientProcessDeleteResponseDto>> ClientSubProcessDeleteAsync(int compiledId,int clientId,int userId,CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<ClientProcessDeleteResponseDto>> ClientSubProcessDeleteAsync(int compiledId, int clientId, int userId, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(ClientSubProcessDeleteAsync);
 
@@ -336,7 +295,7 @@ namespace Connect.Application.Services
                 "STEP:[1] | {Operation} | Sub-Process deletion requested. CompiledId: {CompiledId}, ClientId: {ClientId}",
                 operationName, compiledId, clientId);
 
-            var result = await clientService.DeleteAsync(compiledId,userId,"SUBPROCESS",cancellationToken);
+            var result = await clientService.DeleteAsync(compiledId, userId, "SUBPROCESS", cancellationToken);
 
             if (!result.Success)
             {
@@ -352,7 +311,50 @@ namespace Connect.Application.Services
                         CompiledId = compiledId
                     });
         }
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientProcessResponseDto>>> GetProcessGridAsync(int clientId, int page, int pageSize, string? search, string? sortBy,string? sortDirection, bool? active, CancellationToken cancellationToken = default)
+        {
+            if (clientId <= 0)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientProcessResponseDto>>
+                    .ErrorResult("Invalid Client ID.", HttpStatusCode.BadRequest);
+            }
 
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            sortDirection = string.Equals(sortDirection, "DESC", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<PagedResponseDto<ClientProcessResponseDto>>(
+                dbCall: ct => repository.GetProcessGridAsync(
+                    clientId, page, pageSize, search, sortBy, sortDirection, active, ct),
+                resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientProcessResponseDto>>
+                    .SuccessResult("Processes retrieved successfully.", data, HttpStatusCode.OK),
+                logger: logger,
+                operationName: nameof(GetProcessGridAsync),
+                logContext: new { ClientId = clientId, page, pageSize, search, sortBy, sortDirection, active },
+                cancellationToken: cancellationToken);
+        }
+        public async Task<ServiceResultInfo<PagedResponseDto<ClientSubProcessResponseDto>>> GetSubProcessGridAsync(int clientId, int? parentId, int page, int pageSize, string? search, string? sortBy,string? sortDirection, bool? active, CancellationToken cancellationToken = default)
+        {
+            if (clientId <= 0)
+            {
+                return ServiceResultInfo<PagedResponseDto<ClientSubProcessResponseDto>>
+                    .ErrorResult("Invalid Client ID.", HttpStatusCode.BadRequest);
+            }
+
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            sortDirection = string.Equals(sortDirection, "DESC", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<PagedResponseDto<ClientSubProcessResponseDto>>(
+                dbCall: ct => repository.GetSubProcessGridAsync(
+                    clientId, parentId, page, pageSize, search, sortBy, sortDirection, active, ct),
+                resultHandler: data => ServiceResultInfo<PagedResponseDto<ClientSubProcessResponseDto>>
+                    .SuccessResult("Sub processes retrieved successfully.", data, HttpStatusCode.OK),
+                logger: logger,
+                operationName: nameof(GetSubProcessGridAsync),
+                logContext: new { ClientId = clientId, parentId, page, pageSize, search, sortBy, sortDirection, active },
+                cancellationToken: cancellationToken);
+        }
 
     }
 }
