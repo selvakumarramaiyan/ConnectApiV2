@@ -23,7 +23,7 @@ namespace Connect.Application.Services.LearnHub
                     "Invalid Soft Skills grid type.", HttpStatusCode.BadRequest);
 
             page = Math.Max(page, 1);
-            pageSize = Math.Clamp(pageSize, 1, 100);
+            pageSize = Math.Clamp(pageSize, 1,1000);
 
             search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
