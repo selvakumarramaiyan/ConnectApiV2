@@ -9,7 +9,7 @@ using System.Net;
 
 namespace Connect.Application.Services
 {
-    public sealed class ProductionService(IProductionRepository repository, ILogger<ProductionService> logger , ICAPALogRepository capaRepository) : IProductionService
+    public sealed class ProductionService(IProductionRepository repository, ILogger<ProductionService> logger) : IProductionService
     {
         public async Task<ServiceResultInfo<PagedResponseDto<ProductionListResponseDto>>> GetGridAsync(ProductionListRequestDto request, int actorUserId, string roleId, int page, int pageSize, CancellationToken cancellationToken = default)
         {
@@ -236,9 +236,6 @@ namespace Connect.Application.Services
             string roleId,
             CancellationToken cancellationToken)
         {
-            // use this -> add param
-            //capaRepository.AddAsync();
-
             const string method = nameof(SaveAsync);
 
             logger.LogInformation(
