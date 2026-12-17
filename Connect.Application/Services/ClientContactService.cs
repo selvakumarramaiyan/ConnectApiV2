@@ -224,7 +224,7 @@ namespace Connect.Application.Services
             }
 
             page = Math.Max(page, 1);
-            pageSize = Math.Clamp(pageSize, 1, 100);
+            pageSize = Math.Clamp(pageSize, 1, 1000);
 
             sortDirection = string.Equals(
                 sortDirection, "DESC", StringComparison.OrdinalIgnoreCase)

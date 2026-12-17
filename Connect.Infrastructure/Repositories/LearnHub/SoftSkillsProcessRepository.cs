@@ -3,17 +3,25 @@ using Connect.Application.DTOs.Responses.LearnHub;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Domain.Entities.LearnHub;
 using Connect.Infrastructure.Data;
+using Connect.Infrastructure.StoredProcedures;
+using Dapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using System.Data;
 
 namespace Connect.Infrastructure.Repositories.LearnHub
 {
     public class SoftSkillsProcessRepository : ISoftSkillsProcessRepository
     {
         private readonly ConnectDBContext _context;
+        private readonly ILogger<SoftSkillsProcessRepository> _logger;
+        private readonly DapperContext _dapperContext;
 
-        public SoftSkillsProcessRepository(ConnectDBContext context)
+        public SoftSkillsProcessRepository(ConnectDBContext context,ILogger<SoftSkillsProcessRepository> logger, DapperContext dapperContext)
         {
             _context = context;
+            _logger = logger;
+            _dapperContext = dapperContext;
         }
 
         public async Task<List<SoftSkillsProcessResponseDto>> GetProcessesAsync(
@@ -55,24 +63,6 @@ namespace Connect.Infrastructure.Repositories.LearnHub
             await _context.TdsMenuListsMaster
                 .AddAsync(process, cancellationToken);
         }
-
-        public async Task<bool> DeleteProcessAsync(
-            int vId,
-            CancellationToken cancellationToken = default)
-        {
-            var affectedRows = await _context.TdsMenuListsMaster
-                .Where(x =>
-                    x.VId == vId &&
-                    x.ProcessTraining == null &&
-                    x.ParentId == null &&
-                    x.Active == 1)
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(x => x.Active, 0),
-                    cancellationToken);
-
-            return affectedRows > 0;
-        }
-
         public async Task<bool> ProcessExistsAsync(
             int vId,
             CancellationToken cancellationToken = default)
@@ -104,6 +94,32 @@ namespace Connect.Infrastructure.Repositories.LearnHub
                     x.Training != null &&
                     x.Training.Trim().ToUpper() == normalizedName,
                     cancellationToken);
+        }
+
+        public async Task<SoftSkillsDeleteResultDto?> DeleteAsync(string deleteType,int vId, CancellationToken cancellationToken = default)
+        {
+            _logger.LogInformation(
+                "STEP:[1] | DeleteAsync | Executing TDS menu hierarchy deletion. DeleteType: {DeleteType}, VId: {VId}",
+                deleteType,
+                vId);
+
+            var parameters = new DynamicParameters();
+
+            parameters.Add("@DeleteType", deleteType, DbType.String, size: 20);
+            parameters.Add("@Id", vId, DbType.Int32);
+
+            var result = await _dapperContext.ExecuteStoredProcedureSingleAsync<SoftSkillsDeleteResultDto>(
+                StoredProcedureNames.SoftSkills.sp_DeleteTDSMenuHierarchy_Dig,
+                parameters,
+                cancellationToken);
+
+            _logger.LogInformation(
+                "STEP:[2] | DeleteAsync | Stored procedure execution completed. DeleteType: {DeleteType}, VId: {VId}, Success: {Success}",
+                deleteType,
+                vId,
+                result?.Success);
+
+            return result;
         }
     }
 }

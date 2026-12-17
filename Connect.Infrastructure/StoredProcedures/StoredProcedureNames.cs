@@ -74,11 +74,19 @@
             public const string sp_Get_TDS_VideoCertificateProgress_Dig = "LHub.sp_Get_TDS_VideoCertificateProgress_Dig";
             public const string sp_Get_TDS_Dashboard_Dig = "[LHub].[sp_Get_TDS_Dashboard_Dig]";
             public const string sp_Get_TDS_DashboardVideoGrid_Dig = "[LHub].[sp_Get_TDS_DashboardVideoGrid_Dig]";
+            public const string sp_GetSoftSkillsTrainingGrid_Dig = "LHub.sp_GetSoftSkillsTrainingGrid_Dig";
+            public const string sp_GetSoftSkillsArchivesGrid_Dig = "[LHub].[sp_GetSoftSkillsArchivesGrid_Dig]";
+            public const string sp_DeleteTDSMenuHierarchy_Dig = "[LHub].[sp_DeleteTDSMenuHierarchy_Dig]";
         }
 
         public static class RoleTypes
         {
             public const string SP_GetRoleTypesGrid_Dig = "[Conn].[sp_Get_RoleTypes_Grid_Dig]";
+        }
+
+        public static class AnalyticsByProcessor
+        {
+            public const string sp_Get_EmployeeMonitorProductionReport_Dig = "[PConn].[sp_Get_EmployeeMonitorProductionReport_Dig]";
         }
     }
 }
