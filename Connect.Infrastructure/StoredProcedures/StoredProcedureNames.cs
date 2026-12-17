@@ -42,6 +42,10 @@
             public const string SP_GetClientOtherDocGrid_Dig = "[Conn].[SP_GetClientOtherDocGrid_Dig]";
             public const string SP_DeleteClientHierarchy_Dig = "[Conn].[SP_DeleteClientHierarchy_Dig]";
         }
+        public static class UserClient
+        {
+            public const string SP_GetUserClientAssign_Dig = "[Conn].[sp_GetUserClientAssign_Dig]";
+        }
         public static class ClientContacts
         {
             public const string SP_GetClientContactGrid_Dig = "[Conn].[sp_GetClientContactGrid_Dig]";

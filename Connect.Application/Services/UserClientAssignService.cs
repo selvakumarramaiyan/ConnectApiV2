@@ -21,7 +21,7 @@ namespace Connect.Application.Services
                 dbCall: async ct =>
                 {
                     var items = await repository.GetAllAsync(userId, clientId, active, ct);
-                    await FillClientNamesAsync(items, ct);
+                  //  await FillClientNamesAsync(items, ct);
                     return items;
                 },
                 resultHandler: data => ServiceResultInfo<List<UserClientAssignResponseDto>>

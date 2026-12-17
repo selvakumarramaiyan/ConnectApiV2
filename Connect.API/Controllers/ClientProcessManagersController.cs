@@ -1,7 +1,6 @@
 ﻿using Connect.API.Extensions;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.Interfaces.Services;
-using Connect.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
