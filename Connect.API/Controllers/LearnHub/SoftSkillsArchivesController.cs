@@ -17,7 +17,7 @@ namespace Connect.API.Controllers.LearnHub
 
         [HttpGet]
         public async Task<IActionResult> GetGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "DownId", [FromQuery] string? sortDirection = "DESC",
-            [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
+            [FromQuery] bool? active = null, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetGridAsync | ActorUserId: {ActorUserId}, Page: {Page}, PageSize: {PageSize}, SortBy: {SortBy}, SortDirection: {SortDirection}",
                 ActorUserId, page, pageSize, sortBy, sortDirection);
