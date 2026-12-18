@@ -36,8 +36,7 @@ namespace Connect.API.Controllers
         [Authorize(Roles = "500")]
         public async Task<IActionResult> DeleteAsync([FromRoute] int id, CancellationToken ct)
             => (await service.DeleteAsync(id, ActorUserId, ct)).ToActionResult();
-        [HttpGet("grid")]
-        [Authorize(Roles = "500,504,505")]
+        [HttpGet("grid")]        
         public async Task<IActionResult> GetProcessManagerGridAsync([FromQuery, Range(1, int.MaxValue)] int? clientId,[FromQuery, Range(1, int.MaxValue)] int? processId = null,[FromQuery, Range(1, int.MaxValue)] int? managerUserId = null,[FromQuery, Range(1, int.MaxValue)] int? userId = null,[FromQuery] int page = 1,[FromQuery] int pageSize = 10,[FromQuery] string? search = null,[FromQuery] string? sortBy = "Id",[FromQuery] string? sortDirection = "desc",[FromQuery] bool? active = null,CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
