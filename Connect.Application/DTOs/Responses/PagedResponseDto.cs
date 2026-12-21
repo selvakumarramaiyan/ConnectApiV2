@@ -12,6 +12,9 @@ namespace Connect.Application.DTOs.Responses
         public List<GridFilterDto>? Filters { get; set; }
         public IEnumerable<T> Items { get; set; } = Enumerable.Empty<T>();
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, object?>? Totals { get; set; }
+
         public int Page { get; set; }
         public int PageSize { get; set; }
         public int TotalCount { get; set; }

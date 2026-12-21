@@ -1,4 +1,5 @@
 ﻿using Connect.Application.Common.Models;
+using Connect.Application.DTOs.Common;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 
@@ -36,5 +37,13 @@ namespace Connect.Application.Interfaces.Services
             int actorUserId,
             string roleId,
             CancellationToken cancellationToken = default);
+
+        Task<ServiceResultInfo<PagedResponseDto<DropdownItemDto>>> GetProductionUsersAsync(
+            int clientId,
+            int actorUserId,
+            string roleId,
+            string dropdownType,
+            CancellationToken cancellationToken);
+
     }
 }

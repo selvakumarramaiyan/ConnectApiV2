@@ -107,8 +107,7 @@ public sealed class AnalyticsByProcessorRepository(DapperContext dapperContext, 
             }).ToList();
 
             // Result 5: Grid filters
-            var filterRows = (await result.ReadAsync<GridFilterRow>())
-                .ToList();
+            var filterRows = (await result.ReadAsync<GridFilterRow>()).ToList();
 
             var filters = filterRows.Select(x => new GridFilterDto
             {
@@ -120,6 +119,16 @@ public sealed class AnalyticsByProcessorRepository(DapperContext dapperContext, 
                 IsRequired = x.IsRequired,
                 DefaultValue = x.DefaultValue
             }).ToList();
+
+            // Result 6: Grid Totals
+            var totalRow = await result.ReadFirstOrDefaultAsync<dynamic>();
+
+            Dictionary<string, object?>? totals = totalRow is null
+                ? null
+                : ((IDictionary<string, object>)totalRow)
+                    .ToDictionary(
+                        x => x.Key,
+                        x => x.Value is DBNull ? null : x.Value);
 
             logger.LogInformation(
                 "STEP:[4] | Method: {Method} | ReportType: {ReportType} | " +
@@ -134,6 +143,7 @@ public sealed class AnalyticsByProcessorRepository(DapperContext dapperContext, 
             return new PagedResponseDto<T>
             {
                 Items = items,
+                Totals = totals,
                 Columns = columns,
                 Actions = actions,
                 Filters = filters,

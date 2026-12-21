@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 namespace Connect.Application.DTOs.Requests;
+
 public sealed class AnalyticsByProcessorReportRequestDto : IValidatableObject
 {
-    public int? Month { get; set; }
-    public int? Year { get; set; }
+    [Required] public int? Month { get; set; }
+    [Required] public int? Year { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
     [Range(1, int.MaxValue)] public int? ProcessorId { get; set; }

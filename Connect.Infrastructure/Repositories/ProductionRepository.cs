@@ -1,4 +1,5 @@
 ﻿using Connect.Application.Common.Models;
+using Connect.Application.DTOs.Common;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Repositories;
@@ -1040,6 +1041,29 @@ namespace Connect.Infrastructure.Repositories
                 "Continue Processing" => "In Progress",
                 _ => entity.Status
             };
+        }
+
+        public async Task<List<DropdownItemDto>> GetProductionUsersAsync(
+            int clientId,
+            int actorUserId,
+            string roleId,
+            string dropdownType,
+            CancellationToken cancellationToken)
+        {
+            var parameters = new DynamicParameters();
+
+            parameters.Add("@ClientId", clientId);
+            parameters.Add("@ActorUserId", actorUserId);
+            parameters.Add("@RoleId", roleId);
+            parameters.Add("@DropdownType", dropdownType);
+
+            var result = await dapperContext
+                .ExecuteStoredProcedureAsync<DropdownItemDto>(
+                    StoredProcedureNames.Production.sp_Get_Production_Users_Dig,
+                    parameters,
+                    cancellationToken);
+
+            return result.ToList();
         }
 
     }

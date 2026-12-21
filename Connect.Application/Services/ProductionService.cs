@@ -1,5 +1,6 @@
 ﻿using Connect.Application.Common.Helpers;
 using Connect.Application.Common.Models;
+using Connect.Application.DTOs.Common;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Repositories;
@@ -562,6 +563,44 @@ namespace Connect.Application.Services
                            "External",
                            StringComparison.OrdinalIgnoreCase)
                    );
+        }
+
+        
+
+        public async Task<ServiceResultInfo<PagedResponseDto<DropdownItemDto>>> GetProductionUsersAsync(
+            int clientId,
+            int actorUserId,
+            string roleId,
+            string dropdownType,
+            CancellationToken cancellationToken)
+        {
+            if (clientId <= 0)
+                return ServiceResultInfo<PagedResponseDto<DropdownItemDto>>
+                    .ErrorResult("Client ID is required.", HttpStatusCode.BadRequest);
+
+            if (actorUserId <= 0)
+                return ServiceResultInfo<PagedResponseDto<DropdownItemDto>>
+                    .ErrorResult("Invalid authenticated user.", HttpStatusCode.Unauthorized);
+
+            if (dropdownType is not ("ProcessedBy" or "QCProcessedBy"))
+                return ServiceResultInfo<PagedResponseDto<DropdownItemDto>>
+                    .ErrorResult("Invalid dropdown type.", HttpStatusCode.BadRequest);
+
+            var users = await repository.GetProductionUsersAsync(
+                clientId,
+                actorUserId,
+                roleId,
+                dropdownType,
+                cancellationToken);
+
+            var response = new PagedResponseDto<DropdownItemDto>
+            {
+                Items = users,
+                TotalCount = users.Count
+            };
+
+            return ServiceResultInfo<PagedResponseDto<DropdownItemDto>>
+                .SuccessResult("Production users retrieved successfully.", response);
         }
 
     }
