@@ -71,8 +71,7 @@ namespace Connect.API.Controllers
             var result = await userService.GetByIdAsync(id, cancellationToken);
             return result.ToActionResult();
         }
-        [HttpGet("managers")]
-        [Authorize(Roles = "500 , 505")]
+        [HttpGet("managers")]        
         public async Task<IActionResult> GetManagers(CancellationToken cancellationToken ,[FromQuery] int ClientID = 0)
         {
             var result = await userService.GetManagersAsync(ClientID ,cancellationToken);

@@ -338,5 +338,15 @@ namespace Connect.Infrastructure.Repositories
                 })
                 .ToListAsync(cancellationToken);
         }
+
+        public Task<bool> IsOtpWhitelistedIpAsync(string ipAddress, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | IsOtpWhitelistedIpAsync | Checking active OTP IP whitelist.");
+
+            if (string.IsNullOrWhiteSpace(ipAddress))
+                return Task.FromResult(false);
+
+            return context.OtpIpWhitelists.AsNoTracking().AnyAsync(x => x.IpAddress == ipAddress && x.Active, cancellationToken);
+        }
     }
 }

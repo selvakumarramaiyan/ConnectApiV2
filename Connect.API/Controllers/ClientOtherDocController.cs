@@ -20,7 +20,6 @@ namespace Connect.API.Controllers
         private string ActorUsername => User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
 
         [HttpGet("grid")]
-        [Authorize(Roles = "500")]
         public async Task<IActionResult> GetClientOtherDocGridAsync(
             [FromRoute, Range(1, int.MaxValue)] int clientId,
             [FromQuery] int page = 1,

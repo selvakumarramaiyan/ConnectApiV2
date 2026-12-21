@@ -33,5 +33,7 @@ namespace Connect.Application.DTOs.Requests
         [EmailAddress(ErrorMessage = "Email ID is not valid.")]
         public string? EmailId { get; set; }
 
+        [StringLength(1000, ErrorMessage = "Description cannot exceed 1000 characters.")]
+        public string? Description { get; set; }
     }
 }

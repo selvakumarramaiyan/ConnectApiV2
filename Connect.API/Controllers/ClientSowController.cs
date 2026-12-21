@@ -19,7 +19,6 @@ namespace Connect.API.Controllers
         private int ActorUserId => int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id) ? id : 0;
         private string ActorUsername => User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? string.Empty;
         [HttpGet("grid")]
-        [Authorize(Roles = "500")]
         public async Task<IActionResult> GetClientSowGridAsync(
     [FromRoute, Range(1, int.MaxValue)] int clientId,
     [FromQuery] int page = 1,

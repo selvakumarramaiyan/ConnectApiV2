@@ -31,12 +31,13 @@ namespace Connect.Infrastructure.Data
         public DbSet<Production> Productions => Set<Production>();
         public DbSet<ClientProcessManager> ClientProcessManagers => Set<ClientProcessManager>();
         public DbSet<UserClientAssign> UserClientAssigns => Set<UserClientAssign>();
-
+        public DbSet<OtpIpWhitelist> OtpIpWhitelists => Set<OtpIpWhitelist>();
 
         //learn hub
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
         public DbSet<TdsVideoPlaybackDig> TdsVideoPlaybacks => Set<TdsVideoPlaybackDig>();
         public DbSet<SoftSkillsArchive> SoftSkillsArchives => Set<SoftSkillsArchive>();
+        public DbSet<LmsMenuListMaster> LmsMenuListMasters => Set<LmsMenuListMaster>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -151,6 +152,7 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ContactNumber).HasMaxLength(20);
                 entity.Property(x => x.Extension).HasMaxLength(10).IsUnicode(false);
                 entity.Property(x => x.EmailId).HasColumnName("EmailID").HasMaxLength(150);
+                entity.Property(x => x.Description).HasMaxLength(1000).IsRequired(false);
                 entity.Property(x => x.CreatedDate).HasColumnType("date");
                 entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
                 entity.Property(x => x.CreatedByName).HasMaxLength(500);
@@ -384,6 +386,7 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ActivityName).HasColumnName("ActivityName");
                 entity.Property(x => x.SopName).HasColumnName("SOPName");
                 entity.Property(x => x.SopPath).HasColumnName("SOPPath");
+                entity.Property(x => x.Description).HasColumnName("Description").HasMaxLength(1000).IsRequired(false);
                 entity.Property(x => x.CreatedDate).HasColumnName("CreatedDate");
                 entity.Property(x => x.CreatedById).HasColumnName("CreatedByID");
                 entity.Property(x => x.CreatedByName).HasColumnName("CreatedByName");
@@ -422,6 +425,26 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.Active);
             });
 
+            modelBuilder.Entity<LmsMenuListMaster>(entity =>
+            {
+                entity.ToTable("TBL_LMS_MenuLists_Master", "dbo");
+                entity.HasKey(x => x.VId);
+                entity.Property(x => x.VId).HasColumnName("VId").ValueGeneratedOnAdd();
+                entity.Property(x => x.Training).HasColumnName("Training").HasMaxLength(100);
+                entity.Property(x => x.ProcessTraining).HasColumnName("ProcessTraining");
+                entity.Property(x => x.Path).HasColumnName("Path").HasMaxLength(500);
+                entity.Property(x => x.VideoId).HasColumnName("VideoId").HasMaxLength(100);
+                entity.Property(x => x.VFlag).HasColumnName("VFlag");
+                entity.Property(x => x.OrderId).HasColumnName("OrderId");
+                entity.Property(x => x.ModuleId).HasColumnName("ModuleId");
+                entity.Property(x => x.ParentId).HasColumnName("ParentId");
+                entity.Property(x => x.GrandParentId).HasColumnName("GrandParentId");
+                entity.Property(x => x.Description).HasColumnName("Description").HasColumnType("nvarchar(max)");
+                entity.Property(x => x.IsMail).HasColumnName("IsMail");
+                entity.Property(x => x.Active).HasColumnName("Active");
+                entity.Property(x => x.IsCompleted).HasColumnName("IsCompleted");
+            });
+
             modelBuilder.Entity<ClientProcessManager>(e =>
             {
                 e.ToTable("tbl_ClientProcessManager_Dig", "Conn");
@@ -438,6 +461,18 @@ namespace Connect.Infrastructure.Data
                 e.Property(x => x.UserId).HasColumnName("UserID");
                 e.Property(x => x.ClientId).HasColumnName("ClientID");
                 e.Property(x => x.CreatedDate).HasColumnName("Createddate");
+            });
+
+            modelBuilder.Entity<OtpIpWhitelist>(entity =>
+            {
+                entity.ToTable("Tbl_OtpIpWhitelist_Dig", "Conn");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).ValueGeneratedOnAdd();
+                entity.Property(e => e.IpAddress).HasMaxLength(45).IsRequired();
+                entity.Property(e => e.Description).HasMaxLength(100);
+                entity.Property(e => e.Active).HasDefaultValue(true).IsRequired();
+                entity.HasIndex(e => e.IpAddress).IsUnique()
+                    .HasDatabaseName("UQ_OtpIpWhitelist_IpAddress_Dig");
             });
         }
     }

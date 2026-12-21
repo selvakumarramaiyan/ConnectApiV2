@@ -139,6 +139,12 @@ namespace Connect.Application.Services
 
                                 var sop = mapper.Map<ClientSop>(request);
 
+                                // Activity is optional.
+                                if (!sop.ActivityId.HasValue)
+                                {
+                                    sop.ActivityName = null;
+                                }
+
                                 sop.ClientName = clientName;
                                 sop.ClientId = clientId;
                                 sop.SopName = file.FileName;

@@ -361,7 +361,7 @@ namespace Connect.Application.Services
             List<UserLookupDto> managers = new List<UserLookupDto>();
             if (ClientID > 0)
             {
-                managers = await userRepository.GetClientManagersAsync(ClientID ,cancellationToken);
+                managers = await userRepository.GetClientManagersAsync(ClientID ,cancellationToken)??null!;
             }
             else {
                 managers = await userRepository.GetManagersAsync(cancellationToken);
