@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="Controllers\LearnHub\SaveLmsTrainingModuleRequestDto.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Assets\Certificates\Fonts\Certificate-Bold.ttf" />
     <None Remove="Assets\Certificates\Fonts\Certificate-Regular.ttf" />
     <None Remove="Assets\Certificates\Fonts\LiberationFonts-LICENSE" />
