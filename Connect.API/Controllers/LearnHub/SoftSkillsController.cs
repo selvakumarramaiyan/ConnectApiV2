@@ -57,7 +57,7 @@ namespace Connect.API.Controllers.LearnHub
 
         [HttpGet("processes/grid")]
         public async Task<IActionResult> GetProcessGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,
-            [FromQuery] string? sortBy = "Training", [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
+            [FromQuery] string? sortBy = "Training", [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = null, CancellationToken cancellationToken = default)
         {
             _logger.LogInformation(
                 "STEP:[1] | GetProcessGridAsync | Page: {Page}, PageSize: {PageSize}",
@@ -112,7 +112,7 @@ namespace Connect.API.Controllers.LearnHub
 
         [HttpGet("modules/grid")]
         public async Task<IActionResult> GetModuleGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Training",
-            [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
+            [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = null, CancellationToken cancellationToken = default)
         {
             _logger.LogInformation("STEP:[1] | GetModuleGridAsync | Page: {Page}, PageSize: {PageSize}", page, pageSize);
 
@@ -164,7 +164,7 @@ namespace Connect.API.Controllers.LearnHub
 
         [HttpGet("subprocesses/grid")]
         public async Task<IActionResult> GetSubprocessGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null, [FromQuery] string? sortBy = "Training",
-            [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = true, CancellationToken cancellationToken = default)
+            [FromQuery] string? sortDirection = "DESC", [FromQuery] bool? active = null, CancellationToken cancellationToken = default)
         {
             _logger.LogInformation("STEP:[1] | GetSubprocessGridAsync | Page: {Page}, PageSize: {PageSize}", page, pageSize);
 

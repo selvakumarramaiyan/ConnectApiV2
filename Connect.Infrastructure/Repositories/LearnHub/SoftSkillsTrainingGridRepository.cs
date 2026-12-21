@@ -25,7 +25,7 @@ namespace Connect.Infrastructure.Repositories.LearnHub
             parameters.Add("@Search", search, DbType.String);
             parameters.Add("@SortBy", sortBy, DbType.String);
             parameters.Add("@SortDirection", sortDirection, DbType.String);
-            parameters.Add("@Active", active, DbType.Boolean);
+            parameters.Add("@Active", active ?? null, DbType.Boolean);
 
             using var result = await dapperContext.ExecuteStoredProcedureMultipleAsync(StoredProcedureNames.SoftSkills.sp_GetSoftSkillsTrainingGrid_Dig,
                     parameters, cancellationToken);
