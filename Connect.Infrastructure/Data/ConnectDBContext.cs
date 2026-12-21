@@ -37,6 +37,7 @@ namespace Connect.Infrastructure.Data
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
         public DbSet<TdsVideoPlaybackDig> TdsVideoPlaybacks => Set<TdsVideoPlaybackDig>();
         public DbSet<SoftSkillsArchive> SoftSkillsArchives => Set<SoftSkillsArchive>();
+        public DbSet<LmsMenuListMaster> LmsMenuListMasters => Set<LmsMenuListMaster>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -422,6 +423,26 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.Notes).HasColumnType("nvarchar(max)");
                 entity.Property(x => x.CreatedBy).HasMaxLength(100).IsUnicode();
                 entity.Property(x => x.Active);
+            });
+
+            modelBuilder.Entity<LmsMenuListMaster>(entity =>
+            {
+                entity.ToTable("TBL_LMS_MenuLists_Master", "dbo");
+                entity.HasKey(x => x.VId);
+                entity.Property(x => x.VId).HasColumnName("VId").ValueGeneratedOnAdd();
+                entity.Property(x => x.Training).HasColumnName("Training").HasMaxLength(100);
+                entity.Property(x => x.ProcessTraining).HasColumnName("ProcessTraining");
+                entity.Property(x => x.Path).HasColumnName("Path").HasMaxLength(500);
+                entity.Property(x => x.VideoId).HasColumnName("VideoId").HasMaxLength(100);
+                entity.Property(x => x.VFlag).HasColumnName("VFlag");
+                entity.Property(x => x.OrderId).HasColumnName("OrderId");
+                entity.Property(x => x.ModuleId).HasColumnName("ModuleId");
+                entity.Property(x => x.ParentId).HasColumnName("ParentId");
+                entity.Property(x => x.GrandParentId).HasColumnName("GrandParentId");
+                entity.Property(x => x.Description).HasColumnName("Description").HasColumnType("nvarchar(max)");
+                entity.Property(x => x.IsMail).HasColumnName("IsMail");
+                entity.Property(x => x.Active).HasColumnName("Active");
+                entity.Property(x => x.IsCompleted).HasColumnName("IsCompleted");
             });
 
             modelBuilder.Entity<ClientProcessManager>(e =>
