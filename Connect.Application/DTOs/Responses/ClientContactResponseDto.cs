@@ -16,6 +16,7 @@ namespace Connect.Application.DTOs.Responses
         public string? ContactNumber { get; set; }
         public string? Extension { get; set; }
         public string? EmailId { get; set; }
+        public string? Description { get; set; }
         public int Active { get; set; }
         public DateTime CreatedDate { get; set; }
         public int CreatedById { get; set; }

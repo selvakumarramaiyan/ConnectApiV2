@@ -4,14 +4,11 @@ using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Domain.Entities;
 using Connect.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Connect.Infrastructure.StoredProcedures;
 using Dapper;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.Data;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Connect.Infrastructure.Repositories
 {

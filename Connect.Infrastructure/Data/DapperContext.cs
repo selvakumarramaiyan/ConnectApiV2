@@ -216,5 +216,20 @@ namespace Connect.Infrastructure.Data
                 throw;
             }
         }
+
+        // First Record
+        public async Task<T?> ExecuteStoredProcedureFirstOrDefaultAsync<T>(string procedureName, object? parameters = null, CancellationToken cancellationToken = default)
+        {
+            using var connection = CreateConnection();
+
+            var command = new CommandDefinition(
+                commandText: procedureName,
+                parameters: parameters,
+                commandType: CommandType.StoredProcedure,
+                commandTimeout: 30,
+                cancellationToken: cancellationToken);
+
+            return await connection.QueryFirstOrDefaultAsync<T>(command);
+        }
     }
 }

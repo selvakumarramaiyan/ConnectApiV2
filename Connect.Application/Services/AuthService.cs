@@ -105,27 +105,35 @@ namespace Connect.Application.Services
 
             logger.LogInformation("STEP:[5] | Login | Security protocol check passed. UserId: {UserId}", user.User_ID);
 
-            // 6. MFA branch.
-            if (user.IsMFA?? false)
+            // 6. MFA validation based on IP whitelist and login history.
+            if (user.IsMFA ?? false)
             {
                 var clientIp = GetClientIp();
 
-                var isTrustedIp = !string.IsNullOrWhiteSpace(clientIp) &&
-                    await authRepository.HasActiveLoginFromIpAsync(
-                        user.User_ID, clientIp, cancellationToken);
+                // STEP 6a: Check IP whitelist first.
+                var isWhitelistedIp = !string.IsNullOrWhiteSpace(clientIp) && await userRepository.IsOtpWhitelistedIpAsync(clientIp, cancellationToken);
 
-                if (!isTrustedIp)
+                if (isWhitelistedIp)
                 {
-                    logger.LogInformation(
-                        "STEP:[6] | Login | MFA required. Starting challenge. UserId: {UserId}, IP: {Ip}",
-                        user.User_ID, clientIp);
-
-                    return await StartMfaAsync(user, cancellationToken);
+                    logger.LogInformation("STEP:[6a] | Login | Whitelisted IP matched. OTP skipped. UserId: {UserId}", user.User_ID);
                 }
+                else
+                {
+                    // STEP 6b: Check previous active login history.
+                    var hasActiveLogin = !string.IsNullOrWhiteSpace(clientIp) && await authRepository.HasActiveLoginFromIpAsync(user.User_ID, clientIp, cancellationToken);
 
-                logger.LogInformation(
-                    "STEP:[6] | Login | Known IP with active history, MFA skipped. UserId: {UserId}, IP: {Ip}",
-                    user.User_ID, clientIp);
+                    if (hasActiveLogin)
+                    {
+                        logger.LogInformation("STEP:[6b] | Login | Previous active login history matched. OTP skipped. UserId: {UserId}", user.User_ID);
+                    }
+                    else
+                    {
+                        // STEP 6c: Neither check matched. OTP required.
+                        logger.LogInformation("STEP:[6c] | Login | No trusted IP match. OTP required. UserId: {UserId}", user.User_ID);
+
+                        return await StartMfaAsync(user, cancellationToken);
+                    }
+                }
             }
 
             logger.LogInformation("STEP:[6] | Login | MFA not required. UserId: {UserId}", user.User_ID);
@@ -826,40 +834,16 @@ namespace Connect.Application.Services
         }
         private string GetClientIp()
         {
-            var context = httpContextAccessor.HttpContext;
-            if (context is null)
+            var ipAddress = httpContextAccessor.HttpContext?
+                .Connection.RemoteIpAddress;
+
+            if (ipAddress is null)
                 return string.Empty;
 
-            string? ipAddress = null;
+            if (ipAddress.IsIPv4MappedToIPv6)
+                ipAddress = ipAddress.MapToIPv4();
 
-            var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(forwardedFor))
-            {
-                ipAddress = forwardedFor.Split(',')[0].Trim();
-            }
-
-            if (string.IsNullOrWhiteSpace(ipAddress))
-            {
-                ipAddress = context.Request.Headers["X-Real-IP"].FirstOrDefault();
-            }
-
-            if (string.IsNullOrWhiteSpace(ipAddress))
-            {
-                ipAddress = context.Connection.RemoteIpAddress?.ToString();
-            }
-
-            if (ipAddress == "::1")
-            {
-                ipAddress = "127.0.0.1";
-            }
-
-            if (!string.IsNullOrWhiteSpace(ipAddress) &&
-                ipAddress.StartsWith("::ffff:", StringComparison.Ordinal))
-            {
-                ipAddress = ipAddress["::ffff:".Length..];
-            }
-
-            return ipAddress ?? string.Empty;
+            return ipAddress.ToString();
         }
     }
 }
