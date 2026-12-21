@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Connect.Domain.Entities
+﻿namespace Connect.Domain.Entities
 {
     public class ClientSop
     {
@@ -22,6 +18,7 @@ namespace Connect.Domain.Entities
 
         public string? SopName { get; set; }
         public string? SopPath { get; set; }
+        public string? Description { get; set; }
 
         public DateTime? CreatedDate { get; set; }
         public int? CreatedById { get; set; }

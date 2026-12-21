@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using System.ComponentModel.DataAnnotations;
 
 namespace Connect.Application.DTOs.Requests
 {
@@ -15,6 +16,9 @@ namespace Connect.Application.DTOs.Requests
         public string? SubProcessName { get; set; }
 
         public string? ActivityName { get; set; }
+
+        [StringLength(1000, ErrorMessage = "Description cannot exceed 1000 characters.")]
+        public string? Description { get; set; }
 
         public DateTime? TermDate { get; set; }
 

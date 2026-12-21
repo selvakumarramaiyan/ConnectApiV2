@@ -18,6 +18,7 @@ namespace Connect.Domain.Entities
         public DateTime? UpdatedDate { get; set; }
         public int? UpdatedById { get; set; }
         public string? UpdatedByName { get; set; }
+        public string? Description { get; set; }
         public int Active { get; set; }
     }
 }

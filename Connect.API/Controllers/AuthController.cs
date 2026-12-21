@@ -4,7 +4,6 @@ using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace Connect.API.Controllers
 {

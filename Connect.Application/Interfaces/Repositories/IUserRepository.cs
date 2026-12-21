@@ -19,5 +19,6 @@ namespace Connect.Application.Interfaces.Repositories
         Task<List<UserLookupDto>> GetManagersAsync(CancellationToken cancellationToken = default);
         Task<List<UserLookupDto>?> GetClientManagersAsync(int ClientId, CancellationToken cancellationToken = default);
         Task<List<UserDropdownResponseDto>> GetAllAsync( CancellationToken cancellationToken = default);
+        Task<bool> IsOtpWhitelistedIpAsync(string ipAddress, CancellationToken cancellationToken = default);
     }
 }

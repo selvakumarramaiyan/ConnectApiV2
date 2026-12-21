@@ -2,9 +2,6 @@
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using Connect.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Connect.Application.Mappings
 {
