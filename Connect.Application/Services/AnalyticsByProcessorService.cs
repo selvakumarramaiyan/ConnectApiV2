@@ -21,6 +21,15 @@ public sealed class AnalyticsByProcessorService(IAnalyticsByProcessorRepository 
             .ErrorResult("Invalid authenticated user.", HttpStatusCode.Unauthorized);
         if (!Allowed(roleId)) return ServiceResultInfo<PagedResponseDto<AnalyticsByProcessorSummaryItemDto>>
             .ErrorResult("Access denied.", HttpStatusCode.Forbidden);
+        
+        if (!HasRequiredReportFilter(request))
+        {
+            return ServiceResultInfo<
+                PagedResponseDto<AnalyticsByProcessorSummaryItemDto>>
+                .ErrorResult(
+                    "At least one of Processor, Practice Area, or Reporting Manager is required.",
+                    HttpStatusCode.BadRequest);
+        }
 
         logger.LogInformation("STEP:[2] | GetSummaryAsync | UserId: {UserId} | RoleId: {RoleId} | Page: {Page}",
             actorUserId, roleId, request.Page);
@@ -45,6 +54,15 @@ public sealed class AnalyticsByProcessorService(IAnalyticsByProcessorRepository 
         if (employeeUserId <= 0) return ServiceResultInfo<PagedResponseDto<AnalyticsByProcessorDetailItemDto>>
             .ErrorResult("Invalid employee user ID.", HttpStatusCode.BadRequest);
 
+        if (!HasRequiredReportFilter(request))
+        {
+            return ServiceResultInfo<
+                PagedResponseDto<AnalyticsByProcessorDetailItemDto>>
+                .ErrorResult(
+                    "At least one of Processor, Practice Area, or Reporting Manager is required.",
+                    HttpStatusCode.BadRequest);
+        }
+
         logger.LogInformation("STEP:[2] | GetDetailsAsync | UserId: {UserId} | EmployeeUserId: {EmployeeUserId}",
             actorUserId, employeeUserId);
         PagedResponseDto<AnalyticsByProcessorDetailItemDto> result;
@@ -55,5 +73,13 @@ public sealed class AnalyticsByProcessorService(IAnalyticsByProcessorRepository 
             actorUserId, result.TotalCount);
         return ServiceResultInfo<PagedResponseDto<AnalyticsByProcessorDetailItemDto>>
             .SuccessResult("Employee Monitor daily report retrieved successfully.", result);
+    }
+
+    private static bool HasRequiredReportFilter(
+    AnalyticsByProcessorReportRequestDto request)
+    {
+        return request.ProcessorId.HasValue
+            || request.PracticeAreaId.HasValue
+            || request.ReportingManagerId.HasValue;
     }
 }

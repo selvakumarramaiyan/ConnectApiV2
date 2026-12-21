@@ -26,6 +26,7 @@
         public static class Production
         {
             public const string sp_Get_Production_Grid_Dig = "Conn.sp_Get_Production_Grid_Dig";
+            public const string sp_Get_Production_Users_Dig = "Conn.sp_Get_Production_Users_Dig";
         }
 
         public static class ProductionUpload

@@ -367,5 +367,39 @@ namespace Connect.API.Controllers
             return response;
         }
 
+        [HttpGet("processed-by-users")]
+        public async Task<IActionResult> GetProcessedByUsers(
+            [FromQuery] string? clientId,
+            CancellationToken cancellationToken)
+        {
+            int.TryParse(clientId, out var parsedClientId);
+
+            var result = await productionService.GetProductionUsersAsync(
+                parsedClientId,
+                ActorUserId,
+                RoleId,
+                "ProcessedBy",
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpGet("qc-processed-by-users")]
+        public async Task<IActionResult> GetQcProcessedByUsers(
+            [FromQuery] string? clientId,
+            CancellationToken cancellationToken)
+        {
+            int.TryParse(clientId, out var parsedClientId);
+
+            var result = await productionService.GetProductionUsersAsync(
+                parsedClientId,
+                ActorUserId,
+                RoleId,
+                "QCProcessedBy",
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
     }
 }

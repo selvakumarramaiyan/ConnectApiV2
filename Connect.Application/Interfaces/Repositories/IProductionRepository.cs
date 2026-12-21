@@ -1,6 +1,7 @@
-﻿using Connect.Application.DTOs.Requests;
+﻿using Connect.Application.Common.Models;
+using Connect.Application.DTOs.Common;
+using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
-using Connect.Application.Common.Models;
 
 namespace Connect.Application.Interfaces.Repositories
 {
@@ -22,5 +23,13 @@ namespace Connect.Application.Interfaces.Repositories
                 string roleId,
                 bool createCapa,
                 CancellationToken cancellationToken = default);
+
+        Task<List<DropdownItemDto>> GetProductionUsersAsync(
+                int clientId,
+                int actorUserId,
+                string roleId,
+                string dropdownType,
+                CancellationToken cancellationToken);
+
     }
 }
