@@ -77,17 +77,8 @@ namespace Connect.API.Controllers
 
             return result.ToActionResult();
         }
-        [HttpGet("grid")]
-        [Authorize(Roles = "500")]
-        public async Task<IActionResult> GetClientMsaGridAsync(
-    [FromRoute, Range(1, int.MaxValue)] int clientId,
-    [FromQuery] int page = 1,
-    [FromQuery] int pageSize = 10,
-    [FromQuery] string? search = null,
-    [FromQuery] string? sortBy = "CreatedDate",
-    [FromQuery] string? sortDirection = "DESC",
-    [FromQuery] bool includeInactive = false,
-    CancellationToken cancellationToken = default)
+        [HttpGet("grid")]        
+        public async Task<IActionResult> GetClientMsaGridAsync([FromRoute, Range(1, int.MaxValue)] int clientId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? search = null,[FromQuery] string? sortBy = "CreatedDate",[FromQuery] string? sortDirection = "DESC",[FromQuery] bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             if (ActorUserId <= 0)
                 return Unauthorized();

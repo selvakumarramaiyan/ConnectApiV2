@@ -53,7 +53,7 @@ namespace Connect.Application.Services
                     }
                     else
                     {
-                        item = await repository.GetTrackedByIdAsync(request.MiscellaneousId, activeOnly: false, ct);
+                        item = await repository.GetTrackedByIdAsync(request.MiscellaneousId, activeOnly: false, ct) ?? null!;
 
                         if (item is null)
                         {
@@ -101,7 +101,7 @@ namespace Connect.Application.Services
                 logContext: new { request.MiscellaneousId, IsCreated = isCreated },
                 cancellationToken: cancellationToken);
         }
-        public async Task<ServiceResultInfo<MiscellaneousMasterResponseDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<MiscellaneousMasterResponseDto?>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 dbCall: ct => repository.GetByIdAsync(id, ct),
@@ -110,11 +110,11 @@ namespace Connect.Application.Services
                     if (data is null)
                     {
                         return ServiceResultInfo<MiscellaneousMasterResponseDto>
-                            .ErrorResult("Item not found.", HttpStatusCode.NotFound);
+                            .ErrorResult("Item not found.", HttpStatusCode.NotFound)!;
                     }
 
                     return ServiceResultInfo<MiscellaneousMasterResponseDto>
-                        .SuccessResult("Item retrieved successfully.", data);
+                        .SuccessResult("Item retrieved successfully.", data)!;
                 },
                 logger: logger,
                 operationName: nameof(GetByIdAsync),

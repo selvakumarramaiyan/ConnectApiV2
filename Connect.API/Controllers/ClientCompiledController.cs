@@ -36,8 +36,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet("processes")]
-        [Authorize(Roles = "500 , 504 , 505")]
+        [HttpGet("processes")]       
         public async Task<IActionResult> GetClientCompiledByClientIdAsync([FromRoute, Range(1, int.MaxValue)] int clientId, [FromQuery] bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetClientCompiledByClientIdAsync | Request received. ClientId: {ClientId}, IncludeInactive: {IncludeInactive}", clientId, includeInactive);
@@ -58,8 +57,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet("processes/grid")]
-        [Authorize(Roles = "500,504,505")]
+        [HttpGet("processes/grid")]       
         public async Task<IActionResult> GetProcessGridAsync([FromRoute, Range(1, int.MaxValue)] int clientId,[FromQuery] int page = 1,[FromQuery] int pageSize = 10,[FromQuery] string? search = null,[FromQuery] string? sortBy = "Process",[FromQuery] string? sortDirection = "asc",[FromQuery] bool? active = null,CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
