@@ -47,11 +47,11 @@ namespace Connect.API.Controllers
         }
         [HttpDelete("{aid:int}")]
         [Authorize(Roles = "500")]
-        public async Task<IActionResult> ClientActivityDeleteAsync([FromRoute, Range(1, int.MaxValue)] int aid, [FromRoute, Range(1, int.MaxValue)] int clientId, [FromQuery, Range(1, int.MaxValue)] int userId, CancellationToken cancellationToken)
+        public async Task<IActionResult> ClientActivityDeleteAsync([FromRoute, Range(1, int.MaxValue)] int aid, [FromRoute, Range(1, int.MaxValue)] int clientId, CancellationToken cancellationToken)
         {
             logger.LogInformation("STEP:[1] | ClientActivityDeleteAsync | Request received. Aid: {Aid}, ClientId: {ClientId}", aid, clientId);
 
-            var result = await clientService.ClientActivityDeleteAsync(aid, clientId, userId, cancellationToken);
+            var result = await clientService.ClientActivityDeleteAsync(aid, clientId, ActorUserId, cancellationToken);
 
             return result.ToActionResult();
         }
