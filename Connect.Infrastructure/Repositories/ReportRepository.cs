@@ -2,8 +2,9 @@
 using Connect.Application.DTOs.Requests;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Infrastructure.Data;
+using Connect.Infrastructure.StoredProcedures;
+using Dapper;
 using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Data.Common;
@@ -11,56 +12,71 @@ using System.Data.Common;
 namespace Connect.Infrastructure.Repositories
 {
 
-    public sealed class ReportRepository(ConnectDBContext context, ILogger<ReportRepository> logger) : IReportRepository
+    public sealed class ReportRepository(DapperContext dapperContext, ILogger<ReportRepository> logger) : IReportRepository
     {
-        public async Task<DbDataReader?> OpenConsolidatedReportAsync(ConsolidatedReportRequestDto request, int loggedInUserId, int loggedInUserRole, CancellationToken cancellationToken)
+        public async Task<DbDataReader?> OpenConsolidatedReportAsync( ConsolidatedReportRequestDto request, int loggedInUserId, string loggedInUserRole,CancellationToken cancellationToken)
         {
-            logger.LogInformation("STEP:[1] | {MethodName} | FromDate: {FromDate}, ToDate: {ToDate}",
-                nameof(OpenConsolidatedReportAsync), request.FromDate, request.ToDate);
+            logger.LogInformation(
+                "STEP:[1] | {MethodName} | FromDate: {FromDate}, ToDate: {ToDate}",
+                nameof(OpenConsolidatedReportAsync),
+                request.FromDate,
+                request.ToDate);
 
-            var connection = new SqlConnection(context.Database.GetConnectionString());
-            var command = new SqlCommand("SP_Consolidated_Report", connection)
-            {
-                CommandType = CommandType.StoredProcedure,
-                CommandTimeout = 600
-            };
+            var connection = (SqlConnection)dapperContext.CreateConnection();
 
-            command.Parameters.Add("@FromDate", SqlDbType.DateTime).Value = request.FromDate!.Value;
-            command.Parameters.Add("@ToDate", SqlDbType.DateTime).Value = request.ToDate!.Value;
-            command.Parameters.Add("@ClientID", SqlDbType.VarChar).Value = string.Join(',', request.ClientIds);
-            command.Parameters.Add("@ProcessID", SqlDbType.VarChar).Value = string.Join(',', request.ProcessIds);
-            command.Parameters.Add("@SubProcessID", SqlDbType.VarChar).Value = ToCsvOrDbNull(request.SubProcessIds);
-            command.Parameters.Add("@ProcessorID", SqlDbType.VarChar).Value = ToCsvOrDbNull(request.ProcessorIds);
-            command.Parameters.Add("@QCBy", SqlDbType.VarChar).Value = ToCsvOrDbNull(request.QcByIds);
-            command.Parameters.Add("@LoggedInUserID", SqlDbType.Int).Value = loggedInUserId;
-            command.Parameters.Add("@LoggedInUserRole", SqlDbType.Int).Value = loggedInUserRole;
-
-            SqlDataReader? reader = null;
             try
             {
                 await connection.OpenAsync(cancellationToken);
-                reader = await command.ExecuteReaderAsync(
-                    CommandBehavior.SequentialAccess | CommandBehavior.CloseConnection, cancellationToken);
+
+                var parameters = new DynamicParameters();
+
+                parameters.Add("@FromDate", request.FromDate!.Value, DbType.DateTime);
+                parameters.Add("@ToDate", request.ToDate!.Value, DbType.DateTime);
+                parameters.Add("@ClientID", ToCsvOrDbNull(request.ClientIds), DbType.String);
+                parameters.Add("@ProcessID", ToCsvOrDbNull(request.ProcessIds), DbType.String);
+                parameters.Add("@SubProcessID", ToCsvOrDbNull(request.SubProcessIds), DbType.String);
+                parameters.Add("@ProcessorID", ToCsvOrDbNull(request.ProcessorIds), DbType.String);
+                parameters.Add("@QCBy", ToCsvOrDbNull(request.QcByIds), DbType.String);
+                parameters.Add("@LoggedInUserID", loggedInUserId, DbType.Int32);
+                parameters.Add("@LoggedInUserRole", loggedInUserRole, DbType.String);
+
+                var command = new CommandDefinition(
+                    commandText: StoredProcedureNames.Reports.sp_Consolidated_Report_Dig,
+                    parameters: parameters,
+                    commandType: CommandType.StoredProcedure,
+                    commandTimeout: 600,
+                    cancellationToken: cancellationToken);
+
+                var reader = await connection.ExecuteReaderAsync(command);
 
                 if (!await reader.ReadAsync(cancellationToken))
                 {
-                    logger.LogWarning("STEP:[1] | {MethodName} | No data found.", nameof(OpenConsolidatedReportAsync));
-                    await reader.DisposeAsync();   // also closes the connection
+                    logger.LogWarning(
+                        "STEP:[1] | {MethodName} | No data found.",
+                        nameof(OpenConsolidatedReportAsync));
+
+                    await reader.DisposeAsync();
+                    await connection.DisposeAsync();
+
                     return null;
                 }
 
-                logger.LogInformation("STEP:[2] | {MethodName} | Reader opened.", nameof(OpenConsolidatedReportAsync));
+                logger.LogInformation(
+                    "STEP:[2] | {MethodName} | Reader opened.",
+                    nameof(OpenConsolidatedReportAsync));
+
                 return reader;
             }
             catch
             {
-                if (reader is not null) await reader.DisposeAsync();
                 await connection.DisposeAsync();
                 throw;
             }
         }
 
         private static object ToCsvOrDbNull(List<int>? ids) =>
-            ids is { Count: > 0 } ? string.Join(',', ids) : DBNull.Value;
+            ids is { Count: > 0 }
+                ? string.Join(',', ids)
+                : DBNull.Value;
     }
 }

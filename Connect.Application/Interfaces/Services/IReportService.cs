@@ -7,6 +7,6 @@ namespace Connect.Application.Interfaces.Services
 {
     public interface IReportService
     {
-        Task<ServiceResultInfo<ConsolidatedReportStreamDto>> GetConsolidatedReportAsync(ConsolidatedReportRequestDto request, int actorUserId, int actorRoleId, CancellationToken cancellationToken);
+        Task<ServiceResultInfo<ConsolidatedReportStreamDto?>> GetConsolidatedReportAsync(ConsolidatedReportRequestDto request, int actorUserId, string actorRoleId, CancellationToken cancellationToken);
     }
 }

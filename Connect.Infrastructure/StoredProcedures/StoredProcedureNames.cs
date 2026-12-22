@@ -69,6 +69,10 @@
         {
             public const string SP_GetCAPALogGrid_Dig = "[Conn].[SP_GetCAPALogGrid_Dig]";
         }
+        public static class Reports
+        {
+            public const string sp_Consolidated_Report_Dig = "[Conn].[sp_Consolidated_Report_Dig]";
+        }
 
         public static class SoftSkills
         {

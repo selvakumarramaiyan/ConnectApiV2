@@ -14,7 +14,7 @@ namespace Connect.Application.ReportService;
 
 public sealed class ReportService(IReportRepository repository, ILogger<ReportService> logger) : IReportService
 {  
-        public Task<ServiceResultInfo<ConsolidatedReportStreamDto?>> GetConsolidatedReportAsync(ConsolidatedReportRequestDto request, int actorUserId, int actorRoleId, CancellationToken cancellationToken)
+   public Task<ServiceResultInfo<ConsolidatedReportStreamDto?>> GetConsolidatedReportAsync(ConsolidatedReportRequestDto request, int actorUserId, string actorRoleId, CancellationToken cancellationToken)
         {
             return ServiceExecutionHelper.ExecuteServiceCallAsync<ConsolidatedReportStreamDto?>(
                 async ct =>
