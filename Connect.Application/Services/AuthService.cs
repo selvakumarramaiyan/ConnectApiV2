@@ -460,7 +460,7 @@ namespace Connect.Application.Services
                         user.User_ID);
                 }
                 // 5a. No OTP yet: create and send the challenge, then stop.
-                if (request.MfaChallengeId is null || request.Otp <=0)
+                if (request.MfaChallengeId is null)
                 {
                     var (challenge, error, code) = await CreateAndSendChallengeAsync(user, MfaPurposes.ChangePassword, cancellationToken);
 

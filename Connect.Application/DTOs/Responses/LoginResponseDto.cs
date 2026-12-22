@@ -31,7 +31,7 @@ namespace Connect.Application.DTOs.Responses
         public Guid MfaChallengeId { get; set; }
 
         [Required(ErrorMessage = "Verification Code is required.")]
-        public int Otp { get; set; } = default!;
+        public string Otp { get; set; } = default!;
     }
 
     public class ResendMfaRequestDto

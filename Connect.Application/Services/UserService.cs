@@ -385,15 +385,21 @@ namespace Connect.Application.Services
 
             var user = await userRepository.GetUserByIdAsync(userId, ct);
 
-            if (user is null || string.IsNullOrWhiteSpace(user.Photo))
+            if (user is null)
                 return null;
 
-            var (content, contentType) = await photoStorage.GetAsync(user.Photo, ct);           
+            byte[]? content = null;
+            string? contentType = null;
+
+            if (!string.IsNullOrWhiteSpace(user.Photo))
+            {
+                (content, contentType) = await photoStorage.GetAsync(user.Photo, ct);
+            }
 
             return new UserPhotoDto
             {
                 Content = content,
-                ContentType = contentType,
+                ContentType = contentType!,
                 First_Name = user.First_Name,
                 Last_Name = user.Last_Name,
                 Title = user.Title,

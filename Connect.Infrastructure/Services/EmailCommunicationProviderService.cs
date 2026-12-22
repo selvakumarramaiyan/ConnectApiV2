@@ -1,6 +1,7 @@
 ﻿using Connect.Application.Common.Models;
 using Connect.Application.Common.Settings;
 using Connect.Application.Interfaces.Services;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
@@ -13,14 +14,16 @@ namespace Connect.Infrastructure.Services
     public class EmailCommunicationProviderService : ICommunicationProvider
     {
         private readonly EmailSettings _settings;
+        private readonly IHostEnvironment _environment;
 
         public CommunicationChannel Channel =>
             CommunicationChannel.Email;
 
-        public EmailCommunicationProviderService(
+        public EmailCommunicationProviderService(IHostEnvironment environment,
             IOptions<EmailSettings> options)
         {
             _settings = options.Value;
+            _environment = environment;
         }
 
         public async Task SendAsync(CommunicationMessage message, CancellationToken cancellationToken = default)
@@ -34,12 +37,20 @@ namespace Connect.Infrastructure.Services
             if (message.Body == null)
                 throw new ArgumentNullException(nameof(message.Body));
 
+            var subject = message.Subject;
+
+            if (!_environment.IsProduction() &&
+                !subject.StartsWith("Dev Testing:", StringComparison.OrdinalIgnoreCase))
+            {
+                subject = $"Dev Testing: {subject}";
+            }
+
             using var mail = new MailMessage
             {
                 From = new MailAddress(
                     _settings.FromEmail,
                     _settings.DisplayName),
-                Subject = message.Subject,
+                Subject = subject,
                 Body = message.Body,
                 IsBodyHtml = message.IsBodyHtml
             };
