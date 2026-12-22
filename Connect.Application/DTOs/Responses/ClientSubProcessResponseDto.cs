@@ -28,6 +28,7 @@ namespace Connect.Application.DTOs.Responses
         public int? Active { get; set; }
         public DateTime? EffDate { get; set; }
         public int? SubprocessCreatedBy { get; set; }
+        public string? SubprocessCreatedByName { get; set; }
         public DateTime? SubprocessCreatedDate { get; set; }
         public int? SubprocessUpdatedBy { get; set; }
         public DateTime? SubprocessUpdatedDate { get; set; }

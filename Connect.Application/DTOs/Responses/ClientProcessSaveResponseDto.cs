@@ -29,6 +29,7 @@ namespace Connect.Application.DTOs.Responses
         public DateTime? EffDate { get; set; }
         public decimal? Fte { get; set; }
         public int? ProcessCreatedBy { get; set; }
+        public string? ProcessCreatedByName { get; set; }
         public DateTime? ProcessCreatedDate { get; set; }
         public int? ProcessUpdatedBy { get; set; }
         public DateTime? ProcessUpdatedDate { get; set; }
