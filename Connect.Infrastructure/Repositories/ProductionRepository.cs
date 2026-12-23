@@ -288,6 +288,7 @@ namespace Connect.Infrastructure.Repositories
                     ProcessedBy = production.ProcessedBy,
                     Status = production.Status,
                     PauseComments = production.Comments,
+                    PrevProdId = production.PrevProdId,
 
                     // Additional Production Details
                     StartTime = production.StartTime,
@@ -305,6 +306,7 @@ namespace Connect.Infrastructure.Repositories
                     AuditBy = production.QcCreatedBy,
                     AuditStatus = production.AuditStatus,
                     AuditPauseComments = production.AuditPauseComments,
+                    AuditPrevProdId = production.AuditPrevProdId,
 
                     // Additional Audit Details
                     QcStart = production.QcStart,
@@ -1064,6 +1066,53 @@ namespace Connect.Infrastructure.Repositories
                     cancellationToken);
 
             return result.ToList();
+        }
+
+        public async Task<List<DropdownItemDto>> GetAssignableUsersAsync(
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken)
+        {
+            var parameters = new DynamicParameters();
+
+            parameters.Add("@ActorUserId", actorUserId);
+            parameters.Add("@RoleId", roleId);
+
+            var result = await dapperContext
+                .ExecuteStoredProcedureAsync<DropdownItemDto>(
+                    StoredProcedureNames.Production
+                        .sp_Get_Production_Assignable_Users_Dig,
+                    parameters,
+                    cancellationToken);
+
+            return result.ToList();
+        }
+
+        public async Task<AssignProductionResponseDto> AssignProductionAsync(
+            int productionId,
+            int clientId,
+            int assignedToUserId,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken)
+        {
+            var parameters = new DynamicParameters();
+
+            parameters.Add("@OriginalProductionId", productionId);
+            parameters.Add("@ClientId", clientId);
+            parameters.Add("@AssignedToUserId", assignedToUserId);
+            parameters.Add("@ActorUserId", actorUserId);
+            parameters.Add("@RoleId", roleId);
+
+            var result = await dapperContext
+                .ExecuteStoredProcedureAsync<AssignProductionResponseDto>(
+                    StoredProcedureNames.Production.sp_Assign_Production_Dig,
+                    parameters,
+                    cancellationToken);
+
+            return result.FirstOrDefault()
+                ?? throw new InvalidOperationException(
+                    "Assignment procedure returned no result.");
         }
 
     }
