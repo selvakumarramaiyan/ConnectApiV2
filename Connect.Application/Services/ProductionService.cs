@@ -652,18 +652,6 @@ namespace Connect.Application.Services
                         "Production ID is required.",
                         HttpStatusCode.BadRequest);
 
-            if (request.ClientId is null or <= 0)
-                return ServiceResultInfo<AssignProductionResponseDto>
-                    .ErrorResult(
-                        "Client ID is required.",
-                        HttpStatusCode.BadRequest);
-
-            if (request.AssignedToUserId is null or <= 0)
-                return ServiceResultInfo<AssignProductionResponseDto>
-                    .ErrorResult(
-                        "Assign employee is required.",
-                        HttpStatusCode.BadRequest);
-
             return await ServiceExecutionHelper.ExecuteServiceCallAsync(
                 async ct => await repository.AssignProductionAsync(
                     productionId,

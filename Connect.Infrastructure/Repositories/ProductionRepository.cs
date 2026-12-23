@@ -1,4 +1,5 @@
-﻿using Connect.Application.Common.Models;
+﻿using AutoMapper;
+using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Common;
 using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
@@ -15,7 +16,7 @@ using System.Net;
 namespace Connect.Infrastructure.Repositories
 {
     public sealed class ProductionRepository(
-        DapperContext dapperContext, ConnectDBContext context,
+        DapperContext dapperContext, ConnectDBContext context, IMapper mapper,
         ILogger<ProductionRepository> logger, ICAPALogRepository capaRepository) : IProductionRepository
     {
         public async Task<PagedResponseDto<ProductionListResponseDto>> GetGridAsync(
@@ -178,10 +179,10 @@ namespace Connect.Infrastructure.Repositories
         }
 
         public async Task<ProductionDetailsResponseDto?> GetByIdAsync(
-            int productionId,
-            int actorUserId,
-            string roleId,
-            CancellationToken cancellationToken = default)
+        int productionId,
+        int actorUserId,
+        string roleId,
+        CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(GetByIdAsync);
 
@@ -206,144 +207,20 @@ namespace Connect.Infrastructure.Repositories
                     return null;
                 }
 
-                // Apply the existing Production Grid record-visibility rules.
-                var hasAccess = await CanViewProductionAsync(
-                    production.ClientId,
-                    production.Process,
-                    production.ProcessedBy,
-                    production.QcCreatedBy,
-                    production.Status,
-                    actorUserId,
-                    roleId,
-                    cancellationToken);
-
-                if (!hasAccess)
-                {
-                    logger.LogWarning(
-                        "STEP:[4] | Method: {Method} | UserId: {UserId} | ProductionId: {ProductionId} | Access denied",
-                        operationName, actorUserId, productionId);
-
-                    // Do not reveal whether an inaccessible record exists.
-                    return null;
-                }
-
-                var today = DateTime.Today;
-                var isCurrentMonth =
-                    production.ProcessedDate.HasValue &&
-                    production.ProcessedDate.Value.Year == today.Year &&
-                    production.ProcessedDate.Value.Month == today.Month;
-
-                var canEdit =
-                    roleId == "500" ||
-                    (roleId is "504" or "505" && isCurrentMonth);
-
-                var canDelete =
-                    roleId == "500" ||
-                    (roleId == "505" && isCurrentMonth);
-
-                var auditDate = production.QcCreatedDate?.Date;
-                var hasAuditPause = !string.IsNullOrWhiteSpace(
-                    production.AuditPauseComments);
-
-                var canAudit =
-                    roleId is "500" or "501" &&
-                    production.AuditStatus != "Superseded" &&
-                    (production.Status is "Completed" or "Pending for QC" ||
-                     production.AuditStatus == "Rework") &&
-                    (!hasAuditPause ||
-                     auditDate is null ||
-                     auditDate == today);
-
-                var canAssign =
-                    roleId is "500" or "501" or "502" or "504" or "505" &&
-                    production.AuditStatus != "Superseded" &&
-                    !(auditDate == today && hasAuditPause) &&
-                    (
-                        (auditDate < today && hasAuditPause) ||
-                        roleId is "500" or "504" or "505" ||
-                        (roleId is "501" or "502" &&
-                         production.Status == "Awaiting Client Response")
-                    );
-
-                var canResume =
-                    production.Status is not ("Completed" or "Pending for QC" or "Superseded") &&
-                    !string.IsNullOrWhiteSpace(production.Comments);
-
-                var response = new ProductionDetailsResponseDto
-                {
-                    ProductionId = production.ProductionId,
-                    ClientId = production.ClientId,
-                    UserId = production.UserId,
-
-                    // Production
-                    ReceivedDate = production.ReceivedDate,
-                    ProcessedDate = production.ProcessedDate,
-                    Process = production.Process,
-                    SubProcess = production.SubProcess,
-                    ActivityId = production.ActivityId,
-                    ClientName = production.EeName,
-                    Reference = production.ClientNameEmailSubject,
-                    Count = production.Count,
-                    ProcessTime = production.ProcessTime,
-                    ProcessedBy = production.ProcessedBy,
-                    Status = production.Status,
-                    PauseComments = production.Comments,
-                    PrevProdId = production.PrevProdId,
-
-                    // Additional Production Details
-                    StartTime = production.StartTime,
-                    EndTime = production.EndTime,
-                    ProcessComments = production.ProcessComments,
-
-                    // SPLI
-                    Bdm = production.Bdm,
-                    EstimatedPayroll = production.EstimatedPayroll,
-                    AgencyId = production.Agency,
-
-                    // Audit
-                    AuditDate = production.QcCreatedDate,
-                    AuditTime = production.QcTime,
-                    AuditBy = production.QcCreatedBy,
-                    AuditStatus = production.AuditStatus,
-                    AuditPauseComments = production.AuditPauseComments,
-                    AuditPrevProdId = production.AuditPrevProdId,
-
-                    // Additional Audit Details
-                    QcStart = production.QcStart,
-                    QcEnd = production.QcEnd,
-                    IssueDescription = production.IssueDescription,
-                    AuditError = production.AuditError,
-                    AuditErrorCount = production.AuditErrorCount,
-
-                    // Action permissions
-                    CanEdit = canEdit,
-                    CanDelete = canDelete,
-                    CanAudit = canAudit,
-                    CanAssign = canAssign,
-                    CanResume = canResume
-                };
+                var response = mapper.Map<ProductionDetailsResponseDto>(production);
 
                 logger.LogInformation(
-                    "STEP:[4] | Method: {Method} | UserId: {UserId} | ProductionId: {ProductionId} | ClientId: {ClientId} | Database operation completed",
-                    operationName, actorUserId, productionId, response.ClientId);
+                    "STEP:[5] | Method: {Method} | ProductionId: {ProductionId} | Production details retrieved successfully",
+                    operationName, productionId);
 
                 return response;
-            }
-            catch (OperationCanceledException)
-                when (cancellationToken.IsCancellationRequested)
-            {
-                logger.LogWarning(
-                    "Method: {Method} | UserId: {UserId} | ProductionId: {ProductionId} | Database operation cancelled",
-                    operationName, actorUserId, productionId);
-
-                throw;
             }
             catch (Exception ex)
             {
                 logger.LogError(
                     ex,
-                    "Method: {Method} | UserId: {UserId} | ProductionId: {ProductionId} | Failed to retrieve Production details",
-                    operationName, actorUserId, productionId);
+                    "STEP:[6] | Method: {Method} | ProductionId: {ProductionId} | Error retrieving production details",
+                    operationName, productionId);
 
                 throw;
             }
