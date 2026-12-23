@@ -18,7 +18,7 @@ namespace Connect.API.Controllers
         private string RoleId => User.FindFirst("role")?.Value ?? string.Empty;
 
         [HttpGet("grid")]
-        public async Task<IActionResult> GetGridAsync([FromQuery] ProductionListRequestDto request, [FromQuery, Range(1, int.MaxValue)] int page = 1, [FromQuery, Range(1, 100)] int pageSize = 50, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetGridAsync([FromQuery] ProductionListRequestDto request, [FromQuery, Range(1, int.MaxValue)] int page = 1, [FromQuery, Range(1, 200)] int pageSize = 50, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(GetGridAsync);
 
@@ -396,6 +396,34 @@ namespace Connect.API.Controllers
                 ActorUserId,
                 RoleId,
                 "QCProcessedBy",
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpGet("assignable-users")]
+        public async Task<IActionResult> GetAssignableUsers(
+            CancellationToken cancellationToken)
+        {
+            var result = await productionService.GetAssignableUsersAsync(
+                ActorUserId,
+                RoleId,
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpPost("{productionId:int}/assign")]
+        public async Task<IActionResult> AssignProduction(
+            [FromRoute] int productionId,
+            [FromBody] AssignProductionRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            var result = await productionService.AssignProductionAsync(
+                productionId,
+                request,
+                ActorUserId,
+                RoleId,
                 cancellationToken);
 
             return result.ToActionResult();

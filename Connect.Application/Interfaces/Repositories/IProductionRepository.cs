@@ -31,5 +31,18 @@ namespace Connect.Application.Interfaces.Repositories
                 string dropdownType,
                 CancellationToken cancellationToken);
 
+        Task<List<DropdownItemDto>> GetAssignableUsersAsync(
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken);
+
+        Task<AssignProductionResponseDto> AssignProductionAsync(
+            int productionId,
+            int clientId,
+            int assignedToUserId,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken);
+
     }
 }

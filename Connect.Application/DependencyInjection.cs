@@ -20,6 +20,7 @@ namespace Connect.Application
                 cfg.AddProfile<MiscellaneousMasterProfile>();
                 cfg.AddProfile<ClientProcessManagerProfile>();
                 cfg.AddProfile<UserClientAssignProfile>();
+                cfg.AddProfile<ProductionProfile>();
             });
 
             // Scrutor - Automatic Services Registration
