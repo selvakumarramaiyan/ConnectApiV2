@@ -1,6 +1,6 @@
 ﻿namespace Connect.Application.DTOs.Requests.LearnHub
 {
-    public class SaveLmsTrainingModuleRequestDto
+    public class TechnicalSkillsModuleRequestDto
     {
         public int VId { get; set; }
         public int ProcessTraining { get; set; }

@@ -7,14 +7,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Connect.Infrastructure.Repositories.LearnHub
 {
-    public class LmsTrainingModuleRepository(ConnectDBContext context,
-        ILogger<LmsTrainingModuleRepository> logger) : ILmsTrainingModuleRepository
+    public class TechnicalSkillsModuleRepository(ConnectDBContext context,
+        ILogger<TechnicalSkillsModuleRepository> logger) : ITechnicalSkillsModuleRepository
     {
-        public async Task<List<LmsTrainingModuleResponseDto>> GetAllAsync(int? processId = null, CancellationToken cancellationToken = default)
+        public async Task<List<TechnicalSkillsModuleResponseDto>> GetAllAsync(int? processId = null, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetAllAsync | ProcessId: {ProcessId}", processId);
 
-            var query = context.LmsMenuListMasters.AsNoTracking()
+            var query = context.TechnicalSkillsMenuListMasters.AsNoTracking()
                 .Where(x => x.ProcessTraining != null && x.ModuleId == 0 &&
                     (x.VFlag == 0 || x.VFlag == null) &&
                     (x.Path == null || x.Path != "") && x.Active != null && x.Active != 0);
@@ -24,12 +24,12 @@ namespace Connect.Infrastructure.Repositories.LearnHub
 
             var modules = await query
                 .OrderBy(x => x.Training)
-                .Select(x => new LmsTrainingModuleResponseDto
+                .Select(x => new TechnicalSkillsModuleResponseDto
                 {
                     VId = x.VId,
                     Training = x.Training ?? string.Empty,
                     ProcessTraining = x.ProcessTraining!.Value,
-                    ProcessName = context.LmsMenuListMasters
+                    ProcessName = context.TechnicalSkillsMenuListMasters
                         .Where(p => p.VId == x.ProcessTraining && p.ProcessTraining == null &&
                             p.Path == null && p.ParentId == null)
                         .Select(p => p.Training)
@@ -41,19 +41,19 @@ namespace Connect.Infrastructure.Repositories.LearnHub
             return modules;
         }
 
-        public async Task<LmsTrainingModuleResponseDto?> GetByIdAsync(int vId, CancellationToken cancellationToken = default)
+        public async Task<TechnicalSkillsModuleResponseDto?> GetByIdAsync(int vId, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetByIdAsync | VId: {VId}", vId);
 
-            var module = await context.LmsMenuListMasters.AsNoTracking()
+            var module = await context.TechnicalSkillsMenuListMasters.AsNoTracking()
                 .Where(x => x.VId == vId && x.ProcessTraining != null &&
                     x.ModuleId == 0 && (x.VFlag == 0 || x.VFlag == null))
-                .Select(x => new LmsTrainingModuleResponseDto
+                .Select(x => new TechnicalSkillsModuleResponseDto
                 {
                     VId = x.VId,
                     Training = x.Training ?? string.Empty,
                     ProcessTraining = x.ProcessTraining!.Value,
-                    ProcessName = context.LmsMenuListMasters
+                    ProcessName = context.TechnicalSkillsMenuListMasters
                         .Where(p => p.VId == x.ProcessTraining && p.ProcessTraining == null &&
                             p.Path == null && p.ParentId == null)
                         .Select(p => p.Training)
@@ -65,11 +65,11 @@ namespace Connect.Infrastructure.Repositories.LearnHub
             return module;
         }
 
-        public async Task<LmsTrainingModuleResponseDto> AddAsync(int processId, string training, CancellationToken cancellationToken = default)
+        public async Task<TechnicalSkillsModuleResponseDto> AddAsync(int processId, string training, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | AddAsync | ProcessId: {ProcessId}", processId);
 
-            var module = new LmsMenuListMaster
+            var module = new TechnicalSkillsMenuListMaster
             {
                 Training = training,
                 ProcessTraining = processId,
@@ -86,7 +86,7 @@ namespace Connect.Infrastructure.Repositories.LearnHub
                 IsCompleted = 0
             };
 
-            await context.LmsMenuListMasters.AddAsync(module, cancellationToken);
+            await context.TechnicalSkillsMenuListMasters.AddAsync(module, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
 
             logger.LogInformation("STEP:[2] | AddAsync | Created VId: {VId}", module.VId);
@@ -94,12 +94,12 @@ namespace Connect.Infrastructure.Repositories.LearnHub
             return (await GetByIdAsync(module.VId, cancellationToken))!;
         }
 
-        public async Task<LmsTrainingModuleResponseDto?> UpdateAsync(int vId, int processId, string training,
+        public async Task<TechnicalSkillsModuleResponseDto?> UpdateAsync(int vId, int processId, string training,
             CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | UpdateAsync | VId: {VId}, ProcessId: {ProcessId}", vId, processId);
 
-            var module = await context.LmsMenuListMasters.FirstOrDefaultAsync(x =>
+            var module = await context.TechnicalSkillsMenuListMasters.FirstOrDefaultAsync(x =>
                 x.VId == vId && x.ProcessTraining != null && x.ModuleId == 0 &&
                 (x.VFlag == 0 || x.VFlag == null) && x.Active != null && x.Active != 0, cancellationToken);
 
@@ -119,7 +119,7 @@ namespace Connect.Infrastructure.Repositories.LearnHub
         {
             logger.LogInformation("STEP:[1] | DeleteAsync | VId: {VId}", vId);
 
-            var module = await context.LmsMenuListMasters.FirstOrDefaultAsync(x =>
+            var module = await context.TechnicalSkillsMenuListMasters.FirstOrDefaultAsync(x =>
                 x.VId == vId && x.ProcessTraining != null && x.ModuleId == 0 &&
                 (x.VFlag == 0 || x.VFlag == null), cancellationToken);
 
