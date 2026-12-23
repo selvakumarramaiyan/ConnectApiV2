@@ -72,6 +72,7 @@
         public static class Reports
         {
             public const string sp_Consolidated_Report_Dig = "[Conn].[sp_Consolidated_Report_Dig]";
+            public const string SP_Consolidated_Report_In_SPLI = "[Conn].[sp_Consolidated_Report_In_SPLI]";
         }
 
         public static class SoftSkills

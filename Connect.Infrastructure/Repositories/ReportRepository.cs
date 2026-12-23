@@ -73,6 +73,81 @@ namespace Connect.Infrastructure.Repositories
                 throw;
             }
         }
+        public async Task<DbDataReader?> OpenSpliConsolidatedReportAsync(ConsolidatedSpliReportRequestDto request,CancellationToken cancellationToken)
+        {
+            logger.LogInformation(
+                "STEP:[1] | {MethodName} |  FromDate: {FromDate}, ToDate: {ToDate}",
+                nameof(OpenSpliConsolidatedReportAsync),               
+                request.FromDate,
+                request.ToDate);
+
+            var connection = (SqlConnection)dapperContext.CreateConnection();
+
+            try
+            {
+                await connection.OpenAsync(cancellationToken);
+
+                var parameters = new DynamicParameters();
+
+                parameters.Add(
+                    "@FromDate",
+                    request.FromDate!.Value,
+                    DbType.DateTime);
+
+                parameters.Add(
+                    "@ToDate",
+                    request.ToDate!.Value,
+                    DbType.DateTime);
+
+                // SPLI Client ID
+                parameters.Add(
+                    "@ClientID",
+                    "6",
+                    DbType.String,
+                    size: -1);
+
+                //------------------------------------------------------------------
+                // 3. EXECUTE STORED PROCEDURE
+                //------------------------------------------------------------------
+
+                var command = new CommandDefinition(
+                    commandText: StoredProcedureNames.Reports
+                        .SP_Consolidated_Report_In_SPLI,
+                    parameters: parameters,
+                    commandType: CommandType.StoredProcedure,
+                    commandTimeout: 600,
+                    cancellationToken: cancellationToken);
+
+                var reader = await connection.ExecuteReaderAsync(command);
+
+                //------------------------------------------------------------------
+                // 4. CHECK DATA AVAILABILITY
+                //------------------------------------------------------------------
+
+                if (!await reader.ReadAsync(cancellationToken))
+                {
+                    logger.LogWarning(
+                        "STEP:[3] | {MethodName} | No data found.",
+                        nameof(OpenSpliConsolidatedReportAsync));
+
+                    await reader.DisposeAsync();
+                    await connection.DisposeAsync();
+
+                    return null;
+                }
+
+                logger.LogInformation(
+                    "STEP:[4] | {MethodName} | Reader opened successfully.",
+                    nameof(OpenSpliConsolidatedReportAsync));
+
+                return reader;
+            }
+            catch
+            {
+                await connection.DisposeAsync();
+                throw;
+            }
+        }
 
         private static object ToCsvOrDbNull(List<int>? ids) =>
             ids is { Count: > 0 }

@@ -14,7 +14,7 @@ namespace Connect.Application.ReportService;
 
 public sealed class ReportService(IReportRepository repository, ILogger<ReportService> logger) : IReportService
 {  
-   public Task<ServiceResultInfo<ConsolidatedReportStreamDto?>> GetConsolidatedReportAsync(ConsolidatedReportRequestDto request, int actorUserId, string actorRoleId, CancellationToken cancellationToken)
+    public Task<ServiceResultInfo<ConsolidatedReportStreamDto?>> GetConsolidatedReportAsync(ConsolidatedReportRequestDto request, int actorUserId, string actorRoleId, CancellationToken cancellationToken)
         {
             return ServiceExecutionHelper.ExecuteServiceCallAsync<ConsolidatedReportStreamDto?>(
                 async ct =>
@@ -34,7 +34,36 @@ public sealed class ReportService(IReportRepository repository, ILogger<ReportSe
                 new { request.FromDate, request.ToDate },
                 cancellationToken);
         }
-    
+    public Task<ServiceResultInfo<ConsolidatedReportStreamDto?>>GetSpliConsolidatedReportAsync(ConsolidatedSpliReportRequestDto request,CancellationToken cancellationToken)
+    {
+        return ServiceExecutionHelper.ExecuteServiceCallAsync<ConsolidatedReportStreamDto?>(
+            async ct =>
+            {
+                var reader = await repository.OpenSpliConsolidatedReportAsync(
+                    request,
+                    ct);
+
+                if (reader is null)
+                    return null;
+
+                var fileName =
+                    $"SPLI_Consolidated_Report_{request.FromDate!.Value:yyyyMMdd}_to_{request.ToDate!.Value:yyyyMMdd}.csv";
+
+                return new ConsolidatedReportStreamDto(reader, fileName);
+            },
+            data => data is null
+                ? ServiceResultInfo<ConsolidatedReportStreamDto?>.ErrorResult(
+                    "No data found.",
+                    HttpStatusCode.NotFound)
+                : ServiceResultInfo<ConsolidatedReportStreamDto?>.SuccessResult(
+                    "SPLI Consolidated Report ready.",
+                    data),
+            logger,
+            nameof(GetSpliConsolidatedReportAsync),
+            new { request.FromDate, request.ToDate },
+            cancellationToken);
+    }
+
 }
 
 // Holds the open reader (already on the first row) and the download file name

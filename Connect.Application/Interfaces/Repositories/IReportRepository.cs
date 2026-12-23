@@ -8,8 +8,10 @@ namespace Connect.Application.Interfaces.Repositories
 {
     public interface IReportRepository
     {
-        // IReportRepository.cs: no custom type
+        
         Task<DbDataReader?> OpenConsolidatedReportAsync(ConsolidatedReportRequestDto request, int loggedInUserId, string loggedInUserRole, CancellationToken cancellationToken);
+        Task<DbDataReader?> OpenSpliConsolidatedReportAsync(ConsolidatedSpliReportRequestDto request, CancellationToken cancellationToken);
+
     }
-   
+
 }
