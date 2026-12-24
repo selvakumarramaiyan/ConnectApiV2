@@ -39,28 +39,6 @@ namespace Connect.API.Controllers
 
             return new CsvStreamResult(result.Data);
         }
-        [HttpPost("spli-consolidated")]
-        public async Task<IActionResult> GetSpliConsolidatedReport([FromBody] ConsolidatedSpliReportRequestDto request,CancellationToken cancellationToken)
-        {
-            logger.LogInformation(
-                "STEP:[1] | {MethodName} | FromDate: {FromDate}, ToDate: {ToDate}",
-                nameof(GetSpliConsolidatedReport),
-                request.FromDate,
-                request.ToDate);
-
-            var result = await reportService.GetSpliConsolidatedReportAsync(
-                request,
-                cancellationToken);
-
-            if (result.StatusCode != HttpStatusCode.OK || result.Data is null)
-                return StatusCode((int)result.StatusCode, result);
-
-            logger.LogInformation(
-                "STEP:[2] | {MethodName} | CSV streaming started.",
-                nameof(GetSpliConsolidatedReport));
-
-            return new CsvStreamResult(result.Data);
-        }
-
+     
     }
 }
