@@ -10,6 +10,7 @@ namespace Connect.Application.Interfaces.Repositories
         Task<bool> ExistsByNameAsync(string roleName, int? excludeId, CancellationToken cancellationToken = default);
         Task<PagedResponseDto<RoleTypeResponseDto>> GetGridAsync(int page, int pageSize, string? search,
             string? sortBy, string? sortDirection, bool? active = true, CancellationToken cancellationToken = default);
+        Task<List<RoleTypeResponseDto>> GetAllAsync(bool includeInactive, CancellationToken cancellationToken = default);
         Task<RoleTypeResponseDto?> GetByIdAsync(int roleId, CancellationToken cancellationToken = default);
     }
 }

@@ -13,6 +13,9 @@ namespace Connect.Application.Interfaces.Services
             int pageSize = 10,string? search = null, string? sortBy = "RoleName", string? sortDirection = "asc",
             bool? active = true, CancellationToken cancellationToken = default);
 
+        Task<ServiceResultInfo<List<RoleTypeResponseDto>>> GetAllAsync(bool includeInactive = false,
+            CancellationToken cancellationToken = default);
+
         Task<ServiceResultInfo<RoleTypeResponseDto>> GetByIdAsync(int roleId,
             CancellationToken cancellationToken = default);
 
