@@ -992,5 +992,66 @@ namespace Connect.Infrastructure.Repositories
                     "Assignment procedure returned no result.");
         }
 
+
+        public async Task<DeleteProductionResponseDto> DeleteProductionAsync(
+            int productionId,
+            int clientId,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken)
+        {
+            const string operationName = nameof(DeleteProductionAsync);
+
+            logger.LogInformation(
+                "STEP:[3] | Method: {Method} | ProductionId: {ProductionId} | ClientId: {ClientId} | ActorUserId: {ActorUserId} | RoleId: {RoleId} | Database operation started",
+                operationName,
+                productionId,
+                clientId,
+                actorUserId,
+                roleId);
+
+            var parameters = new DynamicParameters();
+
+            parameters.Add("@ProductionId", productionId, DbType.Int32);
+            parameters.Add("@ClientId", clientId, DbType.Int32);
+            parameters.Add("@ActorUserId", actorUserId, DbType.Int32);
+            parameters.Add("@RoleId", roleId, DbType.String, size: 20);
+
+            var result = await dapperContext
+                .ExecuteStoredProcedureAsync<DeleteProductionResponseDto>(
+                    StoredProcedureNames.Production.sp_Delete_Production_Dig,
+                    parameters,
+                    cancellationToken);
+
+            var response = result.FirstOrDefault()
+                ?? throw new InvalidOperationException(
+                    "Delete Production procedure returned no result.");
+
+            logger.LogInformation(
+                "STEP:[3] | Method: {Method} | ProductionId: {ProductionId} | Database operation completed",
+                operationName,
+                productionId);
+
+            return response;
+        }
+
+        public async Task<List<ProcessHierarchyResponseDto>> GetProcessHierarchyAsync(
+            int clientId,
+            CancellationToken cancellationToken)
+        {
+            var parameters = new DynamicParameters();
+
+            parameters.Add("@ClientId", clientId, DbType.Int32);
+
+            var result = await dapperContext
+                .ExecuteStoredProcedureAsync<ProcessHierarchyResponseDto>(
+                    StoredProcedureNames.Production
+                        .sp_Get_Production_ProcessHierarchy_Dig,
+                    parameters,
+                    cancellationToken);
+
+            return result.ToList();
+        }
+
     }
 }

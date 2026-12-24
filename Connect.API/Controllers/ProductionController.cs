@@ -429,5 +429,51 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
+        [HttpDelete("{productionId:int:min(1)}")]
+        public async Task<IActionResult> DeleteProduction(
+            [FromRoute] int productionId,
+            [FromQuery] DeleteProductionRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            var result = await productionService.DeleteProductionAsync(
+                productionId,
+                request,
+                ActorUserId,
+                RoleId,
+                cancellationToken);
+
+            return result.ToActionResult();
+        }
+
+        [HttpGet("process-hierarchy/download")]
+        public async Task<IActionResult> DownloadProcessHierarchy(
+           [FromQuery] ProcessHierarchyRequestDto request,
+           CancellationToken cancellationToken)
+        {
+            var result = await productionService.DownloadProcessHierarchyAsync(
+                request.ClientId!.Value,
+                ActorUserId,
+                cancellationToken);
+
+            if (result is null)
+                return NotFound("No Process Hierarchy records found.");
+
+            return File(result.Content, result.ContentType, result.FileName);
+        }
+
+        [HttpGet("missing-production-template/download")]
+        public async Task<IActionResult> DownloadMissingProductionTemplate(
+            CancellationToken cancellationToken)
+        {
+            var result = await productionService.DownloadMissingProductionTemplateAsync(
+                ActorUserId,
+                cancellationToken);
+
+            if (result is null)
+                return NotFound("Missing Production template file not found.");
+
+            return File(result.Content, result.ContentType, result.FileName);
+        }
+
     }
 }

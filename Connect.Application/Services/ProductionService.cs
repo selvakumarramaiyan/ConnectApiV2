@@ -5,12 +5,15 @@ using Connect.Application.DTOs.Requests;
 using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Repositories;
 using Connect.Application.Interfaces.Services;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Net;
+using ClosedXML.Excel;
+using Microsoft.Data.SqlClient;
 
 namespace Connect.Application.Services
 {
-    public sealed class ProductionService(IProductionRepository repository, ILogger<ProductionService> logger) : IProductionService
+    public sealed class ProductionService(IProductionRepository repository, ILogger<ProductionService> logger, IConfiguration configuration) : IProductionService
     {
         public async Task<ServiceResultInfo<PagedResponseDto<ProductionListResponseDto>>> GetGridAsync(ProductionListRequestDto request, int actorUserId, string roleId, int page, int pageSize, CancellationToken cancellationToken = default)
         {
@@ -674,6 +677,160 @@ namespace Connect.Application.Services
                     AssignedToUserId = request.AssignedToUserId
                 },
                 cancellationToken);
+        }
+
+        public async Task<ServiceResultInfo<DeleteProductionResponseDto>> DeleteProductionAsync(
+                int productionId,
+                DeleteProductionRequestDto request,
+                int actorUserId,
+                string roleId,
+                CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                    ct => repository.DeleteProductionAsync(
+                        productionId,
+                        request.ClientId!.Value,
+                        actorUserId,
+                        roleId,
+                        ct),
+                    result => ServiceResultInfo<DeleteProductionResponseDto>
+                        .SuccessResult(
+                            "Production deleted successfully.",
+                            result),
+                    logger,
+                    nameof(DeleteProductionAsync),
+                    new { productionId, request.ClientId, actorUserId },
+                    cancellationToken);
+            }
+            catch (SqlException ex) when (ex.Number == 51004)
+            {
+                return ServiceResultInfo<DeleteProductionResponseDto>
+                    .ErrorResult(
+                        "Managers can delete only current-month records.",
+                        HttpStatusCode.Forbidden);
+            }
+        }
+
+        public async Task<DownloadFileModel?> DownloadProcessHierarchyAsync(
+            int clientId,
+            int actorUserId,
+            CancellationToken cancellationToken)
+        {
+            if (actorUserId is not (1 or 788 or 767 or 863 or 1280))
+                throw new UnauthorizedAccessException(
+                    "You do not have permission to download the Process Hierarchy report.");
+
+            const string contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            var records = await repository.GetProcessHierarchyAsync(
+                clientId,
+                cancellationToken);
+
+            if (records.Count == 0)
+                return null;
+
+            using var workbook = new XLWorkbook();
+
+            var worksheet = workbook.Worksheets.Add("Process Hierarchy");
+
+            var headers = new[]
+            {
+                "Client_Name",
+                "Process_ID",
+                "Process_Name",
+                "Subprocess_ID",
+                "Subprocess_Name",
+                "Activity_ID",
+                "Activity_Name"
+            };
+
+            for (var column = 0; column < headers.Length; column++)
+                worksheet.Cell(1, column + 1).Value = headers[column];
+
+            for (var index = 0; index < records.Count; index++)
+            {
+                var item = records[index];
+                var row = index + 2;
+
+                worksheet.Cell(row, 1).Value = item.Client_Name;
+                worksheet.Cell(row, 2).Value = item.Process_ID;
+                worksheet.Cell(row, 3).Value = item.Process_Name;
+                worksheet.Cell(row, 4).Value = item.Subprocess_ID;
+                worksheet.Cell(row, 5).Value = item.Subprocess_Name;
+                worksheet.Cell(row, 6).Value = item.Activity_ID;
+                worksheet.Cell(row, 7).Value = item.Activity_Name;
+            }
+
+            var headerRange = worksheet.Range(1, 1, 1, headers.Length);
+
+            headerRange.Style.Font.Bold = true;
+            headerRange.Style.Fill.BackgroundColor =
+                XLColor.FromHtml("#FFC000");
+
+            worksheet.SheetView.FreezeRows(1);
+            worksheet.Columns().AdjustToContents();
+
+            using var stream = new MemoryStream();
+
+            workbook.SaveAs(stream);
+
+            var clientName = records[0].Client_Name ?? "Client";
+
+            foreach (var invalidCharacter in Path.GetInvalidFileNameChars())
+                clientName = clientName.Replace(invalidCharacter, '_');
+
+            clientName = clientName.Replace(",", "").Trim();
+
+            var fileName =
+                $"{clientName} - Process Hierarchy Report.xlsx";
+
+            return new DownloadFileModel(
+                stream.ToArray(),
+                fileName,
+                contentType);
+        }
+
+        public async Task<DownloadFileModel?> DownloadMissingProductionTemplateAsync(
+            int actorUserId,
+            CancellationToken cancellationToken)
+        {
+            if (actorUserId is not (1 or 788 or 767))
+                throw new UnauthorizedAccessException(
+                    "You do not have permission to download the Missing Production template.");
+
+            const string fileName = "Template For Missing Production Upload.xlsx";
+
+            const string contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            var rootPath = configuration["FileStorage:RootPath"];
+
+            var templateFolder = configuration["FileStorage:TemplateForMissingProductionUpload"];
+
+            if (string.IsNullOrWhiteSpace(rootPath) ||
+                string.IsNullOrWhiteSpace(templateFolder))
+            {
+                throw new InvalidOperationException(
+                    "Missing Production template storage is not configured.");
+            }
+
+            var filePath = Path.Combine(
+                rootPath,
+                templateFolder,
+                fileName);
+
+            if (!System.IO.File.Exists(filePath))
+                return null;
+
+            var fileBytes = await System.IO.File.ReadAllBytesAsync(
+                filePath,
+                cancellationToken);
+
+            return new DownloadFileModel(
+                fileBytes,
+                fileName,
+                contentType);
         }
 
     }
