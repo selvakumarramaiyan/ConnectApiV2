@@ -7,9 +7,9 @@ namespace Connect.API.Controllers
 {
     [Route("api/dashboard")]
     [ApiController]
-    [Authorize(Roles = "500")]
     public class DashboardController(IDashboardService dashboardService, ILogger<DashboardController> logger) : ControllerBase
     {
+        [Authorize(Roles = "500")]
         [HttpGet("grid")]
         public async Task<IActionResult> GetGridAsync([FromQuery] int clientId, [FromQuery] int year, [FromQuery] int page = 1, 
             [FromQuery] int pageSize = 50, [FromQuery] string? search = null, [FromQuery] string? sortBy = "MonthId", 
