@@ -99,5 +99,10 @@
         {
             public const string sp_Get_EmployeeMonitorProductionReport_Dig = "[PConn].[sp_Get_EmployeeMonitorProductionReport_Dig]";
         }
+
+        public static class Dashboard
+        {
+            public const string sp_Get_Hours_Availability_Dig = "[PConn].[sp_Get_Hours_Availability_Dig]";
+        }
     }
 }
