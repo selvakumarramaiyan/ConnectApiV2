@@ -78,6 +78,15 @@
             public const string sp_Consolidated_Report_Dig = "[Conn].[sp_Consolidated_Report_Dig]";
         }
 
+        public static class TechnicalSkills
+        {
+            public const string sp_GetTechnicalSkillsTrainingGrid_Dig = "[LHub].[sp_GetTechnicalSkillsTrainingGrid_Dig]";
+            public const string sp_GetTechnicalSkillsSubmoduleGrid_Dig = "[LHub].[sp_GetTechnicalSkillsSubmoduleGrid_Dig]";
+            public const string sp_SaveTechnicalSkillsSubmodule_Dig = "[LHub].[sp_SaveTechnicalSkillsSubmodule_Dig]";
+            public const string sp_GetTechnicalSkillsCourseGrid_Dig = "[LHub].[sp_GetTechnicalSkillsCourseGrid_Dig]";
+            public const string sp_CreateTechnicalSkillsCourse_Dig = "[LHub].[sp_CreateTechnicalSkillsCourse_Dig]";
+        }
+
         public static class SoftSkills
         {
             public const string sp_Save_TDS_Module_Dig = "LHub.sp_Save_TDS_Module_Dig";

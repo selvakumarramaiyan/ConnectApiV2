@@ -1,6 +1,6 @@
 ﻿namespace Connect.Domain.Entities.LearnHub
 {
-    public class LmsMenuListMaster
+    public class TechnicalSkillsMenuListMaster
     {
         public int VId { get; set; }
         public string? Training { get; set; }
