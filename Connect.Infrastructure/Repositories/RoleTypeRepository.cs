@@ -154,6 +154,19 @@ namespace Connect.Infrastructure.Repositories
             }
         }
 
+        public Task<List<RoleTypeResponseDto>> GetAllAsync(bool includeInactive, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | GetAllAsync | IncludeInactive: {IncludeInactive}", includeInactive);
+
+            return context.RoleTypes
+                .AsNoTracking()
+                .Where(x => includeInactive || x.Active == 1)
+                .OrderBy(x => x.RoleName)
+                .ThenBy(x => x.RoleId)
+                .ProjectTo<RoleTypeResponseDto>(mapper.ConfigurationProvider)
+                .ToListAsync(cancellationToken);
+        }
+
         public Task<RoleTypeResponseDto?> GetByIdAsync(int roleId, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetByIdAsync | RoleId: {RoleId}", roleId);
