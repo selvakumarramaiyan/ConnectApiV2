@@ -1,11 +1,11 @@
 using Connect.Application.DTOs.Requests.LearnHub;
+using Connect.Application.DTOs.Responses;
 using Connect.Application.DTOs.Responses.LearnHub;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Domain.Entities.LearnHub;
 using Connect.Infrastructure.Data;
 using Connect.Infrastructure.StoredProcedures;
 using Dapper;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
@@ -22,10 +22,43 @@ public sealed class TechnicalSkillsCourseRepository(
     DapperContext dapperContext,
     ILogger<TechnicalSkillsCourseRepository> logger) : ITechnicalSkillsCourseRepository
 {
-    private const int SuperAdmin = 500;
-    private const int LmsAdmin = 507;
-    private const int AccessDeniedError = 51300;
-    private const string AccessDenied = "Course management access required.";
+    public async Task<PagedResponseDto<TechnicalSkillsCourseResponseDto>> GetGridAsync(
+        TechnicalSkillsCourseGridRequestDto request,
+        int actorUserId,
+        int roleId,
+        CancellationToken cancellationToken)
+    {
+        var traceId = Activity.Current?.TraceId.ToString();
+        logger.LogInformation(
+            "STEP:[3] | GetGridAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | RoleId: {RoleId} | Page: {Page} | PageSize: {PageSize}",
+            actorUserId, traceId, roleId, request.Page, request.PageSize);
+
+        var parameters = new DynamicParameters();
+        parameters.Add("@LoggedInUserId", actorUserId, DbType.Int32);
+        parameters.Add("@RoleId", roleId, DbType.Int32);
+        parameters.Add("@Page", request.Page, DbType.Int32);
+        parameters.Add("@PageSize", request.PageSize, DbType.Int32);
+        parameters.Add("@Search", request.Search, DbType.String);
+        parameters.Add("@SortBy", request.SortBy, DbType.String);
+        parameters.Add("@SortDirection", request.SortDirection, DbType.String);
+        parameters.Add("@Active", request.Active, DbType.Boolean);
+        parameters.Add("@CourseStatus", request.CourseStatus, DbType.Int32);
+        parameters.Add("@ProcessId", request.ProcessId, DbType.Int32);
+        parameters.Add("@ModuleVId", request.ModuleVId, DbType.Int32);
+        parameters.Add("@SubmoduleVId", request.SubmoduleVId, DbType.Int32);
+
+        using var grid = await dapperContext.ExecuteStoredProcedureMultipleAsync(
+            StoredProcedureNames.TechnicalSkills.sp_GetTechnicalSkillsCourseGrid_Dig,
+            parameters, cancellationToken);
+
+        var page = await TechnicalSkillsTrainingGridRepository.ReadGridAsync<TechnicalSkillsCourseResponseDto>(
+            grid, request.Page, request.PageSize);
+
+        logger.LogInformation(
+            "STEP:[4] | GetGridAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | Total: {Total}",
+            actorUserId, traceId, page.TotalCount);
+        return page;
+    }
 
     private IQueryable<TechnicalSkillsMenuListMaster> Courses(int vId) =>
         context.TechnicalSkillsMenuListMasters.Where(c => c.VId == vId &&
@@ -34,7 +67,9 @@ public sealed class TechnicalSkillsCourseRepository(
     public async Task<TechnicalSkillsCourseDetailsResponseDto?> GetByIdAsync(
         int vId, int actorUserId, int roleId, CancellationToken cancellationToken)
     {
-        BeginOperation(nameof(GetByIdAsync), actorUserId, roleId, vId);
+        logger.LogInformation(
+            "STEP:[3] | GetByIdAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId}",
+            actorUserId, Activity.Current?.TraceId.ToString(), vId);
         var menus = context.TechnicalSkillsMenuListMasters.AsNoTracking();
         var submodules = menus.Where(s => s.ModuleId != null && s.ModuleId != 0 &&
             s.OrderId == 0 && s.Path == null);
@@ -65,88 +100,62 @@ public sealed class TechnicalSkillsCourseRepository(
                 ModuleName = m == null ? string.Empty : m.Training ?? string.Empty,
                 SubmoduleVId = s == null ? (int?)null : s.VId,
                 SubmoduleName = s == null ? string.Empty : s.Training ?? string.Empty,
-                VideoId = c.VideoId == null ? null : c.VideoId.TrimEnd(),
+                VideoId = c.VideoId == null ? null : c.VideoId!.TrimEnd(),
                 Description = c.Description,
                 OrderId = c.OrderId ?? 0,
                 Active = c.Active ?? 0
             };
 
         var result = await query.SingleOrDefaultAsync(cancellationToken);
-        EndOperation(nameof(GetByIdAsync), actorUserId, vId, result != null);
+        logger.LogInformation(
+            "STEP:[4] | GetByIdAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId} | Matched: {Matched}",
+            actorUserId, Activity.Current?.TraceId.ToString(), vId, result != null);
         return result;
     }
 
     public async Task<int> CreateAsync(TechnicalSkillsCourseRequestDto request,
         int actorUserId, int roleId, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-        BeginOperation(nameof(CreateAsync), actorUserId, roleId, null, request.ProcessId);
+        logger.LogInformation(
+            "STEP:[3] | CreateAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | ProcessId: {ProcessId}",
+            actorUserId, Activity.Current?.TraceId.ToString(), request.ProcessId);
+
         var parameters = new DynamicParameters();
-        parameters.Add("@LoggedInUserId", actorUserId, DbType.Int32);
-        parameters.Add("@RoleId", roleId, DbType.Int32);
-        parameters.Add("@Training", request.Training, DbType.String);
-        parameters.Add("@ProcessId", request.ProcessId, DbType.Int32);
-        parameters.Add("@VideoId", request.VideoId, DbType.String);
-        parameters.Add("@ModuleVId", request.ModuleVId, DbType.Int32);
-        parameters.Add("@SubmoduleVId", request.SubmoduleVId, DbType.Int32);
+        parameters.Add("@LoggedInUserId", actorUserId);
+        parameters.Add("@RoleId", roleId);
+        parameters.Add("@Training", request.Training);
+        parameters.Add("@ProcessId", request.ProcessId);
+        parameters.Add("@VideoId", request.VideoId);
+        parameters.Add("@ModuleVId", request.ModuleVId);
+        parameters.Add("@SubmoduleVId", request.SubmoduleVId);
         parameters.Add("@Description", request.Description, DbType.String, size: -1);
-        parameters.Add("@IsFirstVideo", request.IsFirstVideo, DbType.Boolean);
+        parameters.Add("@IsFirstVideo", request.IsFirstVideo);
+        // The deployed course procedure returns its ID through an output parameter.
         parameters.Add("@ResultVId", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-        try
-        {
-            await dapperContext.ExecuteStoredProcedureNonQueryAsync(
-                StoredProcedureNames.TechnicalSkills.sp_CreateTechnicalSkillsCourse_Dig,
-                parameters, cancellationToken);
-        }
-        catch (SqlException ex) when (ex.Number == AccessDeniedError)
-        {
-            EndOperation(nameof(CreateAsync), actorUserId, null, false);
-            throw new UnauthorizedAccessException(AccessDenied, ex);
-        }
-        catch (SqlException ex) when (ex.Number is >= 51301 and <= 51303)
-        {
-            EndOperation(nameof(CreateAsync), actorUserId, null, false);
+        await dapperContext.ExecuteStoredProcedureNonQueryAsync(
+            StoredProcedureNames.TechnicalSkills.sp_CreateTechnicalSkillsCourse_Dig,
+            parameters, cancellationToken);
 
-            throw new System.ComponentModel.DataAnnotations.ValidationException(
-                "Check the course title, video ID, hierarchy and description.", ex);
-        }
-        catch (SqlException ex) when (ex.Number is >= 51304 and <= 51306)
-        {
-            EndOperation(nameof(CreateAsync), actorUserId, null, false);
-
-            throw new System.Collections.Generic.KeyNotFoundException(
-                "Active course parent not found.", ex);
-        }
-
-        var id = parameters.Get<int?>("@ResultVId");
-        EndOperation(nameof(CreateAsync), actorUserId, id, id is > 0);
-        if (id is not > 0)
-            throw new InvalidOperationException("The procedure did not return a valid course ID.");
-        return id.Value;
+        var id = parameters.Get<int>("@ResultVId");
+        logger.LogInformation(
+            "STEP:[4] | CreateAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId}",
+            actorUserId, Activity.Current?.TraceId.ToString(), id);
+        return id;
     }
 
     public async Task<bool> DeleteAsync(int vId, int actorUserId, int roleId,
         CancellationToken cancellationToken)
     {
-        BeginOperation(nameof(DeleteAsync), actorUserId, roleId, vId);
+        logger.LogInformation(
+            "STEP:[3] | DeleteAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId}",
+            actorUserId, Activity.Current?.TraceId.ToString(), vId);
         var affected = await Courses(vId).Where(c => c.Active != 0)
             .ExecuteUpdateAsync(setters => setters.SetProperty(c => c.Active, (int?)0), cancellationToken);
-        EndOperation(nameof(DeleteAsync), actorUserId, vId, affected == 1);
+        logger.LogInformation(
+            "STEP:[4] | DeleteAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId} | Matched: {Matched}",
+            actorUserId, Activity.Current?.TraceId.ToString(), vId, affected == 1);
         return affected == 1;
     }
 
-    private void BeginOperation(string method, int actorUserId, int roleId, int? vId, int? processId = null)
-    {
-        logger.LogInformation(
-            "STEP:[3] | {Method} | ActorUserId: {ActorUserId} | TraceId: {TraceId} | RoleId: {RoleId} | VId: {VId} | ProcessId: {ProcessId}",
-            method, actorUserId, Activity.Current?.TraceId.ToString(), roleId, vId, processId);
-        if (actorUserId <= 0 || roleId is not (SuperAdmin or LmsAdmin))
-            throw new UnauthorizedAccessException(AccessDenied);
-    }
-
-    private void EndOperation(string method, int actorUserId, int? vId, bool matched) =>
-        logger.LogInformation(
-            "STEP:[4] | {Method} | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId} | Matched: {Matched}",
-            method, actorUserId, Activity.Current?.TraceId.ToString(), vId, matched);
 }

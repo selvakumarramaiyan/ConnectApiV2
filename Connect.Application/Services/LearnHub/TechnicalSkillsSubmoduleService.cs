@@ -1,5 +1,7 @@
+using Connect.Application.Common.Helpers;
 using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Requests.LearnHub;
+using Connect.Application.DTOs.Responses;
 using Connect.Application.DTOs.Responses.LearnHub;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Application.Interfaces.Services.LearnHub;
@@ -14,79 +16,128 @@ public sealed class TechnicalSkillsSubmoduleService(
     ILogger<TechnicalSkillsSubmoduleService> logger)
     : ITechnicalSkillsSubmoduleService
 {
-    public Task<ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>> GetByIdAsync(
-        int vId, int actorUserId, CancellationToken cancellationToken)
-        => RunAsync<TechnicalSkillsSubmoduleResponseDto>(nameof(GetByIdAsync), actorUserId, vId, async ct =>
-        {
-            if (vId <= 0)
-                return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult("A positive submodule ID is required.");
-
-            var row = await repository.GetByIdAsync(vId, actorUserId, ct);
-            return row is null
-                ? ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult("Submodule not found.", HttpStatusCode.NotFound)
-                : ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.SuccessResult("Submodule retrieved successfully.", row);
-        }, cancellationToken);
-
-    public Task<ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>> SaveAsync(
-        TechnicalSkillsSubmoduleRequestDto request, int actorUserId, CancellationToken cancellationToken)
-        => RunAsync<TechnicalSkillsSubmoduleResponseDto>(nameof(SaveAsync), actorUserId, request?.VId, async ct =>
-        {
-            if (request is null || request.VId < 0 || request.ProcessId <= 0 || request.ModuleVId <= 0)
-                return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult("Check the submodule, process and module IDs.");
-
-            if (string.IsNullOrWhiteSpace(request.Training) || request.Training.Length > 100)
-                return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult("Enter a submodule name of up to 100 characters.");
-
-            request.Training = request.Training.Trim();
-            var create = request.VId == 0;
-            int savedId;
-            try
-            {
-                savedId = await repository.SaveAsync(request, actorUserId, ct);
-            }
-            catch (SubmoduleSaveException ex)
-            {
-                return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult(
-                    ex.Message, ex.MissingRecord ? HttpStatusCode.NotFound : HttpStatusCode.BadRequest);
-            }
-
-            var row = await repository.GetByIdAsync(savedId, actorUserId, ct);
-            if (row is null)
-                return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult(
-                    $"Submodule {savedId} was saved but could not be reloaded. Refresh the grid before retrying.",
-                    HttpStatusCode.InternalServerError);
-
-            return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.SuccessResult(
-                create ? "Submodule created successfully." : "Submodule renamed successfully.",
-                row, create ? HttpStatusCode.Created : HttpStatusCode.OK);
-        }, cancellationToken);
-
-    public Task<ServiceResultInfo<bool>> DeleteAsync(
-        int vId, int actorUserId, CancellationToken cancellationToken)
-        => RunAsync<bool>(nameof(DeleteAsync), actorUserId, vId, async ct =>
-        {
-            if (vId <= 0)
-                return ServiceResultInfo<bool>.ErrorResult("A positive submodule ID is required.");
-
-            return await repository.DeleteAsync(vId, actorUserId, ct)
-                ? ServiceResultInfo<bool>.SuccessResult("Submodule deactivated successfully.", true)
-                : ServiceResultInfo<bool>.ErrorResult("Active submodule not found.", HttpStatusCode.NotFound);
-        }, cancellationToken);
-
-    private async Task<ServiceResultInfo<T>> RunAsync<T>(
-        string method, int actorUserId, int? vId,
-        Func<CancellationToken, Task<ServiceResultInfo<T>>> operation, CancellationToken cancellationToken)
+    public async Task<ServiceResultInfo<PagedResponseDto<TechnicalSkillsSubmoduleResponseDto>>>
+        GetGridAsync(
+            TechnicalSkillsSubmoduleGridRequestDto request,
+            int actorUserId,
+            bool canManage,
+            CancellationToken cancellationToken)
     {
         var traceId = Activity.Current?.TraceId.ToString();
-        logger.LogInformation("STEP:[2] | {Method} | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId}",
-            method, actorUserId, traceId, vId);
-        cancellationToken.ThrowIfCancellationRequested();
-        var response = actorUserId <= 0
-            ? ServiceResultInfo<T>.ErrorResult("Authentication required.", HttpStatusCode.Unauthorized)
-            : await operation(cancellationToken);
-        logger.Log(response.Success ? LogLevel.Information : LogLevel.Warning,
-            "STEP:[5] | {Method} | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId} | Status: {Status}",
-            method, actorUserId, traceId, vId, (int)response.StatusCode);
-        return response;
+
+        logger.LogInformation(
+            "STEP:[2] | GetGridAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | Page: {Page} | PageSize: {PageSize} | ProcessId: {ProcessId} | ModuleVId: {ModuleVId}",
+            actorUserId, traceId, request.Page, request.PageSize,
+            request.ProcessId, request.ModuleVId);
+
+        request.Search = string.IsNullOrWhiteSpace(request.Search)
+            ? null
+            : request.Search.Trim();
+
+        request.SortBy = (request.SortBy ?? "VId")
+            .Trim().ToUpperInvariant();
+
+        request.SortDirection = (request.SortDirection ?? "ASC")
+            .Trim().ToUpperInvariant();
+
+        if (request.SortBy is not
+            ("VID" or "PROCESSNAME" or "MODULENAME"
+            or "SUBMODULENAME" or "ACTIVE"))
+        {
+            return ServiceResultInfo<PagedResponseDto<TechnicalSkillsSubmoduleResponseDto>>
+                .ErrorResult(
+                    "Invalid sort column.",
+                    HttpStatusCode.BadRequest);
+        }
+
+        if (request.SortDirection is not ("ASC" or "DESC"))
+        {
+            return ServiceResultInfo<PagedResponseDto<TechnicalSkillsSubmoduleResponseDto>>
+                .ErrorResult(
+                    "Use ASC or DESC.",
+                    HttpStatusCode.BadRequest);
+        }
+
+        return await ServiceExecutionHelper
+            .ExecuteServiceCallAsync<PagedResponseDto<TechnicalSkillsSubmoduleResponseDto>>(
+                dbCall: ct => repository.GetGridAsync(
+                    request, actorUserId, ct),
+
+                resultHandler: data =>
+                {
+                    if (!canManage)
+                    {
+                        data.Actions = data.Actions?
+                            .Where(a => a.Method == "viewRecord")
+                            .ToList() ?? new List<GridActionDto>();
+                    }
+
+                    return ServiceResultInfo<PagedResponseDto<TechnicalSkillsSubmoduleResponseDto>>
+                        .SuccessResult(
+                            "Technical Skills submodule grid retrieved successfully.",
+                            data);
+                },
+
+                logger: logger,
+                operationName: nameof(GetGridAsync),
+
+                logContext: new
+                {
+                    actorUserId,
+                    traceId,
+                    request.Page,
+                    request.PageSize,
+                    request.ProcessId,
+                    request.ModuleVId,
+                    request.Active
+                },
+
+                cancellationToken: cancellationToken);
+    }
+
+    public async Task<ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>> GetByIdAsync(
+        int vId, int actorUserId, CancellationToken cancellationToken)
+    {
+        if (vId <= 0)
+            return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult("A positive submodule ID is required.");
+
+        var row = await repository.GetByIdAsync(vId, actorUserId, cancellationToken);
+        return row is null
+            ? ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.ErrorResult("Submodule not found.", HttpStatusCode.NotFound)
+            : ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.SuccessResult("Submodule retrieved successfully.", row);
+    }
+
+    public async Task<ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>> SaveAsync(
+        TechnicalSkillsSubmoduleRequestDto request, int actorUserId, CancellationToken cancellationToken)
+    {
+        request.Training = request.Training.Trim();
+        var create = request.VId == 0;
+        return await ServiceExecutionHelper.ExecuteServiceCallAsync<TechnicalSkillsSubmoduleResponseDto>(
+            dbCall: async ct => await repository.SaveAsync(request, actorUserId, ct)
+                ?? throw new InvalidOperationException("No saved submodule was returned."),
+            resultHandler: row => ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.SuccessResult(
+                create ? "Submodule created successfully." : "Submodule renamed successfully.",
+                row, create ? HttpStatusCode.Created : HttpStatusCode.OK),
+            logger: logger,
+            operationName: nameof(SaveAsync),
+            logContext: new { actorUserId, request.VId, request.ProcessId, request.ModuleVId, traceId = Activity.Current?.TraceId.ToString() },
+            cancellationToken: cancellationToken);
+    }
+
+    public async Task<ServiceResultInfo<bool>> DeleteAsync(
+        int vId, int actorUserId, CancellationToken cancellationToken)
+    {
+        if (vId <= 0)
+            return ServiceResultInfo<bool>.ErrorResult("A positive submodule ID is required.");
+
+        return await ServiceExecutionHelper.ExecuteServiceCallAsync<bool>(
+            dbCall: ct => repository.DeleteAsync(vId, actorUserId, ct),
+            resultHandler: deleted => deleted
+                ? ServiceResultInfo<bool>.SuccessResult("Submodule deactivated successfully.", true)
+                : ServiceResultInfo<bool>.ErrorResult("Active submodule not found.", HttpStatusCode.NotFound),
+            logger: logger,
+            operationName: nameof(DeleteAsync),
+            logContext: new { actorUserId, vId, traceId = Activity.Current?.TraceId.ToString() },
+            cancellationToken: cancellationToken);
     }
 }

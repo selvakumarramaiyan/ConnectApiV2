@@ -1,4 +1,5 @@
-﻿using Connect.Application.DTOs.Responses.LearnHub;
+﻿using System.Linq.Expressions;
+using Connect.Application.DTOs.Responses.LearnHub;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Domain.Entities.LearnHub;
 using Connect.Infrastructure.Data;
@@ -14,28 +15,15 @@ namespace Connect.Infrastructure.Repositories.LearnHub
         {
             logger.LogInformation("STEP:[1] | GetAllAsync | ProcessId: {ProcessId}", processId);
 
-            var query = context.TechnicalSkillsMenuListMasters.AsNoTracking()
-                .Where(x => x.ProcessTraining != null && x.ModuleId == 0 &&
-                    (x.VFlag == 0 || x.VFlag == null) &&
-                    (x.Path == null || x.Path != "") && x.Active != null && x.Active != 0);
+            var query = Modules.AsNoTracking()
+                .Where(x => (x.Path == null || x.Path != "") && x.Active != null && x.Active != 0);
 
             if (processId.HasValue)
                 query = query.Where(x => x.ProcessTraining == processId.Value);
 
             var modules = await query
                 .OrderBy(x => x.Training)
-                .Select(x => new TechnicalSkillsModuleResponseDto
-                {
-                    VId = x.VId,
-                    Training = x.Training ?? string.Empty,
-                    ProcessTraining = x.ProcessTraining!.Value,
-                    ProcessName = context.TechnicalSkillsMenuListMasters
-                        .Where(p => p.VId == x.ProcessTraining && p.ProcessTraining == null &&
-                            p.Path == null && p.ParentId == null)
-                        .Select(p => p.Training)
-                        .FirstOrDefault() ?? string.Empty,
-                    Active = x.Active ?? 0
-                }).ToListAsync(cancellationToken);
+                .Select(Projection()).ToListAsync(cancellationToken);
 
             logger.LogInformation("STEP:[2] | GetAllAsync | Count: {Count}", modules.Count);
             return modules;
@@ -45,94 +33,39 @@ namespace Connect.Infrastructure.Repositories.LearnHub
         {
             logger.LogInformation("STEP:[1] | GetByIdAsync | VId: {VId}", vId);
 
-            var module = await context.TechnicalSkillsMenuListMasters.AsNoTracking()
-                .Where(x => x.VId == vId && x.ProcessTraining != null &&
-                    x.ModuleId == 0 && (x.VFlag == 0 || x.VFlag == null))
-                .Select(x => new TechnicalSkillsModuleResponseDto
-                {
-                    VId = x.VId,
-                    Training = x.Training ?? string.Empty,
-                    ProcessTraining = x.ProcessTraining!.Value,
-                    ProcessName = context.TechnicalSkillsMenuListMasters
-                        .Where(p => p.VId == x.ProcessTraining && p.ProcessTraining == null &&
-                            p.Path == null && p.ParentId == null)
-                        .Select(p => p.Training)
-                        .FirstOrDefault() ?? string.Empty,
-                    Active = x.Active ?? 0
-                }).FirstOrDefaultAsync(cancellationToken);
+            var module = await Modules.AsNoTracking()
+                .Where(x => x.VId == vId)
+                .Select(Projection()).FirstOrDefaultAsync(cancellationToken);
 
             logger.LogInformation("STEP:[2] | GetByIdAsync | Found: {Found}", module is not null);
             return module;
         }
 
-        public async Task<TechnicalSkillsModuleResponseDto> AddAsync(int processId, string training, CancellationToken cancellationToken = default)
+        public Task<TechnicalSkillsMenuListMaster?> GetTrackedAsync(int vId, CancellationToken cancellationToken)
         {
-            logger.LogInformation("STEP:[1] | AddAsync | ProcessId: {ProcessId}", processId);
+            return Modules.FirstOrDefaultAsync(x => x.VId == vId, cancellationToken);
+        }
 
-            var module = new TechnicalSkillsMenuListMaster
+        public async Task AddAsync(TechnicalSkillsMenuListMaster entity, CancellationToken cancellationToken)
+        {
+            await context.TechnicalSkillsMenuListMasters.AddAsync(entity, cancellationToken);
+        }
+
+        private IQueryable<TechnicalSkillsMenuListMaster> Modules =>
+            context.TechnicalSkillsMenuListMasters.Where(x => x.ProcessTraining != null && x.ModuleId == 0 && (x.VFlag == 0 || x.VFlag == null));
+
+        private Expression<Func<TechnicalSkillsMenuListMaster, TechnicalSkillsModuleResponseDto>> Projection() =>
+            x => new TechnicalSkillsModuleResponseDto
             {
-                Training = training,
-                ProcessTraining = processId,
-                ParentId = processId,
-                ModuleId = 0,
-                OrderId = 0,
-                Path = null,
-                VideoId = null,
-                VFlag = null,
-                GrandParentId = null,
-                Description = null,
-                IsMail = 0,
-                Active = 1,
-                IsCompleted = 0
+                VId = x.VId,
+                Training = x.Training ?? string.Empty,
+                ProcessTraining = x.ProcessTraining!.Value,
+                ProcessName = context.TechnicalSkillsMenuListMasters
+                    .Where(p => p.VId == x.ProcessTraining && p.ProcessTraining == null &&
+                        p.Path == null && p.ParentId == null)
+                    .Select(p => p.Training)
+                    .FirstOrDefault() ?? string.Empty,
+                Active = x.Active ?? 0
             };
-
-            await context.TechnicalSkillsMenuListMasters.AddAsync(module, cancellationToken);
-            await context.SaveChangesAsync(cancellationToken);
-
-            logger.LogInformation("STEP:[2] | AddAsync | Created VId: {VId}", module.VId);
-
-            return (await GetByIdAsync(module.VId, cancellationToken))!;
-        }
-
-        public async Task<TechnicalSkillsModuleResponseDto?> UpdateAsync(int vId, int processId, string training,
-            CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation("STEP:[1] | UpdateAsync | VId: {VId}, ProcessId: {ProcessId}", vId, processId);
-
-            var module = await context.TechnicalSkillsMenuListMasters.FirstOrDefaultAsync(x =>
-                x.VId == vId && x.ProcessTraining != null && x.ModuleId == 0 &&
-                (x.VFlag == 0 || x.VFlag == null) && x.Active != null && x.Active != 0, cancellationToken);
-
-            if (module is null) return null;
-
-            module.Training = training;
-            module.ProcessTraining = processId;
-            module.ParentId = processId;
-
-            await context.SaveChangesAsync(cancellationToken);
-
-            logger.LogInformation("STEP:[2] | UpdateAsync | Updated VId: {VId}", vId);
-            return await GetByIdAsync(vId, cancellationToken);
-        }
-
-        public async Task<bool> DeleteAsync(int vId, CancellationToken cancellationToken = default)
-        {
-            logger.LogInformation("STEP:[1] | DeleteAsync | VId: {VId}", vId);
-
-            var module = await context.TechnicalSkillsMenuListMasters.FirstOrDefaultAsync(x =>
-                x.VId == vId && x.ProcessTraining != null && x.ModuleId == 0 &&
-                (x.VFlag == 0 || x.VFlag == null), cancellationToken);
-
-            if (module is null) return false;
-
-            if (module.Active != 0)
-            {
-                module.Active = 0;
-                await context.SaveChangesAsync(cancellationToken);
-            }
-
-            logger.LogInformation("STEP:[2] | DeleteAsync | Completed. VId: {VId}", vId);
-            return true;
-        }
     }
 }

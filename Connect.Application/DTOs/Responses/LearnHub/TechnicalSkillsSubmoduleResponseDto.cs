@@ -3,18 +3,11 @@
 public sealed class TechnicalSkillsSubmoduleResponseDto
 {
     public int VId { get; set; }
-
     public string SubmoduleName { get; set; } = string.Empty;
-
     public int? ProcessId { get; set; }
-
     public string ProcessName { get; set; } = string.Empty;
-
     public int? ModuleVId { get; set; }
-
     public string ModuleName { get; set; } = string.Empty;
-
     public int ModuleId { get; set; }
-
     public int Active { get; set; }
 }

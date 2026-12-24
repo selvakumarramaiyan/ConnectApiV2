@@ -1,11 +1,18 @@
 ﻿using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Requests.LearnHub;
+using Connect.Application.DTOs.Responses;
 using Connect.Application.DTOs.Responses.LearnHub;
 
 namespace Connect.Application.Interfaces.Services.LearnHub;
 
 public interface ITechnicalSkillsCourseService
 {
+    Task<ServiceResultInfo<PagedResponseDto<TechnicalSkillsCourseResponseDto>>> GetGridAsync(
+        TechnicalSkillsCourseGridRequestDto request,
+        int actorUserId,
+        int roleId,
+        CancellationToken cancellationToken);
+
     Task<ServiceResultInfo<TechnicalSkillsCourseDetailsResponseDto>>
         GetByIdAsync(
             int vId,

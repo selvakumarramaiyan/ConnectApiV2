@@ -1,4 +1,5 @@
 ﻿using Connect.Application.DTOs.Requests.LearnHub;
+using Connect.Application.DTOs.Responses;
 using Connect.Application.DTOs.Responses.LearnHub;
 using Connect.Application.Interfaces.Repositories.LearnHub;
 using Connect.Infrastructure.Data;
@@ -17,6 +18,43 @@ public sealed class TechnicalSkillsSubmoduleRepository(
     ILogger<TechnicalSkillsSubmoduleRepository> logger)
     : ITechnicalSkillsSubmoduleRepository
 {
+    public async Task<PagedResponseDto<TechnicalSkillsSubmoduleResponseDto>>
+        GetGridAsync(
+            TechnicalSkillsSubmoduleGridRequestDto request,
+            int actorUserId,
+            CancellationToken cancellationToken)
+    {
+        var traceId = Activity.Current?.TraceId.ToString();
+
+        logger.LogInformation(
+            "STEP:[3] | GetGridAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | Page: {Page} | PageSize: {PageSize} | ProcessId: {ProcessId} | ModuleVId: {ModuleVId}",
+            actorUserId, traceId, request.Page, request.PageSize,
+            request.ProcessId, request.ModuleVId);
+
+        var parameters = new DynamicParameters();
+        parameters.Add("@Page", request.Page, DbType.Int32);
+        parameters.Add("@PageSize", request.PageSize, DbType.Int32);
+        parameters.Add("@Search", request.Search, DbType.String);
+        parameters.Add("@SortBy", request.SortBy, DbType.String);
+        parameters.Add("@SortDirection", request.SortDirection, DbType.String);
+        parameters.Add("@Active", request.Active, DbType.Boolean);
+        parameters.Add("@ProcessId", request.ProcessId, DbType.Int32);
+        parameters.Add("@ModuleVId", request.ModuleVId, DbType.Int32);
+
+        using var grid = await dapperContext.ExecuteStoredProcedureMultipleAsync(
+            StoredProcedureNames.TechnicalSkills.sp_GetTechnicalSkillsSubmoduleGrid_Dig,
+            parameters,
+            cancellationToken);
+
+        var page = await TechnicalSkillsTrainingGridRepository.ReadGridAsync<TechnicalSkillsSubmoduleResponseDto>(
+            grid, request.Page, request.PageSize);
+
+        logger.LogInformation(
+            "STEP:[4] | GetGridAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | Total: {Total}",
+            actorUserId, traceId, page.TotalCount);
+        return page;
+    }
+
     public async Task<TechnicalSkillsSubmoduleResponseDto?> GetByIdAsync(
         int vId,
         int actorUserId,
@@ -68,7 +106,7 @@ public sealed class TechnicalSkillsSubmoduleRepository(
         return result;
     }
 
-    public async Task<int> SaveAsync(
+    public async Task<TechnicalSkillsSubmoduleResponseDto?> SaveAsync(
         TechnicalSkillsSubmoduleRequestDto request,
         int actorUserId,
         CancellationToken cancellationToken)
@@ -81,49 +119,19 @@ public sealed class TechnicalSkillsSubmoduleRepository(
             request.ProcessId, request.ModuleVId);
 
         var parameters = new DynamicParameters();
+        parameters.Add("@VId", request.VId);
+        parameters.Add("@ProcessId", request.ProcessId);
+        parameters.Add("@ModuleVId", request.ModuleVId);
+        parameters.Add("@Training", request.Training);
 
-        parameters.Add("@VId", request.VId, DbType.Int32);
-        parameters.Add("@Training", request.Training, DbType.String);
-        parameters.Add("@ProcessId", request.ProcessId, DbType.Int32);
-        parameters.Add("@ModuleVId", request.ModuleVId, DbType.Int32);
-
-        parameters.Add(
-            "@ResultVId",
-            dbType: DbType.Int32,
-            direction: ParameterDirection.Output);
-
-        try
-        {
-            await dapperContext.ExecuteStoredProcedureNonQueryAsync(
-                StoredProcedureNames.TechnicalSkills.sp_SaveTechnicalSkillsSubmodule_Dig,
-                parameters,
-                cancellationToken);
-        }
-        catch (Microsoft.Data.SqlClient.SqlException ex)
-            when (ex.Number is 51101 or 51102 or 51103 or 51104 or 51106)
-        {
-            var message = ex.Number switch
-            {
-                51101 => "Invalid submodule or parent ID.",
-                51102 => "Enter a submodule name of up to 100 characters.",
-                51103 => "Active process not found.",
-                51104 => "Active module not found under this process.",
-                _ => "Active submodule not found under these parents. Only renaming is supported."
-            };
-            logger.LogWarning("STEP:[4] | SaveAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | SQL error: {Number}",
-                actorUserId, traceId, ex.Number);
-            throw new Connect.Application.Common.Models.SubmoduleSaveException(
-                message, ex.Number is 51103 or 51104 or 51106, ex);
-        }
-
-
-        var resultVId = parameters.Get<int>("@ResultVId");
+        var result = await dapperContext.ExecuteStoredProcedureSingleAsync<TechnicalSkillsSubmoduleResponseDto>(
+            StoredProcedureNames.TechnicalSkills.sp_SaveTechnicalSkillsSubmodule_Dig,
+            parameters, cancellationToken);
 
         logger.LogInformation(
-            "STEP:[4] | SaveAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | ResultVId: {ResultVId}",
-            actorUserId, traceId, resultVId);
-
-        return resultVId;
+            "STEP:[4] | SaveAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId}",
+            actorUserId, traceId, result?.VId);
+        return result;
     }
 
     public async Task<bool> DeleteAsync(
