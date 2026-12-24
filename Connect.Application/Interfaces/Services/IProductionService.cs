@@ -57,5 +57,21 @@ namespace Connect.Application.Interfaces.Services
                 string roleId,
                 CancellationToken cancellationToken);
 
+        Task<ServiceResultInfo<DeleteProductionResponseDto>> DeleteProductionAsync(
+            int productionId,
+            DeleteProductionRequestDto request,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken);
+
+        Task<DownloadFileModel?> DownloadProcessHierarchyAsync(
+            int clientId,
+            int actorUserId,
+            CancellationToken cancellationToken);
+
+        Task<DownloadFileModel?> DownloadMissingProductionTemplateAsync(
+            int actorUserId,
+            CancellationToken cancellationToken);
+
     }
 }
