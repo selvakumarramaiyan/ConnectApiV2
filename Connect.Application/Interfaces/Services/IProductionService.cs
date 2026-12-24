@@ -45,5 +45,17 @@ namespace Connect.Application.Interfaces.Services
             string dropdownType,
             CancellationToken cancellationToken);
 
+        Task<ServiceResultInfo<PagedResponseDto<DropdownItemDto>>> GetAssignableUsersAsync(
+                int actorUserId,
+                string roleId,
+                CancellationToken cancellationToken);
+
+        Task<ServiceResultInfo<AssignProductionResponseDto>> AssignProductionAsync(
+                int productionId,
+                AssignProductionRequestDto request,
+                int actorUserId,
+                string roleId,
+                CancellationToken cancellationToken);
+
     }
 }

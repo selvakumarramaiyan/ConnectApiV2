@@ -27,6 +27,8 @@
         {
             public const string sp_Get_Production_Grid_Dig = "Conn.sp_Get_Production_Grid_Dig";
             public const string sp_Get_Production_Users_Dig = "Conn.sp_Get_Production_Users_Dig";
+            public const string sp_Get_Production_Assignable_Users_Dig = "Conn.sp_Get_Production_Assignable_Users_Dig";
+            public const string sp_Assign_Production_Dig = "Conn.sp_Assign_Production_Dig";
         }
 
         public static class ProductionUpload
@@ -97,6 +99,11 @@
         public static class AnalyticsByProcessor
         {
             public const string sp_Get_EmployeeMonitorProductionReport_Dig = "[PConn].[sp_Get_EmployeeMonitorProductionReport_Dig]";
+        }
+
+        public static class Dashboard
+        {
+            public const string sp_Get_Hours_Availability_Dig = "[PConn].[sp_Get_Hours_Availability_Dig]";
         }
     }
 }

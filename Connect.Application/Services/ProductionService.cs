@@ -551,21 +551,19 @@ namespace Connect.Application.Services
                        audit.AuditStatus?.Trim(),
                        "Rework",
                        StringComparison.OrdinalIgnoreCase)
-                   &&
-                   (
-                       string.Equals(
-                           audit.AuditError?.Trim(),
-                           "Internal",
-                           StringComparison.OrdinalIgnoreCase)
-                       ||
-                       string.Equals(
-                           audit.AuditError?.Trim(),
-                           "External",
-                           StringComparison.OrdinalIgnoreCase)
-                   );
+            &&
+            (
+                string.Equals(
+                    audit.AuditError?.Trim(),
+                    "Internal",
+                    StringComparison.OrdinalIgnoreCase)
+                ||
+                string.Equals(
+                    audit.AuditError?.Trim(),
+                    "External",
+                    StringComparison.OrdinalIgnoreCase)
+            );
         }
-
-        
 
         public async Task<ServiceResultInfo<PagedResponseDto<DropdownItemDto>>> GetProductionUsersAsync(
             int clientId,
@@ -601,6 +599,81 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<PagedResponseDto<DropdownItemDto>>
                 .SuccessResult("Production users retrieved successfully.", response);
+        }
+
+        public async Task<ServiceResultInfo<PagedResponseDto<DropdownItemDto>>> GetAssignableUsersAsync(
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken)
+        {
+            if (actorUserId <= 0)
+                return ServiceResultInfo<PagedResponseDto<DropdownItemDto>>
+                    .ErrorResult(
+                        "Invalid authenticated user.",
+                        HttpStatusCode.Unauthorized);
+
+            logger.LogInformation(
+                "STEP:[1] | GetAssignableUsers | UserId:{UserId} | RoleId:{RoleId}",
+                actorUserId, roleId);
+
+            var users = await repository.GetAssignableUsersAsync(
+                actorUserId,
+                roleId,
+                cancellationToken);
+
+            var response = new PagedResponseDto<DropdownItemDto>
+            {
+                Items = users,
+                TotalCount = users.Count
+            };
+
+            return ServiceResultInfo<PagedResponseDto<DropdownItemDto>>
+                .SuccessResult(
+                    "Assignable employees retrieved successfully.",
+                    response);
+        }
+
+        public async Task<ServiceResultInfo<AssignProductionResponseDto>> AssignProductionAsync(
+            int productionId,
+            AssignProductionRequestDto request,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken)
+        {
+            if (actorUserId <= 0)
+                return ServiceResultInfo<AssignProductionResponseDto>
+                    .ErrorResult(
+                        "Invalid authenticated user.",
+                        HttpStatusCode.Unauthorized);
+
+            if (productionId <= 0)
+                return ServiceResultInfo<AssignProductionResponseDto>
+                    .ErrorResult(
+                        "Production ID is required.",
+                        HttpStatusCode.BadRequest);
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                async ct => await repository.AssignProductionAsync(
+                    productionId,
+                    request.ClientId.Value,
+                    request.AssignedToUserId.Value,
+                    actorUserId,
+                    roleId,
+                    ct),
+                result => ServiceResultInfo<AssignProductionResponseDto>
+                    .SuccessResult(
+                        "Production assigned successfully.",
+                        result),
+                logger,
+                "AssignProduction",
+                new
+                {
+                    ActorUserId = actorUserId,
+                    ProductionId = productionId,
+                    ClientId = request.ClientId,
+                    AssignedToUserId = request.AssignedToUserId
+                },
+                cancellationToken);
         }
 
     }
