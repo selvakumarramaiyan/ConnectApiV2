@@ -44,5 +44,16 @@ namespace Connect.Application.Interfaces.Repositories
             string roleId,
             CancellationToken cancellationToken);
 
+        Task<DeleteProductionResponseDto> DeleteProductionAsync(
+            int productionId,
+            int clientId,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken);
+
+        Task<List<ProcessHierarchyResponseDto>> GetProcessHierarchyAsync(
+            int clientId,
+            CancellationToken cancellationToken);
+
     }
 }

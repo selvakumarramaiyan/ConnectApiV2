@@ -29,6 +29,8 @@
             public const string sp_Get_Production_Users_Dig = "Conn.sp_Get_Production_Users_Dig";
             public const string sp_Get_Production_Assignable_Users_Dig = "Conn.sp_Get_Production_Assignable_Users_Dig";
             public const string sp_Assign_Production_Dig = "Conn.sp_Assign_Production_Dig";
+            public const string sp_Delete_Production_Dig = "[Conn].[sp_Delete_Production_Dig]";
+            public const string sp_Get_Production_ProcessHierarchy_Dig = "[Conn].[sp_Get_Production_ProcessHierarchy_Dig]";
         }
 
         public static class ProductionUpload
