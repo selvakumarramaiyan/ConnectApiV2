@@ -22,7 +22,7 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet]
+        [HttpGet("grid")]
         public async Task<IActionResult> GetGridAsync([FromQuery] int page = 1, [FromQuery] int pageSize = 10,
             [FromQuery] string? search = null, [FromQuery] string? sortBy = "RoleName", [FromQuery] string? sortDirection = "asc",
             [FromQuery] bool? active = false, CancellationToken cancellationToken = default)
@@ -34,6 +34,16 @@ namespace Connect.API.Controllers
                 sortBy, sortDirection, active, cancellationToken);
 
             logger.LogInformation("STEP:[12] | GetGridAsync | Role types grid response received. ");
+
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAllAsync([FromQuery] bool includeInactive = false, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("STEP:[1] | GetAllAsync | Request received. IncludeInactive: {IncludeInactive}", includeInactive);
+
+            var result = await roleTypeService.GetAllAsync(includeInactive, cancellationToken);
 
             return result.ToActionResult();
         }

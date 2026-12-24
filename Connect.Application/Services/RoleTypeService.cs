@@ -145,6 +145,18 @@ namespace Connect.Application.Services
                 .SuccessResult("Role types retrieved successfully.", response, HttpStatusCode.OK);
         }
 
+        public async Task<ServiceResultInfo<List<RoleTypeResponseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken cancellationToken = default)
+        {
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                dbCall: ct => repository.GetAllAsync(includeInactive, ct),
+                resultHandler: data => ServiceResultInfo<List<RoleTypeResponseDto>>
+                    .SuccessResult("Roles retrieved successfully.", data),
+                logger: logger,
+                operationName: nameof(GetAllAsync),
+                logContext: new { IncludeInactive = includeInactive },
+                cancellationToken: cancellationToken);
+        }
+
         public async Task<ServiceResultInfo<RoleTypeResponseDto>> GetByIdAsync(int roleId, CancellationToken cancellationToken = default)
         {
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<RoleTypeResponseDto>(
