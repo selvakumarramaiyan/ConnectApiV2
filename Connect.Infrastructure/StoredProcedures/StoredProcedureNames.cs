@@ -76,6 +76,7 @@
         public static class Reports
         {
             public const string sp_Consolidated_Report_Dig = "[Conn].[sp_Consolidated_Report_Dig]";
+            public const string sp_GetEOBDailyReport_Dig = "[Conn].[sp_GetEOBDailyReport_Dig]";
         }
 
         public static class SoftSkills
