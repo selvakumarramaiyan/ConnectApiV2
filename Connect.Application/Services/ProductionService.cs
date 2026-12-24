@@ -9,11 +9,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using ClosedXML.Excel;
-using Microsoft.Data.SqlClient;
+using Connect.Application.Common.Settings;
+using Microsoft.Extensions.Options;
 
 namespace Connect.Application.Services
 {
-    public sealed class ProductionService(IProductionRepository repository, ILogger<ProductionService> logger, IConfiguration configuration) : IProductionService
+    public sealed class ProductionService(IProductionRepository repository, ILogger<ProductionService> logger, IFileStorageService fileStorageService, IOptions<FileStorageSettings> fileStorageOptions) : IProductionService
     {
         public async Task<ServiceResultInfo<PagedResponseDto<ProductionListResponseDto>>> GetGridAsync(ProductionListRequestDto request, int actorUserId, string roleId, int page, int pageSize, CancellationToken cancellationToken = default)
         {
@@ -680,37 +681,35 @@ namespace Connect.Application.Services
         }
 
         public async Task<ServiceResultInfo<DeleteProductionResponseDto>> DeleteProductionAsync(
-                int productionId,
-                DeleteProductionRequestDto request,
-                int actorUserId,
-                string roleId,
-                CancellationToken cancellationToken)
+            int productionId,
+            DeleteProductionRequestDto request,
+            int actorUserId,
+            string roleId,
+            CancellationToken cancellationToken)
         {
-            try
-            {
-                return await ServiceExecutionHelper.ExecuteServiceCallAsync(
-                    ct => repository.DeleteProductionAsync(
-                        productionId,
-                        request.ClientId!.Value,
-                        actorUserId,
-                        roleId,
-                        ct),
-                    result => ServiceResultInfo<DeleteProductionResponseDto>
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync(
+                ct => repository.DeleteProductionAsync(
+                    productionId,
+                    request.ClientId!.Value,
+                    actorUserId,
+                    roleId,
+                    ct),
+
+                result => result.CanDelete
+                    ? ServiceResultInfo<DeleteProductionResponseDto>
                         .SuccessResult(
                             "Production deleted successfully.",
-                            result),
-                    logger,
-                    nameof(DeleteProductionAsync),
-                    new { productionId, request.ClientId, actorUserId },
-                    cancellationToken);
-            }
-            catch (SqlException ex) when (ex.Number == 51004)
-            {
-                return ServiceResultInfo<DeleteProductionResponseDto>
-                    .ErrorResult(
-                        "Managers can delete only current-month records.",
-                        HttpStatusCode.Forbidden);
-            }
+                            result)
+                    : ServiceResultInfo<DeleteProductionResponseDto>.ErrorResult(
+                        result.Message ?? "Production deletion is not allowed.",
+                        result.Message == "Production record is already deleted."
+                    ? HttpStatusCode.Conflict
+                    : HttpStatusCode.Forbidden),
+
+                logger,
+                nameof(DeleteProductionAsync),
+                new { productionId, request.ClientId, actorUserId },
+                cancellationToken);
         }
 
         public async Task<DownloadFileModel?> DownloadProcessHierarchyAsync(
@@ -800,35 +799,32 @@ namespace Connect.Application.Services
                 throw new UnauthorizedAccessException(
                     "You do not have permission to download the Missing Production template.");
 
-            const string fileName = "Template For Missing Production Upload.xlsx";
+            const string fileName =
+                "Template For Missing Production Upload.xlsx";
 
-            const string contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            const string contentType =
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-            var rootPath = configuration["FileStorage:RootPath"];
+            var templateFolder =
+                fileStorageOptions.Value.TemplateForMissingProductionUpload;
 
-            var templateFolder = configuration["FileStorage:TemplateForMissingProductionUpload"];
-
-            if (string.IsNullOrWhiteSpace(rootPath) ||
-                string.IsNullOrWhiteSpace(templateFolder))
-            {
+            if (string.IsNullOrWhiteSpace(templateFolder))
                 throw new InvalidOperationException(
                     "Missing Production template storage is not configured.");
-            }
 
-            var filePath = Path.Combine(
-                rootPath,
-                templateFolder,
-                fileName);
+            var storedPath = Path.Combine(templateFolder, fileName);
 
-            if (!System.IO.File.Exists(filePath))
+            await using var stream = fileStorageService.OpenRead(storedPath);
+
+            if (stream is null)
                 return null;
 
-            var fileBytes = await System.IO.File.ReadAllBytesAsync(
-                filePath,
-                cancellationToken);
+            using var memoryStream = new MemoryStream();
+
+            await stream.CopyToAsync(memoryStream, cancellationToken);
 
             return new DownloadFileModel(
-                fileBytes,
+                memoryStream.ToArray(),
                 fileName,
                 contentType);
         }
