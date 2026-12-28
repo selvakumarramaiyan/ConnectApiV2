@@ -10,7 +10,7 @@ namespace Connect.Application.Services
 {
     public class DashboardService(IDashboardRepository repository, ILogger<DashboardService> logger) : IDashboardService
     {
-        public async Task<ServiceResultInfo<PagedResponseDto<HoursAvailabilityResponseDto>>>GetGridAsync(
+        public async Task<ServiceResultInfo<PagedResponseDto<HoursAvailabilityResponseDto>>> GetGridAsync(
             int clientId, int year, int page = 1, int pageSize = 50, string? search = null,
             string? sortBy = "MonthId", string? sortDirection = "asc", bool? active = false,
             CancellationToken cancellationToken = default)
@@ -78,6 +78,72 @@ namespace Connect.Application.Services
 
             return ServiceResultInfo<PagedResponseDto<HoursAvailabilityResponseDto>>.SuccessResult(
                 "Hours availability retrieved successfully.", response, HttpStatusCode.OK);
+        }
+        public async Task<ServiceResultInfo<RequiredFteResponseDto>> GetRequiredFteAsync( int clientId,int year,CancellationToken cancellationToken = default)
+        {
+            using var scope = logger.BeginScope(
+                "ClientId: {ClientId} | Year: {Year} | TraceId: {TraceId}",
+                clientId,
+                year,
+                Activity.Current?.TraceId.ToString());
+
+            logger.LogInformation(
+                "STEP:[2] | GetRequiredFteAsync | Required FTE request received.");
+
+            // Input validation
+            string? error = null;
+
+            if (clientId <= 0)
+            {
+                error = "Client ID must be greater than zero.";
+            }
+            else if (year is < 1900 or > 9999)
+            {
+                error = "Year must be between 1900 and 9999.";
+            }
+
+            if (error is not null)
+            {
+                logger.LogWarning(
+                    "STEP:[3] | GetRequiredFteAsync | {ValidationError}",
+                    error);
+
+                return ServiceResultInfo<RequiredFteResponseDto>
+                    .ErrorResult(error, HttpStatusCode.BadRequest);
+            }
+
+            logger.LogInformation(
+                "STEP:[5] | GetRequiredFteAsync | Validation completed.");
+
+            var response = await repository.GetRequiredFteAsync(
+                clientId,
+                year,
+                cancellationToken);
+
+            if (response is null)
+            {
+                logger.LogWarning(
+                    "STEP:[10] | GetRequiredFteAsync | No required FTE data returned. " +
+                    "ClientId: {ClientId}, Year: {Year}",
+                    clientId, year);
+
+                return ServiceResultInfo<RequiredFteResponseDto>
+                    .ErrorResult(
+                        "Required FTE data could not be retrieved.",
+                        HttpStatusCode.NotFound);
+            }
+
+            logger.LogInformation(
+                "STEP:[11] | GetRequiredFteAsync | Required FTE retrieved successfully. " +
+                "ClientId: {ClientId}, Year: {Year}, YearlyTotalFTE: {YearlyTotalFTE}",
+                clientId,
+                year,
+                response.YearlyTotalFTE);
+
+            return ServiceResultInfo<RequiredFteResponseDto>.SuccessResult(
+                "Required FTE retrieved successfully.",
+                response,
+                HttpStatusCode.OK);
         }
     }
 }
