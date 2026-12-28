@@ -7,5 +7,7 @@ namespace Connect.Application.DTOs.Responses
     public sealed class DeleteProductionResponseDto
     {
         public int ProductionId { get; set; }
+        public bool CanDelete { get; set; }
+        public string? Message { get; set; }
     }
 }
