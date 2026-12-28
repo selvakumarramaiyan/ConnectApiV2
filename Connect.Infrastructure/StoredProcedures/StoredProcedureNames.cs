@@ -79,6 +79,15 @@
             public const string sp_GetEOBDailyReport_Dig = "[Conn].[sp_GetEOBDailyReport_Dig]";
         }
 
+        public static class TechnicalSkills
+        {
+            public const string sp_GetTechnicalSkillsTrainingGrid_Dig = "[LHub].[sp_GetTechnicalSkillsTrainingGrid_Dig]";
+            public const string sp_GetTechnicalSkillsSubmoduleGrid_Dig = "[LHub].[sp_GetTechnicalSkillsSubmoduleGrid_Dig]";
+            public const string sp_SaveTechnicalSkillsSubmodule_Dig = "[LHub].[sp_SaveTechnicalSkillsSubmodule_Dig]";
+            public const string sp_GetTechnicalSkillsCourseGrid_Dig = "[LHub].[sp_GetTechnicalSkillsCourseGrid_Dig]";
+            public const string sp_CreateTechnicalSkillsCourse_Dig = "[LHub].[sp_CreateTechnicalSkillsCourse_Dig]";
+        }
+
         public static class SoftSkills
         {
             public const string sp_Save_TDS_Module_Dig = "LHub.sp_Save_TDS_Module_Dig";
@@ -106,6 +115,7 @@
         public static class Dashboard
         {
             public const string sp_Get_Hours_Availability_Dig = "[PConn].[sp_Get_Hours_Availability_Dig]";
+            public const string sp_GetRequiredFTE_Dig = "[PConn].[sp_GetRequiredFTE_Dig]";
         }
     }
 }

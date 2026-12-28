@@ -1,6 +1,6 @@
 ﻿namespace Connect.Application.DTOs.Responses.LearnHub
 {
-    public class LmsTrainingModuleResponseDto
+    public class TechnicalSkillsModuleResponseDto
     {
         public int VId { get; set; }
         public string Training { get; set; } = string.Empty;
