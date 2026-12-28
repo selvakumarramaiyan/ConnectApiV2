@@ -114,6 +114,7 @@
         public static class Dashboard
         {
             public const string sp_Get_Hours_Availability_Dig = "[PConn].[sp_Get_Hours_Availability_Dig]";
+            public const string sp_GetRequiredFTE_Dig = "[PConn].[sp_GetRequiredFTE_Dig]";
         }
     }
 }

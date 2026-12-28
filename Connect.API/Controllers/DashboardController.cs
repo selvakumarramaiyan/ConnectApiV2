@@ -1,6 +1,5 @@
 ﻿using Connect.API.Extensions;
 using Connect.Application.Interfaces.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Connect.API.Controllers
@@ -11,9 +10,9 @@ namespace Connect.API.Controllers
     {
         //[Authorize(Roles = "500")]
         [HttpGet("grid")]
-        public async Task<IActionResult> GetGridAsync([FromQuery] int clientId, [FromQuery] int year, [FromQuery] int page = 1, 
-            [FromQuery] int pageSize = 50, [FromQuery] string? search = null, [FromQuery] string? sortBy = "MonthId", 
-            [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false, 
+        public async Task<IActionResult> GetGridAsync([FromQuery] int clientId, [FromQuery] int year, [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 50, [FromQuery] string? search = null, [FromQuery] string? sortBy = "MonthId",
+            [FromQuery] string? sortDirection = "asc", [FromQuery] bool? active = false,
             CancellationToken cancellationToken = default)
         {
             logger.LogInformation("STEP:[1] | GetGridAsync | Hours availability grid request received. " +
@@ -24,6 +23,24 @@ namespace Connect.API.Controllers
                 sortBy, sortDirection, active, cancellationToken);
 
             logger.LogInformation("STEP:[12] | GetGridAsync | Hours availability grid response received. ");
+
+            return result.ToActionResult();
+        }
+        [HttpGet("required-fte")]
+        public async Task<IActionResult> GetRequiredFteAsync( [FromQuery] int clientId, [FromQuery] int year, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetRequiredFteAsync | Required FTE request received. " +
+                "ClientId: {ClientId}, Year: {Year}",
+                clientId, year);
+
+            var result = await dashboardService.GetRequiredFteAsync(
+                clientId,
+                year,
+                cancellationToken);
+
+            logger.LogInformation(
+                "STEP:[12] | GetRequiredFteAsync | Required FTE response completed.");
 
             return result.ToActionResult();
         }

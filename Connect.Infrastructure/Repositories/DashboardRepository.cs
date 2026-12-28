@@ -121,5 +121,55 @@ namespace Connect.Infrastructure.Repositories
                 throw;
             }
         }
+            public async Task<RequiredFteResponseDto?> GetRequiredFteAsync(int clientId,int year,CancellationToken cancellationToken = default)
+            {
+                logger.LogInformation(
+                    "STEP:[6] | GetRequiredFteAsync | Fetching required FTE. " +
+                    "ClientId: {ClientId}, Year: {Year}",
+                    clientId, year);
+
+                try
+                {
+                    var parameters = new DynamicParameters();
+
+                    parameters.Add("@ClientID", clientId, DbType.Int32);
+                    parameters.Add("@Year", year, DbType.Int32);
+
+                    logger.LogInformation(
+                        "STEP:[7] | GetRequiredFteAsync | Executing stored procedure. " +
+                        "StoredProcedure: {StoredProcedure}",
+                        StoredProcedureNames.Dashboard.sp_GetRequiredFTE_Dig);
+
+                    var response =
+                        await dapperContext.ExecuteStoredProcedureSingleAsync<RequiredFteResponseDto>(
+                            StoredProcedureNames.Dashboard.sp_GetRequiredFTE_Dig,
+                            parameters,
+                            cancellationToken);
+
+                    logger.LogInformation(
+                        "STEP:[8] | GetRequiredFteAsync | Required FTE retrieved. " +
+                        "ClientId: {ClientId}, Year: {Year}, HasData: {HasData}",
+                        clientId, year, response is not null);
+
+                    return response;
+                }
+                catch (OperationCanceledException)
+                    when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(
+                        ex,
+                        "STEP:[9] | GetRequiredFteAsync | Error fetching required FTE. " +
+                        "ClientId: {ClientId}, Year: {Year}",
+                        clientId, year);
+
+                    throw;
+                }
+            }
     }
+
+   
 }
