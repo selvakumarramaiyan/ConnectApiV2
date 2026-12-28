@@ -37,7 +37,7 @@ namespace Connect.Infrastructure.Data
         public DbSet<TdsMenuListMaster> TdsMenuListsMaster => Set<TdsMenuListMaster>();
         public DbSet<TdsVideoPlaybackDig> TdsVideoPlaybacks => Set<TdsVideoPlaybackDig>();
         public DbSet<SoftSkillsArchive> SoftSkillsArchives => Set<SoftSkillsArchive>();
-        public DbSet<LmsMenuListMaster> LmsMenuListMasters => Set<LmsMenuListMaster>();
+        public DbSet<TechnicalSkillsMenuListMaster> TechnicalSkillsMenuListMasters => Set<TechnicalSkillsMenuListMaster>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -425,7 +425,7 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.Active);
             });
 
-            modelBuilder.Entity<LmsMenuListMaster>(entity =>
+            modelBuilder.Entity<TechnicalSkillsMenuListMaster>(entity =>
             {
                 entity.ToTable("TBL_LMS_MenuLists_Master", "dbo");
                 entity.HasKey(x => x.VId);
