@@ -108,20 +108,52 @@ public sealed class TechnicalSkillsSubmoduleService(
     }
 
     public async Task<ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>> SaveAsync(
-        TechnicalSkillsSubmoduleRequestDto request, int actorUserId, CancellationToken cancellationToken)
+    TechnicalSkillsSubmoduleRequestDto request,
+    int actorUserId,
+    CancellationToken cancellationToken)
     {
         request.Training = request.Training.Trim();
+
         var create = request.VId == 0;
-        return await ServiceExecutionHelper.ExecuteServiceCallAsync<TechnicalSkillsSubmoduleResponseDto>(
-            dbCall: async ct => await repository.SaveAsync(request, actorUserId, ct)
-                ?? throw new InvalidOperationException("No saved submodule was returned."),
-            resultHandler: row => ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>.SuccessResult(
-                create ? "Submodule created successfully." : "Submodule renamed successfully.",
-                row, create ? HttpStatusCode.Created : HttpStatusCode.OK),
-            logger: logger,
-            operationName: nameof(SaveAsync),
-            logContext: new { actorUserId, request.VId, request.ProcessId, request.ModuleVId, traceId = Activity.Current?.TraceId.ToString() },
-            cancellationToken: cancellationToken);
+
+        return await ServiceExecutionHelper
+            .ExecuteServiceCallAsync<TechnicalSkillsSubmoduleResponseDto>(
+                dbCall: async ct =>
+                    await repository.SaveAsync(request, actorUserId, ct)
+                    ?? new TechnicalSkillsSubmoduleResponseDto(),
+
+                resultHandler: row =>
+                {
+                    if (row.VId <= 0)
+                        return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>
+                            .ErrorResult(
+                                create
+                                    ? "Active process or module not found for the selected hierarchy."
+                                    : "Active process, module or submodule not found for the selected hierarchy.",
+                                HttpStatusCode.NotFound);
+
+                    return ServiceResultInfo<TechnicalSkillsSubmoduleResponseDto>
+                        .SuccessResult(
+                            create
+                                ? "Submodule created successfully."
+                                : "Submodule renamed successfully.",
+                            row,
+                            create
+                                ? HttpStatusCode.Created
+                                : HttpStatusCode.OK);
+                },
+
+                logger: logger,
+                operationName: nameof(SaveAsync),
+                logContext: new
+                {
+                    actorUserId,
+                    request.VId,
+                    request.ProcessId,
+                    request.ModuleVId,
+                    traceId = Activity.Current?.TraceId.ToString()
+                },
+                cancellationToken: cancellationToken);
     }
 
     public async Task<ServiceResultInfo<bool>> DeleteAsync(

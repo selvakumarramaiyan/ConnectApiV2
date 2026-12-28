@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Data;
 using System.Diagnostics;
+using Connect.Application.Common.Exceptions;
+using Microsoft.Data.SqlClient;
 
 namespace Connect.Infrastructure.Repositories.LearnHub;
 

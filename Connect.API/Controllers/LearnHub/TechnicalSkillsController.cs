@@ -11,8 +11,7 @@ namespace Connect.API.Controllers.LearnHub
 {
     [Route("api/[controller]")]
     [ApiController]
-    [TechnicalSkillsSqlErrors]
-    public class TechnicalSkillsController(
+     public class TechnicalSkillsController(
         ITechnicalSkillsProcessService processService,
         ITechnicalSkillsModuleService moduleService,
         ITechnicalSkillsTrainingGridService trainingGridService,
