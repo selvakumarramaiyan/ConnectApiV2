@@ -92,15 +92,12 @@ namespace Connect.Application.Services.LearnHub
             if (vId <= 0)
                 return ServiceResultInfo<bool>.ErrorResult("A valid process ID is required.");
 
-            var entity = await processRepository.GetTrackedAsync(vId, cancellationToken);
-            if (entity is null)
-                return ServiceResultInfo<bool>.ErrorResult("Training process not found.", HttpStatusCode.NotFound);
+            var deleted = await processRepository.DeleteHierarchyAsync(
+                "PROCESS", vId, cancellationToken);
 
-            if (entity.Active != 0)
-            {
-                entity.Active = 0;
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-            }
+            if (!deleted)
+                return ServiceResultInfo<bool>.ErrorResult(
+                    "Training process not found.", HttpStatusCode.NotFound);
 
             logger.LogInformation("STEP:[5] | DeleteAsync | VId: {VId}", vId);
             return ServiceResultInfo<bool>.SuccessResult("Training process deleted successfully.", true);

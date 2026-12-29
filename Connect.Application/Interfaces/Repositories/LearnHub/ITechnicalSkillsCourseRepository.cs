@@ -16,7 +16,8 @@ public interface ITechnicalSkillsCourseRepository
         int vId,
         int actorUserId,
         int roleId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool includeNonVideo = false);
 
     Task<int> CreateAsync(
         TechnicalSkillsCourseRequestDto request,

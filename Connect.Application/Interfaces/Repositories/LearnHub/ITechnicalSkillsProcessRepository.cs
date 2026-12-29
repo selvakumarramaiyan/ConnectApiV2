@@ -9,5 +9,7 @@ namespace Connect.Application.Interfaces.Repositories.LearnHub
         Task<TechnicalSkillsProcessResponseDto?> GetByIdAsync(int vId, CancellationToken cancellationToken = default);
         Task<TechnicalSkillsMenuListMaster?> GetTrackedAsync(int vId, CancellationToken cancellationToken);
         Task AddAsync(TechnicalSkillsMenuListMaster entity, CancellationToken cancellationToken);
+        Task<bool> DeleteHierarchyAsync(string deleteType, int vId, CancellationToken cancellationToken);
     }
+
 }

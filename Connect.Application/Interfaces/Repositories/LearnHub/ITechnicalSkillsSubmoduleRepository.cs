@@ -22,8 +22,4 @@ public interface ITechnicalSkillsSubmoduleRepository
         int actorUserId,
         CancellationToken cancellationToken);
 
-    Task<bool> DeleteAsync(
-        int vId,
-        int actorUserId,
-        CancellationToken cancellationToken);
 }
