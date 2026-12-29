@@ -8,11 +8,15 @@ using System.Net;
 
 namespace Connect.Application.Services.LearnHub
 {
-    public class SoftSkillsTrainingGridService(ISoftSkillsTrainingGridRepository repository,
-        ILogger<SoftSkillsTrainingGridService> logger) : ISoftSkillsTrainingGridService
+    public class SoftSkillsTrainingGridService(
+        ISoftSkillsTrainingGridRepository repository,
+        ILogger<SoftSkillsTrainingGridService> logger)
+        : ISoftSkillsTrainingGridService
     {
-        public async Task<ServiceResultInfo<PagedResponseDto<T>>> GetGridAsync<T>(string gridType, int page, int pageSize,
-            string? search, string? sortBy, string? sortDirection, bool? active, CancellationToken cancellationToken = default)
+        public async Task<ServiceResultInfo<PagedResponseDto<T>>> GetGridAsync<T>(
+            string gridType, int page, int pageSize,
+            string? search, string? sortBy, string? sortDirection,
+            bool? active, CancellationToken cancellationToken = default)
         {
             const string operationName = nameof(GetGridAsync);
 
@@ -20,12 +24,14 @@ namespace Connect.Application.Services.LearnHub
 
             if (gridType is not ("PROCESS" or "MODULE" or "SUBPROCESS"))
                 return ServiceResultInfo<PagedResponseDto<T>>.ErrorResult(
-                    "Invalid Soft Skills grid type.", HttpStatusCode.BadRequest);
+                    "Invalid Soft Skills grid type.",
+                    HttpStatusCode.BadRequest);
 
             page = Math.Max(page, 1);
-            pageSize = Math.Clamp(pageSize, 1,1000);
+            pageSize = Math.Clamp(pageSize, 1, 1000);
 
-            search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+            search = string.IsNullOrWhiteSpace(search)
+                ? null : search.Trim();
 
             if (search?.Length > 200)
                 return ServiceResultInfo<PagedResponseDto<T>>.ErrorResult(
@@ -37,9 +43,14 @@ namespace Connect.Application.Services.LearnHub
                 ? "DESC"
                 : "ASC";
 
+            // Active Only filter:
+            // Checked   = Active records only
+            // Unchecked = Active and Inactive records
+            active = active == true ? true : null;
+
             logger.LogInformation(
-                "STEP:[1] | {Operation} | GridType: {GridType}, Page: {Page}, PageSize: {PageSize}",
-                operationName, gridType, page, pageSize);
+                "STEP:[1] | {Operation} | GridType: {GridType}, Page: {Page}, PageSize: {PageSize}, Active: {Active}",
+                operationName, gridType, page, pageSize, active);
 
             return await ServiceExecutionHelper.ExecuteServiceCallAsync<
                 PagedResponseDto<T>>(
@@ -67,7 +78,8 @@ namespace Connect.Application.Services.LearnHub
                     Page = page,
                     PageSize = pageSize,
                     SortBy = sortBy,
-                    SortDirection = sortDirection
+                    SortDirection = sortDirection,
+                    Active = active
                 },
                 cancellationToken: cancellationToken);
         }
