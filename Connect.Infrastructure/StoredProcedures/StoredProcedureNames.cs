@@ -77,6 +77,9 @@
         {
             public const string sp_Consolidated_Report_Dig = "[Conn].[sp_Consolidated_Report_Dig]";
             public const string sp_GetEOBDailyReport_Dig = "[Conn].[sp_GetEOBDailyReport_Dig]";
+            public const string sp_GetEOBMonthlyReport_Dig = "[Conn].[sp_GetEOBMonthlyReport_Dig]";
+            public const string sp_Utilization_Report_Dig = "[Conn].[sp_Utilization_Report_Dig]";
+            public const string sp_MIS_Report_Dig = "[Conn].[sp_MIS_Report_Dig]";
         }
 
         public static class TechnicalSkills
