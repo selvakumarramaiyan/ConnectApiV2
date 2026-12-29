@@ -60,12 +60,28 @@ public sealed class TechnicalSkillsCourseRepository(
         return page;
     }
 
-    private IQueryable<TechnicalSkillsMenuListMaster> Courses(int vId) =>
-        context.TechnicalSkillsMenuListMasters.Where(c => c.VId == vId &&
-            c.Path != null && c.VFlag == 1 && c.OrderId != null && c.OrderId != 0 && c.Active != null);
+    private IQueryable<TechnicalSkillsMenuListMaster> Courses(
+    int vId, bool includeNonVideo = false) =>
+    context.TechnicalSkillsMenuListMasters.Where(c =>
+        c.VId == vId &&
+        c.Active != null &&
+        (
+            (c.Path != null &&
+             c.VFlag == 1 &&
+             c.OrderId != null &&
+             c.OrderId != 0)
+            ||
+            (includeNonVideo &&
+             c.ProcessTraining != null &&
+             c.ParentId != null &&
+             c.VFlag == 0 &&
+             c.OrderId == 0 &&
+             c.ModuleId == null &&
+             c.Path == null)
+        ));
 
     public async Task<TechnicalSkillsCourseDetailsResponseDto?> GetByIdAsync(
-        int vId, int actorUserId, int roleId, CancellationToken cancellationToken)
+        int vId, int actorUserId, int roleId, CancellationToken cancellationToken, bool includeNonVideo = false)
     {
         logger.LogInformation(
             "STEP:[3] | GetByIdAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId}",
@@ -76,7 +92,7 @@ public sealed class TechnicalSkillsCourseRepository(
 
         // Match the course grid for process-only, module-only and nested videos.
         var query =
-            from c in Courses(vId).AsNoTracking()
+            from c in Courses(vId, includeNonVideo).AsNoTracking()
             join process in menus on c.ProcessTraining equals (int?)process.VId into processes
             from p in processes.DefaultIfEmpty()
             join sub in submodules on c.ParentId equals (int?)sub.VId into subs
@@ -125,7 +141,8 @@ public sealed class TechnicalSkillsCourseRepository(
         parameters.Add("@RoleId", roleId);
         parameters.Add("@Training", request.Training);
         parameters.Add("@ProcessId", request.ProcessId);
-        parameters.Add("@VideoId", request.VideoId);
+        parameters.Add("@IsVideo", request.IsVideo, DbType.Boolean);
+        parameters.Add("@VideoId", request.VideoId, DbType.String, size: 100);
         parameters.Add("@ModuleVId", request.ModuleVId);
         parameters.Add("@SubmoduleVId", request.SubmoduleVId);
         parameters.Add("@Description", request.Description, DbType.String, size: -1);

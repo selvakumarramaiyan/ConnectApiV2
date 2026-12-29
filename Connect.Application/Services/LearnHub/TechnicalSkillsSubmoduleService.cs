@@ -13,6 +13,7 @@ namespace Connect.Application.Services.LearnHub;
 
 public sealed class TechnicalSkillsSubmoduleService(
     ITechnicalSkillsSubmoduleRepository repository,
+    ITechnicalSkillsProcessRepository processRepository,
     ILogger<TechnicalSkillsSubmoduleService> logger)
     : ITechnicalSkillsSubmoduleService
 {
@@ -163,7 +164,7 @@ public sealed class TechnicalSkillsSubmoduleService(
             return ServiceResultInfo<bool>.ErrorResult("A positive submodule ID is required.");
 
         return await ServiceExecutionHelper.ExecuteServiceCallAsync<bool>(
-            dbCall: ct => repository.DeleteAsync(vId, actorUserId, ct),
+            dbCall: ct => processRepository.DeleteHierarchyAsync("SUBMODULE", vId, ct),
             resultHandler: deleted => deleted
                 ? ServiceResultInfo<bool>.SuccessResult("Submodule deactivated successfully.", true)
                 : ServiceResultInfo<bool>.ErrorResult("Active submodule not found.", HttpStatusCode.NotFound),
