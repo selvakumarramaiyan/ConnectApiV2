@@ -89,6 +89,7 @@
             public const string sp_SaveTechnicalSkillsSubmodule_Dig = "[LHub].[sp_SaveTechnicalSkillsSubmodule_Dig]";
             public const string sp_GetTechnicalSkillsCourseGrid_Dig = "[LHub].[sp_GetTechnicalSkillsCourseGrid_Dig]";
             public const string sp_CreateTechnicalSkillsCourse_Dig = "[LHub].[sp_CreateTechnicalSkillsCourse_Dig]";
+            public const string sp_DeleteTechnicalSkillsHierarchy_Dig = "[LHub].[sp_DeleteTechnicalSkillsHierarchy_Dig]";
         }
 
         public static class SoftSkills

@@ -135,35 +135,4 @@ public sealed class TechnicalSkillsSubmoduleRepository(
             actorUserId, traceId, result?.VId);
         return result;
     }
-
-    public async Task<bool> DeleteAsync(
-        int vId,
-        int actorUserId,
-        CancellationToken cancellationToken)
-    {
-        var traceId = Activity.Current?.TraceId.ToString();
-
-        logger.LogInformation(
-            "STEP:[3] | DeleteAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | VId: {VId}",
-            actorUserId, traceId, vId);
-
-        var affectedRows = await context.TechnicalSkillsMenuListMasters
-            .Where(x => x.VId == vId &&
-                        x.Path == null &&
-                        x.OrderId == 0 &&
-                        x.ModuleId.HasValue &&
-                        x.ModuleId != 0 &&
-                        x.Active.HasValue &&
-                        x.Active != 0)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(
-                    x => x.Active, (int?)0),
-                cancellationToken);
-
-        logger.LogInformation(
-            "STEP:[4] | DeleteAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | AffectedRows: {AffectedRows}",
-            actorUserId, traceId, affectedRows);
-
-        return affectedRows > 0;
-    }
 }

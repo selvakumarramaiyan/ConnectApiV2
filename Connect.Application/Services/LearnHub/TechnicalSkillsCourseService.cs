@@ -72,15 +72,21 @@ public sealed class TechnicalSkillsCourseService(
     {
         if (request.SubmoduleVId.HasValue && !request.ModuleVId.HasValue)
             return ServiceResultInfo<Course>.ErrorResult("Select a module for the submodule.");
-        if (request.SubmoduleVId.HasValue && string.IsNullOrWhiteSpace(request.Description))
-            return ServiceResultInfo<Course>.ErrorResult("A description is required for a submodule video.");
+        if (!request.IsVideo)
+        {
+            request.VideoId = null;
+            request.Description = null;
+            request.IsFirstVideo = false;
+        }
 
         logger.LogInformation(
             "STEP:[2] | CreateAsync | ActorUserId: {ActorUserId} | TraceId: {TraceId} | ProcessId: {ProcessId}",
             actorUserId, Activity.Current?.TraceId.ToString(), request.ProcessId);
 
         var id = await repository.CreateAsync(request, actorUserId, roleId, cancellationToken);
-        var course = await repository.GetByIdAsync(id, actorUserId, roleId, cancellationToken);
+        if (id == -1)
+            return ServiceResultInfo<Course>.ErrorResult("A first video already exists for the selected submodule.", HttpStatusCode.Conflict);
+        var course = await repository.GetByIdAsync( id, actorUserId, roleId, cancellationToken, includeNonVideo: !request.IsVideo);
         if (course is null)
             return ServiceResultInfo<Course>.ErrorResult(
                 $"Course {id} was created. Refresh the grid before submitting again.", HttpStatusCode.InternalServerError);
