@@ -80,6 +80,8 @@
             public const string sp_GetEOBMonthlyReport_Dig = "[Conn].[sp_GetEOBMonthlyReport_Dig]";
             public const string sp_Utilization_Report_Dig = "[Conn].[sp_Utilization_Report_Dig]";
             public const string sp_MIS_Report_Dig = "[Conn].[sp_MIS_Report_Dig]";
+            public const string sp_Client_Profile_Report_Dig = "[Conn].[sp_Client_Profile_Report_Dig]";
+            public const string sp_CAPALog_Report_Dig = "[Conn].[sp_CAPALog_Report_Dig]";
         }
 
         public static class TechnicalSkills
