@@ -62,8 +62,8 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ProcessId).HasColumnName("PID");
                 entity.Property(x => x.SubProcessId).HasColumnName("SPID");
                 entity.Property(x => x.ActivityName).HasColumnType("varchar(max)");
-                entity.Property(x => x.AddedDate).HasColumnType("date");
-                entity.Property(x => x.UpdatedDate).HasColumnType("date");
+                entity.Property(x => x.AddedDate).HasColumnType("datetime2(0)");
+                entity.Property(x => x.UpdatedDate).HasColumnType("datetime2(0)");
                 entity.Property(x => x.Frequency).HasMaxLength(500).IsUnicode(false);
                 entity.Property(x => x.Description).HasColumnType("varchar(max)");
                 entity.Property(x => x.EffDate).HasColumnName("Eff_Date").HasColumnType("datetime");
@@ -75,7 +75,8 @@ namespace Connect.Infrastructure.Data
                 entity.Property(x => x.ClientSpocOne).HasColumnName("ClientSPOC_One").HasMaxLength(500).IsUnicode(false);
                 entity.Property(x => x.ClientSpocTwo).HasColumnName("ClientSPOC_Two").HasMaxLength(500).IsUnicode(false);
                 entity.Property(x => x.ClientSpocThree).HasColumnName("ClientSPOC_Three").HasMaxLength(500).IsUnicode(false);
-                entity.Property(x => x.TermDate).HasColumnType("date");
+                entity.Property(x => x.TermDate).HasColumnType("datetime2(0)");
+                entity.Property(x => x.ClientSpoc).HasColumnName("ClientSPOC");
             });
             modelBuilder.Entity<LoginHistory>(entity =>
             {

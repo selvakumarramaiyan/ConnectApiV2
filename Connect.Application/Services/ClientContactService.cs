@@ -246,5 +246,29 @@ namespace Connect.Application.Services
                 cancellationToken: cancellationToken);
         }
 
+        public async Task<ServiceResultInfo<List<ClientContactDropdownResponseDto>>> GetClientContactDropdownAsync(
+    int clientId, CancellationToken cancellationToken = default)
+        {
+            const string operationName = nameof(GetClientContactDropdownAsync);
+
+            logger.LogInformation(
+                "STEP:[1] | {Operation} | ClientId: {ClientId}",
+                operationName, clientId);
+
+            if (clientId <= 0)
+            {
+                return ServiceResultInfo<List<ClientContactDropdownResponseDto>>
+                    .ErrorResult("Invalid Client ID.", HttpStatusCode.BadRequest);
+            }
+
+            return await ServiceExecutionHelper.ExecuteServiceCallAsync<List<ClientContactDropdownResponseDto>>(
+                dbCall: ct => repository.GetClientContactDropdownAsync(clientId, ct),
+                resultHandler: data => ServiceResultInfo<List<ClientContactDropdownResponseDto>>
+                    .SuccessResult("Client contact dropdown retrieved successfully.", data, HttpStatusCode.OK),
+                logger: logger,
+                operationName: operationName,
+                logContext: new { ClientId = clientId },
+                cancellationToken: cancellationToken);
+        }
     }
 }

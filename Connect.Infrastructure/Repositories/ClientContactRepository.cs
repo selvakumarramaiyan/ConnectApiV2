@@ -158,5 +158,20 @@ namespace Connect.Infrastructure.Repositories
                 throw;
             }
         }
+
+        public Task<List<ClientContactDropdownResponseDto>> GetClientContactDropdownAsync(int clientId, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientContactDropdownAsync | ClientId: {ClientId}",
+                clientId);
+
+            return context.ClientContacts
+                .AsNoTracking()
+                .Where(x => x.ClientId == clientId && x.Active == 1)
+                .OrderBy(x => x.ContactName)
+                .ThenBy(x => x.Ccid)
+                .ProjectTo<ClientContactDropdownResponseDto>(mapper.ConfigurationProvider)
+                .ToListAsync(cancellationToken);
+        }
     }
 }

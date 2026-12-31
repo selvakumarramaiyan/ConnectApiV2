@@ -13,5 +13,6 @@ namespace Connect.Application.Interfaces.Services
         Task<ServiceResultInfo<List<ClientContactResponseDto>>> GetClientContactByClientIdAsync(int clientId,CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<ClientContactDeleteResponseDto>> ClientContactDeleteAsync(int ccid, int clientId, int userId, string userName, CancellationToken cancellationToken = default);
         Task<ServiceResultInfo<PagedResponseDto<ClientContactResponseDto>>> GetGridAsync(int clientId, int page, int pageSize, string? search, string? sortBy, string? sortDirection, bool? active, CancellationToken cancellationToken = default);
+        Task<ServiceResultInfo<List<ClientContactDropdownResponseDto>>> GetClientContactDropdownAsync(int clientId, CancellationToken cancellationToken = default);
     }
 }

@@ -1,5 +1,4 @@
-﻿using Connect.Application.Common.Converters;
-namespace Connect.Application.DTOs.Responses
+﻿namespace Connect.Application.DTOs.Responses
 {
     public class ClientActivitySaveResponseDto
     {
@@ -20,7 +19,6 @@ namespace Connect.Application.DTOs.Responses
         public string? ClientName { get; set; }
         public int? ProcessId { get; set; }
         public string? ProcessName { get; set; }
-
         public int? SubProcessId { get; set; }
         public string? SubProcessName { get; set; }
         public int? ActivityId { get; set; }
@@ -39,6 +37,8 @@ namespace Connect.Application.DTOs.Responses
         public string? ClientSpocOne { get; set; }
         public string? ClientSpocTwo { get; set; }
         public string? ClientSpocThree { get; set; }
+        public int? ClientSpoc { get; set; }
+        public string? ClientSpocName { get; set; }
         public DateTime? TermDate { get; set; }
         public int? AddedById { get; set; }
         public DateTime? AddedDate { get; set; }

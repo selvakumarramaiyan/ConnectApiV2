@@ -27,5 +27,6 @@
         public string? ClientSpocTwo { get; set; }
         public string? ClientSpocThree { get; set; }
         public DateTime? TermDate { get; set; }
+        public int? ClientSpoc { get; set; }        // TBL_Client_Contact.CCID
     }
 }

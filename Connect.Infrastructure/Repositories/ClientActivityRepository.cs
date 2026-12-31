@@ -40,8 +40,9 @@ namespace Connect.Infrastructure.Repositories
                 .Where(x => x.Aid == aid)
                 .ProjectTo<ClientActivityResponseDto>(mapper.ConfigurationProvider)
                 .FirstOrDefaultAsync(cancellationToken);
-        }      
-        public async Task<List<ClientActivityResponseDto>> GetClientActivitiesAsync(int clientId, int? processId, int? subProcessId, bool includeInactive, CancellationToken cancellationToken = default)
+        }
+        public async Task<List<ClientActivityResponseDto>> GetClientActivitiesAsync(int clientId, int? processId, int? subProcessId,
+            bool includeInactive, CancellationToken cancellationToken = default)
         {
             logger.LogInformation(
                 "STEP:[1] | GetClientActivitiesAsync | ClientId: {ClientId}, ProcessId: {ProcessId}, SubProcessId: {SubProcessId}, IncludeInactive: {IncludeInactive}",
@@ -50,7 +51,7 @@ namespace Connect.Infrastructure.Repositories
             var query =
                 from activity in context.Activities.AsNoTracking()
 
-                // Client join
+                    // Client join
                 join client in context.Clients.AsNoTracking()
                     on activity.ClientId equals client.ClientId into clientJoin
                 from client in clientJoin.DefaultIfEmpty()
@@ -65,6 +66,20 @@ namespace Connect.Infrastructure.Repositories
                     on activity.SubProcessId equals (int?)subProcess.CompiledId into subProcessJoin
                 from subProcess in subProcessJoin.DefaultIfEmpty()
 
+                    // Client SPOC join
+                join contact in context.ClientContacts.AsNoTracking()
+                    on new
+                    {
+                        ContactId = activity.ClientSpoc,
+                        ClientId = activity.ClientId
+                    }
+                    equals new
+                    {
+                        ContactId = (int?)contact.Ccid,
+                        ClientId = (int?)contact.ClientId
+                    } into contactJoin
+                from contact in contactJoin.DefaultIfEmpty()
+
                 where activity.ClientId == clientId
                       && (processId == null || activity.ProcessId == processId)
                       && (subProcessId == null || activity.SubProcessId == subProcessId)
@@ -78,21 +93,14 @@ namespace Connect.Infrastructure.Repositories
                 select new ClientActivityResponseDto
                 {
                     Aid = activity.Aid,
-
                     ClientId = activity.ClientId,
                     ClientName = client != null ? client.ClientName : null,
-
                     ProcessId = activity.ProcessId,
                     ProcessName = process != null ? process.Process : null,
-
                     SubProcessId = activity.SubProcessId,
-                    SubProcessName = subProcess != null
-                        ? subProcess.SubProcess
-                        : null,
-
+                    SubProcessName = subProcess != null ? subProcess.SubProcess : null,
                     ActivityId = activity.ActivityId,
                     ActivityName = activity.ActivityName,
-
                     Active = activity.Active,
                     Frequency = activity.Frequency,
                     Description = activity.Description,
@@ -107,6 +115,8 @@ namespace Connect.Infrastructure.Repositories
                     ClientSpocOne = activity.ClientSpocOne,
                     ClientSpocTwo = activity.ClientSpocTwo,
                     ClientSpocThree = activity.ClientSpocThree,
+                    ClientSpoc = activity.ClientSpoc,
+                    ClientSpocName = contact != null ? contact.ContactName : null,
                     TermDate = activity.TermDate,
                     AddedById = activity.AddedById,
                     AddedDate = activity.AddedDate,

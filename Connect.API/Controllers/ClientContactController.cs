@@ -1,5 +1,7 @@
 ﻿using Connect.API.Extensions;
+using Connect.Application.Common.Models;
 using Connect.Application.DTOs.Requests;
+using Connect.Application.DTOs.Responses;
 using Connect.Application.Interfaces.Services;
 using Connect.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -66,5 +68,16 @@ namespace Connect.API.Controllers
             return result.ToActionResult();
         }
 
+        [HttpGet("dropdown")]
+        public async Task<IActionResult> GetClientContactDropdownAsync([FromRoute] int clientId, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation(
+                "STEP:[1] | GetClientContactDropdownAsync | ClientId: {ClientId}",
+                clientId);
+
+            var result = await clientContactService.GetClientContactDropdownAsync(clientId, cancellationToken);
+
+            return result.ToActionResult();
+        }
     }
 }

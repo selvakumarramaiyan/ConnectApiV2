@@ -38,7 +38,7 @@ namespace Connect.Application.Mappings
             .ForMember(dest => dest.Updateddate, opt => opt.Ignore());
         
 
-        CreateMap<ClientContact, ClientContactResponseDto>();
+            CreateMap<ClientContact, ClientContactResponseDto>();
             CreateMap<ClientContactRequestDto, ClientContact>();
 
             CreateMap<Client, ClientDemographicsResponseDto>();
@@ -104,6 +104,10 @@ namespace Connect.Application.Mappings
                 .ForMember(dest => dest.UpdatedById, opt => opt.Ignore())
                 .ForMember(dest => dest.UpdatedByName, opt => opt.Ignore());
             CreateMap<ClientSop, ClientSopResponseDto>();
+
+            CreateMap<ClientContact, ClientContactDropdownResponseDto>()
+                .ForMember(dest => dest.Value, opt => opt.MapFrom(src => src.Ccid))
+                .ForMember(dest => dest.Label, opt => opt.MapFrom(src => src.ContactName));
         }
 
         private static string? TrimOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
