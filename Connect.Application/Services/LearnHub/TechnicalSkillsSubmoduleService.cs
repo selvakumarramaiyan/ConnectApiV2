@@ -66,10 +66,12 @@ public sealed class TechnicalSkillsSubmoduleService(
 
                 resultHandler: data =>
                 {
+                    // Retain View and Active status badge for users without management permissions.
                     if (!canManage)
                     {
                         data.Actions = data.Actions?
-                            .Where(a => a.Method == "viewRecord")
+                            .Where(a => a.Method == "viewRecord" ||
+                                (a.Type == "badge" && a.FieldName == "active"))
                             .ToList() ?? new List<GridActionDto>();
                     }
 

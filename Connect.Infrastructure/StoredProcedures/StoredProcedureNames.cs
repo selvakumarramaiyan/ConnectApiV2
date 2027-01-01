@@ -88,6 +88,14 @@
             public const string sp_DeleteTechnicalSkillsHierarchy_Dig = "[LHub].[sp_DeleteTechnicalSkillsHierarchy_Dig]";
         }
 
+        public static class TechnicalSkillsQA
+        {
+            public const string sp_GetTechnicalSkillsQACourses_Dig = "[LHub].[sp_GetTechnicalSkillsQACourses_Dig]";
+            public const string sp_GetTechnicalSkillsQA_Dig = "[LHub].[sp_GetTechnicalSkillsQA_Dig]";
+            public const string sp_ImportTechnicalSkillsQA_Dig = "[LHub].[sp_ImportTechnicalSkillsQA_Dig]";
+            public const string sp_UpdateTechnicalSkillsQA_Dig = "[LHub].[sp_UpdateTechnicalSkillsQA_Dig]";
+        }
+
         public static class SoftSkills
         {
             public const string sp_Save_TDS_Module_Dig = "LHub.sp_Save_TDS_Module_Dig";
